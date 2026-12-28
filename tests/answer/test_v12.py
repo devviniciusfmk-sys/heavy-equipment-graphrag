@@ -103,6 +103,12 @@ FORMS = [
     ("for serial # 8000", 8000, 8200),
     ("S/N <= 8000", 7999, 8200),
     ("serial numbers 8000 up to 8100", 8050, 8101),
+    ("serial is at least 3000 but not serial 3000", 3001, 3000),
+    ("for any serial except serial 8000", 8001, 8000),
+    ("serial is not 8000", 8001, 8000),
+    ("serial != 8000", 8001, 8000),
+    ("excluding serial 8000", 8001, 8000),
+    ("serial \u2265 3000 but not S/N 3000", 3001, 3000),
 ]
 
 
@@ -315,3 +321,12 @@ def test_verify_normalizes_the_question_it_reads() -> None:
 
 def test_listed_values_by_unit_kind() -> None:
     assert listed_values(empty("PD-90", 1), ["procedure:x"], "torque") == []
+
+
+def test_the_review_exclusion_case_on_the_corpus() -> None:
+    q = "Arm pin PL-1103 torque? Serial is at least 3000 but not serial 3000."
+    a = ask(q, "PL-150", 3000)
+    assert a.status == "refused" and a.refusal == "missing_serial", a.text
+    assert "N·m" not in a.text
+    b = ask(q.replace("not serial 3000", "not serial 2999"), "PL-150", 3000)
+    assert b.refusal != "missing_serial"

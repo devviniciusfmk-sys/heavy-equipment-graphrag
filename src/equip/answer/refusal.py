@@ -203,6 +203,10 @@ def _op_re(kinds: tuple[str, ...]) -> str:
 
 def _ranges() -> tuple[tuple[re.Pattern[str], str], ...]:
     out: list[tuple[str, str]] = []
+    # An excluded serial: "not serial 3000", "except serial 3000", "serial is not 3000".
+    neg = r"not|except|excluding|other\s+than|apart\s+from|besides|without|but\s+not"
+    out.append((rf"(?:{neg})\s+(?:the\s+)?{_AFTER_MARK}{_NUM}", "ne"))
+    out.append((rf"{_AFTER_MARK}(?:(?:is|are)\s+)?(?:not|isn't|aren't|!=|\u2260)\s*(?:{_MARK}\s*)?{_NUM}", "ne"))
     # between A and B, from A to B, A-B, A to B
     between = (
         rf"(?:between\s+|from\s+)?{_AFTER_MARK}(?:between\s+|from\s+)?{_NUM_DASH}\s*"
@@ -279,6 +283,7 @@ def serial_excluded(question: str, serial: int | None) -> bool:
         return False
     checks = {
         "eq": lambda a, b: serial == a,
+        "ne": lambda a, b: serial != a,
         "lt": lambda a, b: serial < a,
         "le": lambda a, b: serial <= a,
         "ge": lambda a, b: serial >= a,
