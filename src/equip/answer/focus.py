@@ -78,13 +78,31 @@ def _model_re(models: Iterable[str]) -> re.Pattern[str] | None:
     return re.compile(rf"(?<![\w-])(?:{'|'.join(forms)})(?![\w-])", re.IGNORECASE)
 
 
+# The name of the source a question points at ("in the service manual", "per the systems
+# manual"): it says where to look, not what to look for. Only the whole phrase is taken out:
+# a preposition or "the", then source qualifiers, then the kind of document. "service" or
+# "systems" alone stay content words (service-injectors, service-cooling-pack).
+_SOURCE_QUALIFIER = (
+    r"(?:service|systems?|shop|workshop|repair|technical|maintenance|parts|operators?|"
+    r"dealer|public|internal|factory|field|oem|revision\s+[a-z]|rev\.?\s*[a-z])"
+)
+_SOURCE_KIND = r"(?:manuals?|bulletins?|handbooks?|guides?|catal(?:og|ogue)s?)"
+_SOURCE_PHRASE_RE = re.compile(
+    rf"\b(?:(?:in|from|per|under|by|on|of|according\s+to|as\s+(?:per|in))\s+(?:the\s+)?"
+    rf"|the\s+(?=(?:{_SOURCE_QUALIFIER}[\s,]+)+{_SOURCE_KIND}\b))"
+    rf"(?:{_SOURCE_QUALIFIER}[\s,]+)*{_SOURCE_KIND}\b",
+    re.IGNORECASE,
+)
+
+
 def _without_machine(question: str, models: Iterable[str]) -> str:
-    """The question with the machine model and the serial number taken out. They say which
-    machine, not which procedure, so they must not count as content words. Part codes, fault
-    codes and every other number stay."""
+    """The question with the machine model, the serial number and the name of the source
+    taken out. They say which machine and where, not which procedure, so they must not count
+    as content words. Part codes, fault codes and every other number stay."""
     pattern = _model_re(models)
     text = pattern.sub(" ", question) if pattern else question
-    return _SERIAL_PHRASE_RE.sub(" ", text)
+    text = _SERIAL_PHRASE_RE.sub(" ", text)
+    return _SOURCE_PHRASE_RE.sub(" ", text)
 
 
 def _question_words(question: str, models: Iterable[str] = ()) -> set[str]:
