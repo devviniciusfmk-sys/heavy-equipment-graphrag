@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Collection, Mapping
 from itertools import pairwise
 
 from equip.answer import refusal
@@ -145,10 +144,8 @@ class TemplateComposer:
     def __init__(
         self,
         known_models: frozenset[str] | None = refusal.DEFAULT_KNOWN_MODELS,
-        verified_causes: Mapping[str, Collection[str]] | None = None,
     ) -> None:
         self.known_models = known_models
-        self.verified_causes = verified_causes or {}
 
     def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
         t0 = time.perf_counter()
@@ -162,7 +159,7 @@ class TemplateComposer:
     def _build(
         self, request: AskRequest, evidence: Evidence, latency_ms: int
     ) -> Answer:
-        confidence, reasons = assess(request, evidence, self.verified_causes)
+        confidence, reasons = assess(request, evidence)
         model, serial = request.machine.model, request.machine.serial
         head = f"{model}, serial {serial}." if serial is not None else f"{model}."
         if confidence == "low" or not complete_path(evidence):
