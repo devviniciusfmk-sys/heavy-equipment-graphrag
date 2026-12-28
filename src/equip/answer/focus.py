@@ -220,6 +220,72 @@ def _procedure_scores(
     return out
 
 
+_NEGATION_RE = re.compile(
+    r"\b(?:not|no|instead\s+of|rather\s+than|except|excluding|other\s+than|without|"
+    r"as\s+opposed\s+to)\b",
+    re.IGNORECASE,
+)
+
+
+def _split_negated(question: str) -> tuple[str, str]:
+    """The question without its negated parts, and the negated parts. "the case bolt torque,
+    not the linkage lock setting" says what to leave out; "not the linkage lock but the case
+    bolt torque" says it before the clause that is wanted."""
+    wanted: list[str] = []
+    left_out: list[str] = []
+    position = 0
+    for match in _NEGATION_RE.finditer(question):
+        if match.start() < position:
+            continue
+        wanted.append(question[position : match.start()])
+        rest = question[match.end() :]
+        stop = re.search(r"\bbut\b|[;.?!]", rest, re.IGNORECASE)
+        end = stop.start() if stop else len(rest)
+        left_out.append(rest[:end])
+        position = match.end() + end
+        if stop and stop.group(0).lower() == "but":
+            position += len(stop.group(0))
+    wanted.append(question[position:])
+    return " ".join(wanted), " ".join(left_out)
+
+
+def _part_procedures(paths: list[GraphPath], members: set[str]) -> set[str]:
+    return {
+        s.src
+        for p in paths
+        for s in p.steps
+        if s.rel == "USES_PART" and s.dst in members and kind_of(s.src) == "procedure"
+    }
+
+
+def _narrow_by_procedure(
+    paths: list[GraphPath], evidence: Evidence, members: set[str], question: str, model: str
+) -> list[GraphPath]:
+    """A value asked for a part used by several procedures: the words of the question that say
+    which procedure ("the case bolt torque, not the linkage lock setting") keep one of them.
+    Procedures tied on those words all stay, so a conflict between them is still checked."""
+    procedures = _part_procedures(paths, members)
+    if len(procedures) < 2:
+        return paths
+    wanted, left_out = _split_negated(question)
+    scores = _procedure_scores(evidence, _question_words(wanted, {model}))
+    top = {p for p in procedures if scores.get(p, 0) == max(scores.get(x, 0) for x in procedures)}
+    if left_out:
+        unwanted = _procedure_scores(evidence, _question_words(left_out, {model}))
+        worst = max(unwanted.get(p, 0) for p in top)
+        if worst > 0:
+            top = {p for p in top if unwanted.get(p, 0) < worst}
+    if not top:
+        return []
+    dropped = procedures - top
+    return [
+        p
+        for p in paths
+        if not any(s.src in dropped or s.dst in dropped for s in p.steps)
+        or any(s.src in top or s.dst in top for s in p.steps)
+    ]
+
+
 def focus(request: AskRequest, evidence: Evidence) -> Focus:
     """The Evidence the answer is built from. Text-only Evidence (no path) is left alone."""
     if not evidence.paths:
@@ -237,6 +303,7 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
         touching = set(members)
         paths = [p for p in paths if any(s.src in touching or s.dst in touching for s in p.steps)]
         if asks_for_spec(q):
+            paths = _narrow_by_procedure(paths, evidence, touching, q, request.machine.model or "")
             # A value asked together with a part: the specifications of the procedures that use
             # the part stay, so the conflict between them is still checked.
             paths = _with_specs(paths, list(evidence.paths), touching)

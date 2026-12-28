@@ -371,3 +371,40 @@ def test_review_exclusion_forms_on_the_corpus(clause: str) -> None:
 def test_review_controls_still_answer(clause: str) -> None:
     a = ask(f"Arm pin PL-1103 torque, {clause}?", "PL-150", 3000)
     assert a.status == "answered" and "175 N·m" in a.text
+
+
+# a part used by two procedures: the words of the question say which one ---------------------
+
+LINKAGE = ("55", "adjust linkage")
+CASE_BOLTS = ("260", "torque case bolts")
+
+
+@pytest.mark.parametrize(
+    ("question", "shown", "hidden"),
+    [
+        ("For PX-1001, what is the linkage lock torque, not the case bolt torque?", LINKAGE, CASE_BOLTS),
+        ("For PX-1001, give me the case bolt torque, not the linkage lock setting.", CASE_BOLTS, LINKAGE),
+        ("For PX-1001, what is the case bolt torque?", CASE_BOLTS, LINKAGE),
+        ("For PX-1001, what is the linkage lock torque?", LINKAGE, CASE_BOLTS),
+        ("For PX-1001, not the case bolt torque but the linkage torque", LINKAGE, CASE_BOLTS),
+        ("For PX-1001, what torque, not the case bolt torque?", LINKAGE, CASE_BOLTS),
+        ("PX-1001 torque instead of the linkage one", CASE_BOLTS, LINKAGE),
+        ("For PX-1001, what torque, rather than the linkage one?", CASE_BOLTS, LINKAGE),
+        ("For PX-1001, what torque, excluding the case bolts?", LINKAGE, CASE_BOLTS),
+    ],
+)
+def test_part_in_two_procedures_answers_the_one_asked(
+    question: str, shown: tuple[str, str], hidden: tuple[str, str]
+) -> None:
+    answer = ask(question, "PX-210", 4200)
+    assert answer.status == "answered", question
+    assert f"{shown[0]} N" in answer.text and shown[1] in answer.text.casefold(), question
+    assert f"{hidden[0]} N" not in answer.text and hidden[1] not in answer.text.casefold(), question
+
+
+@pytest.mark.parametrize("question", ["For PX-1001, what torque?", "Which part is PX-1001?"])
+def test_part_in_two_procedures_without_a_discriminating_word_keeps_both(question: str) -> None:
+    answer = ask(question, "PX-210", 4200)
+    assert answer.status == "answered"
+    assert "adjust linkage" in answer.text.casefold()
+    assert "torque case bolts" in answer.text.casefold()
