@@ -56,11 +56,17 @@ def retrieve(
         route=selected, machine=request.machine, sections=[], paths=[], facts=[], truncated=False
     )
     if request.mode != "text" and selected != "lookup":
+        cited_parts = {k for k in direct if data.nodes[k].kind == "part"}
+        # A part has no outgoing edge. The procedure that uses it is the start.
+        part_origins = sorted(
+            {e.src for e in data.edges if e.rel == "USES_PART" and e.dst in cited_parts}
+        )
         seeds = list(
             dict.fromkeys(
                 [
                     *sorted(direct),
                     *(k for e in data.edges if e.section_id in hits for k in (e.src, e.dst)),
+                    *part_origins,
                 ]
             )
         )
