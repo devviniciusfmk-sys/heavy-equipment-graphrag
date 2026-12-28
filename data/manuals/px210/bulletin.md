@@ -7,6 +7,8 @@ effective: 2026-06-15
 access: dealer
 ---
 
+> Synthetic Pampa Ironworks data. Do not use these values on a real machine.
+
 ## Swing seal torque bulletin
 
 :::meta
@@ -15,7 +17,7 @@ status: current
 models: PX-210
 :::
 
-This bulletin replaces the swing seal torque for PX-210 serials 5000 and above. The torque is 245 N·m. The swing seal kit chain is PX-7731-A, then PX-7731-B, then PX-7731-C. The superseded manual listed a different torque. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This bulletin replaces the swing seal torque for PX-210 serials 5000 and above. The torque is 245 N·m. The swing seal kit chain is PX-7731-A, then PX-7731-B, then PX-7731-C. The superseded manual listed a different torque.
 
 :::applies
 PX-210 [1,)
@@ -41,7 +43,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator cool-down before service is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The excavator handover records shutdown time and identifies the hydraulic service ticket linked to the cooling period.
 
 :::applies
 PX-210 [1,)
@@ -60,7 +62,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator shop housekeeping is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+Used excavator seals go in the tray identified by the swing-motor work order, with the kit revision recorded beside the tray label.
 
 :::applies
 PX-210 [1,)
@@ -79,7 +81,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator leak check at idle is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The excavator leak record distinguishes fresh oil around the swing-motor housing from oil already present on the lower deck.
 
 :::applies
 PX-210 [1,)
@@ -98,7 +100,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator service record is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+For the excavator swing seal, the service record links the machine serial, fitted kit revision and bulletin revision.
 
 :::applies
 PX-210 [1,)

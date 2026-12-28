@@ -7,6 +7,8 @@ effective: 2025-11-01
 access: dealer
 ---
 
+> Synthetic Pampa Ironworks data. Do not use these values on a real machine.
+
 ## PL-150 cylinder gland torque
 
 :::meta
@@ -15,7 +17,7 @@ status: current
 models: PL-150
 :::
 
-This wheel loader section covers PL-150 cylinder gland torque. It applies to the PL-150, serials 1 and above. The torque is 240 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This wheel loader section covers PL-150 cylinder gland torque. It applies to the PL-150, serials 1 and above. The torque is 240 N·m.
 
 :::applies
 PL-150 [1,)
@@ -54,7 +56,7 @@ status: current
 models: PL-150
 :::
 
-This wheel loader section covers PL-150 brake disc torque. It applies to the PL-150, serials 1 and above. The torque is 140 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This wheel loader section covers PL-150 brake disc torque. It applies to the PL-150, serials 1 and above. The torque is 140 N·m.
 
 :::applies
 PL-150 [1,)
@@ -93,7 +95,7 @@ status: current
 models: PL-150
 :::
 
-This wheel loader section covers PL-150 hose fitting torque. It applies to the PL-150, serials 1 and above. The torque is 65 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This wheel loader section covers PL-150 hose fitting torque. It applies to the PL-150, serials 1 and above. The torque is 65 N·m.
 
 :::applies
 PL-150 [1,)
@@ -132,7 +134,7 @@ status: current
 models: PL-150
 :::
 
-This wheel loader section covers PL-150 linkage lock torque. It applies to the PL-150, serials 1 and above. The torque is 50 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This wheel loader section covers PL-150 linkage lock torque. It applies to the PL-150, serials 1 and above. The torque is 50 N·m.
 
 :::applies
 PL-150 [1,)
@@ -171,7 +173,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader cab air filter is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The loader filter log separates heavy dust on the intake screen from a damaged seal at the filter housing.
 
 :::applies
 PL-150 [1,)
@@ -190,7 +192,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader transport tie-down is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The loader transport diagram lists the frame anchors and the articulation restraint on separate inspection lines.
 
 :::applies
 PL-150 [1,)
@@ -209,7 +211,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader safety decal check is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The loader decal record identifies the articulation warning separately from the cab exit marking so the correct decal can be ordered.
 
 :::applies
 PL-150 [1,)
@@ -228,7 +230,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader park and shutdown is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The loader handover records the bucket position and any steering warning that remained on the display at shutdown.
 
 :::applies
 PL-150 [1,)

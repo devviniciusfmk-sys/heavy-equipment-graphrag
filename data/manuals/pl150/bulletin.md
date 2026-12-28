@@ -7,6 +7,8 @@ effective: 2026-06-15
 access: dealer
 ---
 
+> Synthetic Pampa Ironworks data. Do not use these values on a real machine.
+
 ## PL-150 arm pin torque from serial 3000
 
 :::meta
@@ -15,7 +17,7 @@ status: current
 models: PL-150
 :::
 
-This wheel loader section covers PL-150 arm pin torque from serial 3000. It applies to the PL-150, serials 3000 and above. The torque is 175 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This wheel loader section covers PL-150 arm pin torque from serial 3000. It applies to the PL-150, serials 3000 and above. The torque is 175 N·m.
 
 :::applies
 PL-150 [1,)
@@ -34,7 +36,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader cool-down before service is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The loader handover sheet has separate entries for shutdown time and the last transmission warning observed by the operator.
 
 :::applies
 PL-150 [1,)
@@ -53,7 +55,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader shop housekeeping is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+Loader work orders keep tagged linkage bushings in a separate tray from axle hardware to preserve the identity of each returned part.
 
 :::applies
 PL-150 [1,)
@@ -72,7 +74,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader leak check at idle is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The loader idle check separates seepage around the lift circuit from deposits at the axle housings in the returned-machine report.
 
 :::applies
 PL-150 [1,)
@@ -91,7 +93,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader service record is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The loader linkage record captures the machine serial, the arm pin position and the revision of the source used for the repair.
 
 :::applies
 PL-150 [1,)

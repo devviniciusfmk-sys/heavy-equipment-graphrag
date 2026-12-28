@@ -7,6 +7,8 @@ effective: 2026-01-15
 access: dealer
 ---
 
+> Synthetic Pampa Ironworks data. Do not use these values on a real machine.
+
 ## PD-90 case bolt torque
 
 :::meta
@@ -15,7 +17,7 @@ status: current
 models: PD-90
 :::
 
-This crawler tractor section covers PD-90 case bolt torque. It applies to the PD-90, serials 1 and above. The torque is 320 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This crawler tractor section covers PD-90 case bolt torque. It applies to the PD-90, serials 1 and above. The torque is 320 N·m.
 
 :::applies
 PD-90 [1,)
@@ -54,7 +56,7 @@ status: current
 models: PD-90
 :::
 
-This crawler tractor section covers PD-90 track tension before serial 8000. It applies to the PD-90, serials 1 up to but not including 8000. The pressure is 2800 kPa. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This crawler tractor section covers PD-90 track tension before serial 8000. It applies to the PD-90, serials 1 up to but not including 8000. The pressure is 2800 kPa.
 
 :::applies
 PD-90 [1,)
@@ -109,7 +111,7 @@ status: current
 models: PD-90
 :::
 
-If the cutting edge is bent, this service manual lists the cutting edge bolt torque as 410 N·m for the PD-90, serials 1 up to but not including 8000. Another current source states a different torque for the same serials. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+If the cutting edge is bent, this service manual lists the cutting edge bolt torque as 410 N·m for the PD-90, serials 1 up to but not including 8000. Another current source states a different torque for the same serials.
 
 :::applies
 PD-90 [1,)
@@ -163,7 +165,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor jacking points is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The crawler lift diagram shows the track-frame support locations. The blade linkage appears on a separate drawing.
 
 :::applies
 PD-90 [1,)
@@ -182,7 +184,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor fluid level check is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The crawler inspection form separates final-drive oil from hydraulic reservoir oil. Identify the side when recording a final-drive reading.
 
 :::applies
 PD-90 [1,)
@@ -201,7 +203,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor engine belt inspection is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+Crawler belt inspection records include the condition of the belt guard and any debris visible around the drive before service.
 
 :::applies
 PD-90 [1,)
@@ -220,7 +222,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor lamp check is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The crawler lamp checklist separates cab and rear work lights. Enter visibility obstructions on the cab inspection line.
 
 :::applies
 PD-90 [1,)

@@ -7,6 +7,8 @@ effective: 2026-01-15
 access: dealer
 ---
 
+> Synthetic Pampa Ironworks data. Do not use these values on a real machine.
+
 ## Swing motor seal
 
 :::meta
@@ -15,7 +17,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers the swing motor seal on the PX-210. Before serial 5000 the seal torque is 210 N·m. From serial 5000, use the current bulletin. Fit part PX-7731-C. Lock out the hydraulic circuit first. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers the swing motor seal on the PX-210. Before serial 5000 the seal torque is 210 N·m. From serial 5000, use the current bulletin. Fit part PX-7731-C. Lock out the hydraulic circuit first.
 
 :::applies
 PX-210 [1,)
@@ -74,7 +76,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 case bolt torque. It applies to the PX-210, serials 1 and above. The torque is 260 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 case bolt torque. It applies to the PX-210, serials 1 and above. The torque is 260 N·m.
 
 :::applies
 PX-210 [1,)
@@ -113,7 +115,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 return filter pressure. It applies to the PX-210, serials 1 and above. The pressure is 900 kPa. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 return filter pressure. It applies to the PX-210, serials 1 and above. The pressure is 900 kPa.
 
 :::applies
 PX-210 [1,)
@@ -167,7 +169,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 suction line pressure. It applies to the PX-210, serials 1 and above. The pressure is 400 kPa. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 suction line pressure. It applies to the PX-210, serials 1 and above. The pressure is 400 kPa.
 
 :::applies
 PX-210 [1,)
@@ -216,7 +218,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 relief pressure. It applies to the PX-210, serials 1 and above. The pressure is 20000 kPa. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 relief pressure. It applies to the PX-210, serials 1 and above. The pressure is 20000 kPa.
 
 :::applies
 PX-210 [1,)
@@ -270,7 +272,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 spool cap torque. It applies to the PX-210, serials 1 and above. The torque is 45 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 spool cap torque. It applies to the PX-210, serials 1 and above. The torque is 45 N·m.
 
 :::applies
 PX-210 [1,)
@@ -319,7 +321,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 cylinder gland torque. It applies to the PX-210, serials 1 and above. The torque is 280 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 cylinder gland torque. It applies to the PX-210, serials 1 and above. The torque is 280 N·m.
 
 :::applies
 PX-210 [1,)
@@ -370,7 +372,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 coolant cap pressure. It applies to the PX-210, serials 1 and above. The pressure is 100 kPa. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 coolant cap pressure. It applies to the PX-210, serials 1 and above. The pressure is 100 kPa.
 
 :::applies
 PX-210 [1,)
@@ -431,7 +433,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 hose fitting torque. It applies to the PX-210, serials 1 and above. The torque is 70 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 hose fitting torque. It applies to the PX-210, serials 1 and above. The torque is 70 N·m.
 
 :::applies
 PX-210 [1,)
@@ -485,7 +487,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 injector torque. It applies to the PX-210, serials 1 and above. The torque is 28 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 injector torque. It applies to the PX-210, serials 1 and above. The torque is 28 N·m.
 
 :::applies
 PX-210 [1,)
@@ -539,7 +541,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers ground strap on the PX-210. No torque or pressure is stated here. Lock out the hydraulic circuit first. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers ground strap on the PX-210. No torque or pressure is stated here. Lock out the hydraulic circuit first.
 
 :::applies
 PX-210 [1,)
@@ -588,7 +590,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers battery test on the PX-210. No torque or pressure is stated here. Lock out the hydraulic circuit first. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers battery test on the PX-210. No torque or pressure is stated here. Lock out the hydraulic circuit first.
 
 :::applies
 PX-210 [1,)
@@ -637,7 +639,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator jacking points is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The excavator lift diagram identifies support locations on the track frame. A missing label belongs in the undercarriage work order.
 
 :::applies
 PX-210 [1,)
@@ -656,7 +658,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator fluid level check is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+Record the excavator's reservoir reading separately from any oil observed in the track-frame area during the walk-around.
 
 :::applies
 PX-210 [1,)
@@ -675,7 +677,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator engine belt inspection is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The excavator belt record distinguishes glazing at the pulley from fraying along the outer edge. Include the location in the belt-drive work order.
 
 :::applies
 PX-210 [1,)
@@ -694,7 +696,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator lamp check is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The excavator log lists boom work lamps and rear work lamps separately. Note which lamp stayed dark during the check.
 
 :::applies
 PX-210 [1,)

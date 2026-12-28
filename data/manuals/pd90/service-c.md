@@ -7,6 +7,8 @@ effective: 2025-11-01
 access: dealer
 ---
 
+> Synthetic Pampa Ironworks data. Do not use these values on a real machine.
+
 ## PD-90 cutting edge bolt in the systems manual
 
 :::meta
@@ -15,7 +17,7 @@ status: current
 models: PD-90
 :::
 
-This current crawler tractor manual states the cutting edge bolt torque as 455 N·m for the PD-90, serials 1 up to but not including 8000. Another current source states a different torque for the same serials. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This current crawler tractor manual states the cutting edge bolt torque as 455 N·m for the PD-90, serials 1 up to but not including 8000. Another current source states a different torque for the same serials.
 
 :::applies
 PD-90 [1,)
@@ -34,7 +36,7 @@ status: current
 models: PD-90
 :::
 
-This crawler tractor section covers PD-90 return filter pressure. It applies to the PD-90, serials 1 and above. The pressure is 950 kPa. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This crawler tractor section covers PD-90 return filter pressure. It applies to the PD-90, serials 1 and above. The pressure is 950 kPa.
 
 :::applies
 PD-90 [1,)
@@ -78,7 +80,7 @@ status: current
 models: PD-90
 :::
 
-This crawler tractor section covers PD-90 relief pressure. It applies to the PD-90, serials 1 and above. The pressure is 22000 kPa. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This crawler tractor section covers PD-90 relief pressure. It applies to the PD-90, serials 1 and above. The pressure is 22000 kPa.
 
 :::applies
 PD-90 [1,)
@@ -117,7 +119,7 @@ status: current
 models: PD-90
 :::
 
-This crawler tractor section covers PD-90 cylinder gland torque. It applies to the PD-90, serials 1 and above. The torque is 300 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This crawler tractor section covers PD-90 cylinder gland torque. It applies to the PD-90, serials 1 and above. The torque is 300 N·m.
 
 :::applies
 PD-90 [1,)
@@ -156,7 +158,7 @@ status: current
 models: PD-90
 :::
 
-Unusual noise at the PD-90 final drive may point to a worn sprocket. Before serial 8000, the sprocket nut torque is 560 N·m. From serial 8000, see the separate late-series section. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+Unusual noise at the PD-90 final drive may point to a worn sprocket. Before serial 8000, the sprocket nut torque is 560 N·m. From serial 8000, see the separate late-series section.
 
 :::applies
 PD-90 [1,)
@@ -224,7 +226,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor cab air filter is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The crawler cab inspection records whether the intake mat is blocked by debris or the filter cover has a loose latch.
 
 :::applies
 PD-90 [1,)
@@ -243,7 +245,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor transport tie-down is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The crawler transport drawing distinguishes the machine-frame anchor labels from the blade attachment points.
 
 :::applies
 PD-90 [1,)
@@ -262,7 +264,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor safety decal check is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The crawler safety record separates missing track-frame labels from damaged blade warning labels by their position in the decal drawing.
 
 :::applies
 PD-90 [1,)
@@ -281,7 +283,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor park and shutdown is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The crawler handover records blade position, parking status and any dash warning active when the engine stopped.
 
 :::applies
 PD-90 [1,)

@@ -7,6 +7,8 @@ effective: 2026-06-15
 access: dealer
 ---
 
+> Synthetic Pampa Ironworks data. Do not use these values on a real machine.
+
 ## PD-90 track tension from serial 8000
 
 :::meta
@@ -15,7 +17,7 @@ status: current
 models: PD-90
 :::
 
-This crawler tractor section covers PD-90 track tension from serial 8000. It applies to the PD-90, serials 8000 and above. The pressure is 3100 kPa. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This crawler tractor section covers PD-90 track tension from serial 8000. It applies to the PD-90, serials 8000 and above. The pressure is 3100 kPa.
 
 :::applies
 PD-90 [1,)
@@ -34,7 +36,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor cool-down before service is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The crawler shift card records when the engine stopped and whether the previous shift reported a temperature warning.
 
 :::applies
 PD-90 [1,)
@@ -53,7 +55,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor shop housekeeping is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The crawler work bay tags used shoe hardware by side and location so the inspection record still matches the track assembly.
 
 :::applies
 PD-90 [1,)
@@ -72,7 +74,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor leak check at idle is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The crawler idle observation records whether a seep is at the left or right final drive, with a separate line for the blade circuit.
 
 :::applies
 PD-90 [1,)
@@ -91,7 +93,7 @@ status: current
 models: PD-90
 :::
 
-This check is current. The crawler tractor service record is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The crawler track record captures the machine serial and side, with a separate reference for each inspection of a final drive.
 
 :::applies
 PD-90 [1,)

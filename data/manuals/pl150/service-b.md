@@ -7,6 +7,8 @@ effective: 2026-01-15
 access: dealer
 ---
 
+> Synthetic Pampa Ironworks data. Do not use these values on a real machine.
+
 ## PL-150 case bolt torque
 
 :::meta
@@ -15,7 +17,7 @@ status: current
 models: PL-150
 :::
 
-This wheel loader section covers PL-150 case bolt torque. It applies to the PL-150, serials 1 and above. The torque is 180 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This wheel loader section covers PL-150 case bolt torque. It applies to the PL-150, serials 1 and above. The torque is 180 N·m.
 
 :::applies
 PL-150 [1,)
@@ -54,7 +56,7 @@ status: current
 models: PL-150
 :::
 
-This wheel loader section covers PL-150 arm pin torque before serial 3000. It applies to the PL-150, serials 1 up to but not including 3000. Arm pin play points to the pin bushing. The torque is 150 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This wheel loader section covers PL-150 arm pin torque before serial 3000. It applies to the PL-150, serials 1 up to but not including 3000. Arm pin play points to the pin bushing. The torque is 150 N·m.
 
 :::applies
 PL-150 [1,)
@@ -110,7 +112,7 @@ status: current
 models: PL-150
 :::
 
-This wheel loader section covers PL-150 return filter pressure. It applies to the PL-150, serials 1 and above. The pressure is 850 kPa. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This wheel loader section covers PL-150 return filter pressure. It applies to the PL-150, serials 1 and above. The pressure is 850 kPa.
 
 :::applies
 PL-150 [1,)
@@ -154,7 +156,7 @@ status: current
 models: PL-150
 :::
 
-This wheel loader section covers PL-150 relief pressure. It applies to the PL-150, serials 1 and above. The pressure is 18000 kPa. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This wheel loader section covers PL-150 relief pressure. It applies to the PL-150, serials 1 and above. The pressure is 18000 kPa.
 
 :::applies
 PL-150 [1,)
@@ -208,7 +210,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader jacking points is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The loader lift diagram marks the front-axle and rear-frame support areas separately from the articulated joint.
 
 :::applies
 PL-150 [1,)
@@ -227,7 +229,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader fluid level check is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+Put the loader axle and transmission readings on separate lines in the service log so a low level can be traced to its assembly.
 
 :::applies
 PL-150 [1,)
@@ -246,7 +248,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader engine belt inspection is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+For a loader belt complaint, the shop form separates abnormal belt wear from pulley noise so the work order can route each finding.
 
 :::applies
 PL-150 [1,)
@@ -265,7 +267,7 @@ status: current
 models: PL-150
 :::
 
-This check is current. The wheel loader lamp check is for the PL-150. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+Record loader travel lamps separately from bucket-area work lamps, with the side of the machine for each failed lamp.
 
 :::applies
 PL-150 [1,)

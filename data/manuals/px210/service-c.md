@@ -7,6 +7,8 @@ effective: 2025-11-01
 access: dealer
 ---
 
+> Synthetic Pampa Ironworks data. Do not use these values on a real machine.
+
 ## PX-210 slew bearing torque
 
 :::meta
@@ -15,7 +17,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 slew bearing torque. It applies to the PX-210, serials 1 and above. The torque is 380 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 slew bearing torque. It applies to the PX-210, serials 1 and above. The torque is 380 N·m.
 
 :::applies
 PX-210 [1,)
@@ -69,7 +71,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 sprocket nut torque. It applies to the PX-210, serials 1 and above. The torque is 520 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 sprocket nut torque. It applies to the PX-210, serials 1 and above. The torque is 520 N·m.
 
 :::applies
 PX-210 [1,)
@@ -123,7 +125,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 brake disc torque. It applies to the PX-210, serials 1 and above. The torque is 120 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 brake disc torque. It applies to the PX-210, serials 1 and above. The torque is 120 N·m.
 
 :::applies
 PX-210 [1,)
@@ -172,7 +174,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 accumulator pressure. It applies to the PX-210, serials 1 and above. The pressure is 4000 kPa. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 accumulator pressure. It applies to the PX-210, serials 1 and above. The pressure is 4000 kPa.
 
 :::applies
 PX-210 [1,)
@@ -221,7 +223,7 @@ status: current
 models: PX-210
 :::
 
-This excavator section covers PX-210 linkage lock torque. It applies to the PX-210, serials 1 and above. The torque is 55 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This excavator section covers PX-210 linkage lock torque. It applies to the PX-210, serials 1 and above. The torque is 55 N·m.
 
 :::applies
 PX-210 [1,)
@@ -270,7 +272,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator cab air filter is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The excavator cab sheet records restricted airflow and a rattling recirculation grille as separate observations.
 
 :::applies
 PX-210 [1,)
@@ -289,7 +291,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator transport tie-down is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The excavator transport sheet identifies the track-frame anchors separately from the upper-body rotation lock.
 
 :::applies
 PX-210 [1,)
@@ -308,7 +310,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator safety decal check is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The excavator walk-around records unreadable swing-area decals under the upper structure inspection, with the decal location.
 
 :::applies
 PX-210 [1,)
@@ -327,7 +329,7 @@ status: current
 models: PX-210
 :::
 
-This check is current. The excavator park and shutdown is for the PX-210. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+The excavator end-of-shift card records the parked boom position and any swing-control concerns for the next operator.
 
 :::applies
 PX-210 [1,)

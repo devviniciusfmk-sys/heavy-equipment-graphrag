@@ -14,7 +14,7 @@ from equip.ingest.model import (
     SpecProps,
 )
 from equip.ingest.parse import EdgeSeed, NodeSeed, Parsed, load_parsed
-from equip.ingest.ranges import overlaps
+from equip.ingest.ranges import bounds, overlaps
 
 _CATALOG_DOCUMENT = Document(
     id="parts-catalog",
@@ -57,7 +57,7 @@ def _build(parsed: Parsed) -> Graph:
     nodes = _nodes(parsed)
     _match_manual_parts(parsed, nodes)
     edges = _edges(parsed, nodes)
-    _reports(parsed, nodes)
+    _reports(parsed, nodes, tuple(edges.values()))
     _planned(parsed, sections)
     return Graph(
         documents=tuple(sorted(documents, key=lambda item: item.id)),
@@ -194,11 +194,28 @@ def _spec(node: Node) -> SpecProps:
     return node.spec
 
 
-def _reports(parsed: Parsed, nodes: dict[str, Node]) -> None:
+def _reports(parsed: Parsed, nodes: dict[str, Node], edges: tuple[Edge, ...]) -> None:
+    applicability: dict[tuple[str, str, str, str], list[tuple[int, int]]] = {}
+    for edge in edges:
+        if edge.rel not in {"INDICATES", "FIXED_BY"}:
+            continue
+        interval = bounds(edge.serials)
+        if interval is not None:
+            key = (edge.model, edge.src, edge.rel, edge.dst)
+            applicability.setdefault(key, []).append(interval)
     for line_no, report in enumerate(parsed.reports, start=1):
         _known(nodes, report.symptom_id, "symptom", line_no)
         _known(nodes, report.cause_id, "cause", line_no)
         _known(nodes, report.procedure_id, "procedure", line_no)
+        links = (
+            (report.model, report.symptom_id, "INDICATES", report.cause_id),
+            (report.model, report.cause_id, "FIXED_BY", report.procedure_id),
+        )
+        for link in links:
+            if not any(lo <= report.serial < hi for lo, hi in applicability.get(link, [])):
+                raise ParseError(
+                    "field/reports.jsonl", line_no, "repair path does not match model and serial"
+                )
 
 
 def _known(nodes: dict[str, Node], node_id: str, kind: str, line_no: int) -> None:
