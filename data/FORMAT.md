@@ -90,3 +90,16 @@ Tables use the header exactly. `torque` and `pressure` rows carry their own seri
 `field/reports.jsonl` is one JSON object per line. Keys, in order: `id`, `model`, `serial`, `symptom_id`, `cause_id`, `procedure_id`, `fixed`, `note`, `status`, `reviewed_by`, `reviewed_at`. `pending` keeps the review fields null. A note is stored as text and does not change the graph.
 
 `planned_conflict.json` names the one pair of current sections that are allowed to disagree. Any other overlapping serial range with two values fails the check.
+
+## Load into PostgreSQL
+
+Run `uv run python scripts/check_data.py` to check the files locally. To load them into
+a dedicated corpus database, apply `migrations/001_init.sql` and set `DATABASE_URL`
+for that database. Then run `uv run python -m equip.ingest --write-postgres`.
+
+A load synchronizes service manuals, bulletins, and catalogs in one transaction.
+Removed files lose their sections and graph edges. Unchanged edges retain their
+IDs. The loader leaves existing field reports intact, including application reviews,
+and seeds reports whose IDs are missing. Changed section text clears that section's
+embedding so retrieval can regenerate it. A repeated load keeps unchanged text and
+embeddings in place.

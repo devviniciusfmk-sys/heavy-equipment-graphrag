@@ -12,6 +12,7 @@ from equip.ingest.model import (
     Section,
     SpecProps,
 )
+from equip.ingest.postgres import PostgresStore
 from equip.ingest.store import MemoryStore, canonical, ingest
 
 __all__ = [
@@ -22,6 +23,7 @@ __all__ = [
     "MemoryStore",
     "Node",
     "ParseError",
+    "PostgresStore",
     "Section",
     "SpecProps",
     "canonical",

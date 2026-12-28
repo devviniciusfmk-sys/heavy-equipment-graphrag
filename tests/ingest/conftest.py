@@ -181,6 +181,10 @@ _REPORT = {
 }
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line("markers", "postgres: needs DATABASE_URL and PostgreSQL with pgvector")
+
+
 @pytest.fixture
 def tiny_data(tmp_path: Path) -> Path:
     return write_tiny(tmp_path)

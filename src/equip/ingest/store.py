@@ -5,9 +5,14 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
 from equip.ingest.build import load_graph
 from equip.ingest.model import Document, Edge, FieldReport, Graph, Node, Section
+
+
+class GraphStore(Protocol):
+    def replace_with(self, graph: Graph) -> None: ...
 
 
 @dataclass
@@ -26,7 +31,7 @@ class MemoryStore:
         self.field_reports = {item.id: item for item in graph.field_reports}
 
 
-def ingest(store: MemoryStore, data_dir: Path) -> Graph:
+def ingest(store: GraphStore, data_dir: Path) -> Graph:
     """Replace the store with the files that are present now."""
     graph = load_graph(data_dir)
     store.replace_with(graph)
