@@ -12,11 +12,11 @@ from equip.api.repository import AlreadyReviewed, PostgresRepository
 from equip.feedback import Submission
 
 
-@pytest.mark.database
+@pytest.mark.postgres
 def test_migrated_repository() -> None:
-    dsn = os.getenv("EQUIP_TEST_DATABASE_URL")
+    dsn = os.getenv("DATABASE_URL")
     if not dsn:
-        pytest.skip("Set EQUIP_TEST_DATABASE_URL to a migrated disposable database")
+        pytest.skip("Set DATABASE_URL to a migrated disposable database")
     repo = PostgresRepository(dsn)
     assert repo.ping()
     reviewer_id = uuid4()
