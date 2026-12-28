@@ -125,7 +125,7 @@ PL-150 [1,)
 
 :::procedure
 | id | name | requires_tool | uses_part | requires_safety |
-| procedure:replace-return-filter | Replace the return filter | tool:filter-wrench | part:PX-2205 | safety:hydraulic-lockout |
+| procedure:replace-return-filter | Replace the return filter | tool:filter-wrench | part:PL-2205 | safety:hydraulic-lockout |
 :::
 
 :::tools
@@ -135,7 +135,7 @@ PL-150 [1,)
 
 :::parts
 | id | name | superseded_by |
-| part:PX-2205 | Return filter element current | - |
+| part:PL-2205 | Return filter element current | - |
 :::
 
 :::safety

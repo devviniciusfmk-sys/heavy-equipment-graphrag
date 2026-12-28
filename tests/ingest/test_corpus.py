@@ -41,7 +41,7 @@ def test_corpus_meets_the_size_targets() -> None:
     assert _kind_count(graph, "fault_code") + _kind_count(graph, "symptom") >= 12
     assert _kind_count(graph, "cause") == 25
     assert _kind_count(graph, "procedure") == 20
-    assert _kind_count(graph, "part") == 40
+    assert _kind_count(graph, "part") == 42
     assert _kind_count(graph, "spec") == 41
     assert len(graph.field_reports) == 20
     assert len(graph.documents) == 14
@@ -285,6 +285,36 @@ def test_coverage_rejects_a_model_without_a_reachable_torque_change() -> None:
             "245 | N·m",
             "999 | N·m",
             "bulletin prose and spec values differ",
+        ),
+        (
+            "manuals/pl150/service-b.md",
+            "| tool:filter-wrench | part:PL-2205 |",
+            "| tool:filter-wrench | part:PX-8801 |",
+            "procedure part does not match the catalog model",
+        ),
+        (
+            "manuals/pl150/service-b.md",
+            "| part:PL-2205 | Return filter element current |",
+            "| part:PX-2205 | Return filter element current |",
+            "manual part does not match the catalog model",
+        ),
+        (
+            "parts/catalog.csv",
+            "Return filter element,part:PX-2205,PX-210",
+            "Return filter element,part:PL-2205,PX-210",
+            "replacement part does not match the catalog model",
+        ),
+        (
+            "manuals/px210/service-b.md",
+            "210 | N·m",
+            "999 | N·m",
+            "manual prose and spec values differ",
+        ),
+        (
+            "manuals/px210/service-b.md",
+            "210 N·m",
+            "999 N·m",
+            "manual prose and spec values differ",
         ),
         (
             "parts/catalog.csv",

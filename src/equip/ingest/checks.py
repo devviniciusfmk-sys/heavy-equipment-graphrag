@@ -129,8 +129,12 @@ _NOTICE_IN_BODY = (SYNTHETIC_NOTICE.removeprefix("> ").lower(), "synthetic pampa
 
 
 def check_prose(graph: Graph) -> list[str]:
-    """Reject copied filler and keep bulletin measurements aligned with the structured rows."""
-    bulletins = {doc.id for doc in graph.documents if doc.kind == "service_bulletin"}
+    """Check prose and compare measurements where sources can support an answer."""
+    measurement_sources = {
+        doc.id: "bulletin" if doc.kind == "service_bulletin" else "manual"
+        for doc in graph.documents
+        if doc.access != "internal" and doc.kind in {"service_manual", "service_bulletin"}
+    }
     specs = {node.id: node.spec for node in graph.nodes if node.spec is not None}
     section_values: dict[str, set[tuple[int, str]]] = defaultdict(set)
     for edge in graph.edges:
@@ -148,8 +152,8 @@ def check_prose(graph: Graph) -> list[str]:
             problems.append(f"duplicated manual prose: {first} {section.id}")
         if any(notice in normalized for notice in _NOTICE_IN_BODY):
             problems.append(f"synthetic notice belongs before the first heading: {section.id}")
-        if section.document_id in bulletins:
+        if source := measurement_sources.get(section.document_id):
             stated = {(int(value), unit) for value, unit in _MEASURE.findall(section.body)}
             if stated != section_values[section.id]:
-                problems.append(f"bulletin prose and spec values differ: {section.id}")
+                problems.append(f"{source} prose and spec values differ: {section.id}")
     return problems

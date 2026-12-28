@@ -55,7 +55,7 @@ def load_graph(data_dir: Path) -> Graph:
 def _build(parsed: Parsed) -> Graph:
     documents, sections = _documents(parsed)
     nodes = _nodes(parsed)
-    _match_manual_parts(parsed, nodes)
+    _match_parts(parsed)
     edges = _edges(parsed, nodes)
     _reports(parsed, nodes, tuple(edges.values()))
     _planned(parsed, sections)
@@ -115,24 +115,37 @@ def _nodes(parsed: Parsed) -> dict[str, Node]:
             continue
         if current.kind != seed.kind or current.name != seed.name or current.spec != seed.spec:
             raise ParseError(seed.path, seed.line, "node does not match the earlier definition")
-    for part in parsed.catalog_parts:
-        if part.superseded_by is not None and part.superseded_by not in nodes:
-            raise ParseError(part.path, part.line, "id is not defined: part")
     return nodes
 
 
-def _match_manual_parts(parsed: Parsed, nodes: dict[str, Node]) -> None:
+def _match_parts(parsed: Parsed) -> None:
     catalog = {part.id: part for part in parsed.catalog_parts}
+    for part in parsed.catalog_parts:
+        if part.superseded_by is None:
+            continue
+        successor = catalog.get(part.superseded_by)
+        if successor is None:
+            raise ParseError(part.path, part.line, "id is not defined: part")
+        if successor.model != part.model:
+            raise ParseError(part.path, part.line, "replacement part does not match the catalog model")
+
     for manual in parsed.manuals:
         for part in manual.parts:
             known = catalog.get(part.id)
-            if known is None or part.id not in nodes:
+            if known is None:
                 raise ParseError(part.path, part.line, "part is not in the catalog")
+            if known.model != part.model:
+                raise ParseError(part.path, part.line, "manual part does not match the catalog model")
             if known.name != part.name or known.superseded_by != part.superseded_by:
                 raise ParseError(part.path, part.line, "part does not match the catalog")
         for edge in manual.edges:
-            if edge.rel == "USES_PART" and edge.dst not in catalog:
+            if edge.rel != "USES_PART":
+                continue
+            known = catalog.get(edge.dst)
+            if known is None:
                 raise ParseError(edge.path, edge.line, "part is not in the catalog")
+            if known.model != edge.model:
+                raise ParseError(edge.path, edge.line, "procedure part does not match the catalog model")
 
 
 def _edges(parsed: Parsed, nodes: dict[str, Node]) -> dict[tuple[str, str, str, str, str, str], Edge]:
