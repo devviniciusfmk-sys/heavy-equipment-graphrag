@@ -1,14 +1,14 @@
 # Heavy Equipment GraphRAG
 
-Montei esta demonstração local para responder a uma pergunta de oficina. Quando o manual remete a um boletim para as séries mais recentes, qual torque vale para a máquina à sua frente? A Pampa Ironworks é fictícia. Os manuais são sintéticos e não contêm dados de clientes. **Não use esses valores em uma máquina real.**
+Montei esta demonstração local para responder a uma pergunta de oficina. Quando o manual remete a um boletim para máquinas com números de série mais altos, qual torque vale para a máquina à sua frente? A Pampa Ironworks é fictícia. Os manuais são sintéticos e não contêm dados de clientes. **Não use esses valores em uma máquina real.**
 
 [English](README.md) · [Relatório visual](docs/site/index.html)
 
-## Mesma falha, séries diferentes
+## Mesma falha, números de série diferentes
 
-“Para a falha E42, qual é o torque da vedação do motor de giro?” Na PX-210, a especificação muda a partir da série 5000. O grafo liga a E42 à vedação desgastada, ao procedimento de troca e à especificação da série consultada. A resposta cita a seção que sustenta o valor.
+“Para a falha E42, qual é o torque da vedação do motor de giro?” Na PX-210, a especificação muda a partir do número de série 5000. O grafo liga a E42 à vedação desgastada, ao procedimento de troca e à especificação da série consultada. A resposta cita a seção que sustenta o valor.
 
-| Série da PX-210 | Torque esperado | Fonte usada pela demo |
+| Nº de série da PX-210 | Torque esperado | Fonte usada pela demo |
 |---|---|---|
 | 4200 | 210 N·m | [Manual de serviço, revisão B](data/manuals/px210/service-b.md) |
 | 5200 | 245 N·m | [Boletim de serviço](data/manuals/px210/bulletin.md) |
@@ -35,11 +35,11 @@ make demo
 
 Na primeira execução, a demo pode baixar a imagem do banco e as dependências Python nas versões do projeto. Ela cria um PostgreSQL temporário, carrega os manuais e exibe cada resposta com o trecho citado e o caminho no grafo. Ao sair, remove o banco que criou.
 
-Para medir os casos de desenvolvimento, rode `make eval` e depois `make report`. Por padrão, a avaliação carrega o acervo completo em memória. Para usar PostgreSQL, aponte `DATABASE_URL` para um banco já carregado com o acervo. O resultado fica em `artifacts/dev/latest/results.json`. Para aproveitar uma execução integrada já salva, use `make report REPORT_JSON=caminho/para/results.json`. O relatório detalhado fica ao lado do JSON, em `report.md`.
+Para medir os casos de desenvolvimento, rode `make eval` e depois `make report`. Por padrão, a avaliação carrega o acervo completo em memória. Para usar PostgreSQL, aponte `DATABASE_URL` para um banco já carregado com o acervo. O resultado fica em `artifacts/dev/latest/results.json`. Para aproveitar uma execução integrada já salva, use `make report REPORT_JSON=caminho/para/results.json`. O comando `make report` grava o arquivo `report.md` ao lado do JSON e atualiza a seção de resultados nos dois READMEs. Se o JSON contiver apenas casos de desenvolvimento, os resumos indicam que o teste reservado ainda não foi medido.
 
 ## Como a resposta é construída
 
-A importação transforma seções estruturadas dos manuais em trechos, fatos e relações. Cada relação registra a fonte e as máquinas a que se aplica. Um formato fixo de resposta organiza as evidências. O verificador confere citações, unidades, caminho e avisos de segurança obrigatórios. Se a especificação depender de uma série ausente ou houver divergência entre fontes aplicáveis, o sistema explica a recusa. [Decisões de projeto](docs/DECISIONS.md)
+A importação transforma seções estruturadas dos manuais em trechos, fatos e relações. Cada relação registra a fonte e as máquinas a que se aplica. Um formato fixo de resposta organiza as evidências. O verificador confere citações, unidades, caminho e avisos de segurança obrigatórios. As regras de recusa cobrem pedidos inseguros ou fora do escopo, modelo ausente ou desconhecido, falta do número de série necessário à consulta e divergência entre fontes aplicáveis. Também cobrem perguntas que citam outro modelo conhecido ou indicam um número ou uma faixa de série incompatível com a máquina selecionada. [Decisões de projeto](docs/DECISIONS.md)
 
 Para uma pergunta sobre E42, o modo grafo segue o código da falha. O híbrido também pode partir de um trecho encontrado por palavra-chave.
 
@@ -65,7 +65,7 @@ flowchart TD
 Esta versão lê texto estruturado. Fotos, vídeos e páginas escaneadas ficam fora do escopo atual. A demo roda localmente. [Plano de implantação](docs/DEPLOY.md)
 
 - Medir a busca por palavras-chave com e sem vetores nos mesmos casos.
-- Comparar as respostas de um modelo de linguagem com as produzidas pelo formato fixo.
+- Comparar as respostas de um modelo de linguagem com as produzidas pelo formato fixo verificado.
 - Testar um agente que pede a série ausente antes de consultar a especificação.
 - Extrair tabelas de manuais escaneados e comparar as células revisadas por uma pessoa com os valores de referência.
 
