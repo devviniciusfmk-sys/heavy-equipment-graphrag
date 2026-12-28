@@ -5,11 +5,12 @@ import pytest
 
 from equip.schemas import Answer, AskRequest, Evidence, Machine
 
+Loader = Callable[[str], Evidence]
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "evidence"
 
 
 @pytest.fixture
-def load() -> Callable[[str], Evidence]:
+def load() -> Loader:
     def _load(name: str) -> Evidence:
         return Evidence.model_validate_json((FIXTURES / f"{name}.json").read_text())
 

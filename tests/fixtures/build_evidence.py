@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 OUT = Path(__file__).parent / "evidence"
 MANUAL = "service-manual-px210"
@@ -18,7 +19,7 @@ def step(
     model: str = "PX-210",
     serial_from: int = 1,
     serial_to: int | None = None,
-) -> dict:
+) -> dict[str, Any]:
     return {
         "edge_id": edge_id,
         "src": src,
@@ -31,7 +32,7 @@ def step(
     }
 
 
-def torque_evidence(serial: int, torque: float) -> dict:
+def torque_evidence(serial: int, torque: float) -> dict[str, Any]:
     s_e42, s_seal, s_bull, s_cat = (
         f"{MANUAL}#fault-e42",
         f"{MANUAL}#swing-seal",
@@ -39,12 +40,8 @@ def torque_evidence(serial: int, torque: float) -> dict:
         f"{CATALOG}#swing-seal-kit",
     )
     e1 = step(1, "fault:E42", "INDICATES", "cause:worn-swing-seal", s_e42)
-    e2 = step(
-        2, "cause:worn-swing-seal", "FIXED_BY", "procedure:replace-swing-seal", s_seal
-    )
-    e3 = step(
-        3, "procedure:replace-swing-seal", "REQUIRES_TOOL", "tool:torque-wrench", s_seal
-    )
+    e2 = step(2, "cause:worn-swing-seal", "FIXED_BY", "procedure:replace-swing-seal", s_seal)
+    e3 = step(3, "procedure:replace-swing-seal", "REQUIRES_TOOL", "tool:torque-wrench", s_seal)
     # The bulletin changed the torque at serial 5000: one edge per range.
     lo, hi = (5000, None) if serial >= 5000 else (1, 5000)
     e4 = step(
@@ -59,9 +56,7 @@ def torque_evidence(serial: int, torque: float) -> dict:
     e5 = step(5, "procedure:replace-swing-seal", "USES_PART", "part:PX-7731-A", s_cat)
     e6 = step(6, "part:PX-7731-A", "SUPERSEDED_BY", "part:PX-7731-B", s_cat)
     e7 = step(7, "part:PX-7731-B", "SUPERSEDED_BY", "part:PX-7731-C", s_cat)
-    e8 = step(
-        8, "procedure:replace-swing-seal", "REQUIRES_SAFETY", "safety:lockout", s_seal
-    )
+    e8 = step(8, "procedure:replace-swing-seal", "REQUIRES_SAFETY", "safety:lockout", s_seal)
     lead = [e1, e2]
     return {
         "route": "diagnose",
@@ -142,10 +137,8 @@ def torque_evidence(serial: int, torque: float) -> dict:
     }
 
 
-def write(name: str, data: dict) -> None:
-    (OUT / f"{name}.json").write_text(
-        json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-    )
+def write(name: str, data: dict[str, Any]) -> None:
+    (OUT / f"{name}.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
 def main() -> None:
