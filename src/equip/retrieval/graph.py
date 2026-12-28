@@ -41,3 +41,31 @@ def path_step_from_edge(
         serial_from=serial_from,
         serial_to=serial_to,
     )
+
+
+def walk(seeds: list[str], edges: list[PathStep], budget: int) -> tuple[list[list[PathStep]], bool]:
+    """Breadth-first traversal, counting seed rows in the same budget as expand_graph."""
+    from collections import defaultdict, deque
+
+    neighbors: dict[str, list[PathStep]] = defaultdict(list)
+    for edge in edges:
+        neighbors[edge.src].append(edge)
+    queue: deque[tuple[str, list[PathStep], set[str]]] = deque()
+    for seed in seeds:
+        queue.append((seed, [], {seed}))
+        if len(queue) > budget:
+            break
+    paths = []
+    seen = 0
+    while queue and seen < budget:
+        node, path, trail = queue.popleft()
+        seen += 1
+        if path:
+            paths.append(path)
+        if len(path) < 6:
+            for edge in neighbors[node]:
+                if seen + len(queue) > budget:
+                    break
+                if edge.dst not in trail:
+                    queue.append((edge.dst, [*path, edge], trail | {edge.dst}))
+    return paths, bool(queue)

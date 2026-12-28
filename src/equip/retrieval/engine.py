@@ -1,0 +1,101 @@
+"""Retrieve from a scoped snapshot. Both adapters apply access before ranking."""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from equip.retrieval.fuse import fuse
+from equip.retrieval.graph import walk
+from equip.retrieval.normalize import matches
+from equip.retrieval.route import route
+from equip.retrieval.text import keyword
+from equip.schemas import AskRequest, Evidence, Fact, GraphPath, PathStep, SectionHit
+
+
+@dataclass
+class Node:
+    kind: str
+    name: str
+    aliases: tuple[str, ...]
+    value: float | None
+    unit: str | None
+
+
+@dataclass
+class Snapshot:
+    sections: dict[str, SectionHit] = field(default_factory=dict)
+    edges: list[PathStep] = field(default_factory=list)
+    nodes: dict[str, Node] = field(default_factory=dict)
+    repairs: dict[str, int] = field(default_factory=dict)
+
+
+def retrieve(
+    request: AskRequest,
+    data: Snapshot,
+    budget: int,
+    vector: list[str] | None = None,
+    expand: Callable[[list[str]], tuple[list[list[PathStep]], bool]] | None = None,
+    keyword_ranks: list[str] | None = None,
+) -> Evidence:
+    direct = [
+        k
+        for k, n in data.nodes.items()
+        if matches(request.question, (k.split(":", 1)[-1], n.name, *n.aliases))
+    ]
+    selected = route(request.question, {data.nodes[k].kind for k in direct})
+    ranked = (
+        []
+        if request.mode == "graph"
+        else fuse(
+            data.sections,
+            keyword(request.question, data.sections) if keyword_ranks is None else keyword_ranks,
+            vector or [],
+        )
+    )
+    hits = {s.section_id: s for s in ranked}
+    evidence = Evidence(
+        route=selected, machine=request.machine, sections=[], paths=[], facts=[], truncated=False
+    )
+    if request.mode != "text" and selected != "lookup":
+        seeds = list(
+            dict.fromkeys(
+                [
+                    *sorted(direct),
+                    *(k for e in data.edges if e.section_id in hits for k in (e.src, e.dst)),
+                ]
+            )
+        )
+        paths, evidence.truncated = expand(seeds) if expand else walk(seeds, data.edges, budget)
+        paths.sort(
+            key=lambda path: (
+                -max(
+                    (data.repairs.get(step.dst, 0) for step in path if step.rel == "INDICATES"),
+                    default=0,
+                )
+            )
+        )
+        facts: dict[tuple[str, str], Fact] = {}
+        for path in paths:
+            evidence.paths.append(GraphPath(steps=path, ends_at=path[-1].dst))
+            edge = path[-1]
+            for step in path:
+                hit = hits.setdefault(
+                    step.section_id, data.sections[step.section_id].model_copy(deep=True)
+                )
+                if "graph" not in hit.found_by:
+                    hit.found_by.append("graph")
+            for key in (edge.src, edge.dst):
+                n = data.nodes[key]
+                facts[key, edge.section_id] = Fact(
+                    node_id=key,
+                    kind=n.kind,
+                    name=n.name,
+                    value=n.value,
+                    unit=n.unit,
+                    section_id=edge.section_id,
+                )
+        evidence.facts = list(facts.values())
+        evidence.verified_repairs = {
+            k: v for k, v in data.repairs.items() if any(f.node_id == k for f in evidence.facts)
+        }
+    evidence.sections = list(hits.values())
+    return evidence
