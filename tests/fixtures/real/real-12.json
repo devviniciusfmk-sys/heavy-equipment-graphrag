@@ -1,7 +1,7 @@
 {
   "case": {
     "id": "real-12",
-    "source": "A 381d6d0 real data; retrieval simulated (B needs PostgreSQL)",
+    "source": "real corpus data, simulated retrieval",
     "model": "PX-210",
     "serial": 1,
     "question": "What do I need to replace hose on the PX-210?",

@@ -1,4 +1,4 @@
-"""Adapter for block A's MemoryStore, including rebuilds after construction."""
+"""Adapter for the ingest MemoryStore, including rebuilds after construction."""
 
 from __future__ import annotations
 

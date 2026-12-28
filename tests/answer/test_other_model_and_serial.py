@@ -1,4 +1,4 @@
-"""C v11: four points of the measurement on b2a9f0c.
+"""Questions about another model or serial, and answers without content.
 
 1. A known model in the question that is not the model of the request: `missing_model`, before
    the focus. Only the model of the request leaves the focus word count.
@@ -9,7 +9,7 @@
 4. A torque or pressure asked for a serial that has no value: one short sentence says so, the
    tools, the part, the sources and the warnings stay.
 
-REAL = the corpus in data/ read by from_corpus() (memory retrieval of b2a9f0c).
+REAL = the corpus in data/ read by from_corpus() (memory retrieval).
 """
 
 from __future__ import annotations

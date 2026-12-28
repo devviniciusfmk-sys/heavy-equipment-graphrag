@@ -1,4 +1,4 @@
-"""C v14: a code the question writes in lower or mixed case with a separator, or with the
+"""A code the question writes in lower or mixed case with a separator, or with the
 letters apart in lower case, is read as the code it is (px:1001, Px (1001), p x 1001), in the
 answer and in verify. The code is not in the evidence of the PD-90, so the answer refuses."""
 
@@ -11,7 +11,7 @@ import pytest
 from equip.answer import scope
 from equip.answer.focus import focus
 from equip.answer.verify import verify as verify_answer
-from tests.answer.test_v13 import MODES, _ask
+from tests.answer.test_unknown_names import MODES, _ask
 
 CASED = ["PX", "px", "Px", "pX"]
 JOINS = [":", ": ", " :", "#", " #", " (", "(", " [", "/", " / ", "_", " ", ""]

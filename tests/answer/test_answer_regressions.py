@@ -1,5 +1,5 @@
-"""v8 (administrator, 28-12 14h53): the six points, each with its own test. Evidence is SIMULATED
-B output on the fixtures; real A data is in test_real_a.py. No case rule, no per-example exception."""
+"""Six answer regressions, each with its own test. Evidence is simulated from the fixtures;
+real corpus data is in test_real_data.py. No case rule, no per-example exception."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from .test_focus import noisy
 
 
 def torque_before_5000(load: Loader) -> Evidence:
-    """torque_4200 with the sentence the administrator found dropped: the number 5000 is only a
+    """torque_4200 with the sentence that was once dropped: the number 5000 is only a
     serial limit of the edge."""
     ev = load("torque_4200")
     for s in ev.sections:
@@ -48,7 +48,7 @@ def test_half_of_the_content_words_is_enough(load: Loader) -> None:
     assert TemplateComposer().compose(q, noisy(load)).status == "answered"
 
 
-# 3. conflict refusal cites the sections (also in test_refusal and test_real_a)
+# 3. conflict refusal cites the sections (also in test_refusal and test_real_data)
 def test_conflict_refusal_has_a_citation_for_each_section(load: Loader) -> None:
     q = make_request(question="What is the case bolts torque?")
     answer = TemplateComposer().compose(q, noisy(load, conflict=True))

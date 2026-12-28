@@ -1,13 +1,13 @@
-"""Builds Evidence JSON from the REAL data of block A (A 381d6d0: data/*.md read by load_graph).
+"""Builds Evidence JSON from the real corpus (data/*.md read by load_graph).
 
 REAL: nodes, edges, serial ranges, section headings and bodies, the one safety node and its name.
-SIMULATED: the retrieval. Block B needs PostgreSQL with pgvector, which is not available where
+SIMULATED: the retrieval. Retrieval needs PostgreSQL with pgvector, which is not available where
 this was written, so each Evidence below only follows the contract shape (found_by, score,
-route). The administrator can replace it with the real B output; see tests/answer/test_real_a.py.
+route). It can be replaced with real retrieval output; see tests/answer/test_real_data.py.
 
-Run (needs the A tree and `psycopg` importable; a stub is enough, loading does not connect):
-    PYTHONPATH=<A>/src:<stub> python tests/fixtures/build_real.py <A>/data
-Output: tests/fixtures/real/*.json (committed, so the tests need neither A nor a database).
+Run (needs `psycopg` importable; a stub is enough, loading does not connect):
+    PYTHONPATH=src python tests/fixtures/build_real.py data
+Output: tests/fixtures/real/*.json (committed, so the tests need no database).
 """
 
 from __future__ import annotations
@@ -125,7 +125,7 @@ def main(data: Path) -> None:
         data_out = {
             "case": {
                 "id": f"real-{i:02d}",
-                "source": "A 381d6d0 real data; retrieval simulated (B needs PostgreSQL)",
+                "source": "real corpus data, simulated retrieval",
                 "model": se.model,
                 "serial": serial,
                 "question": f"What do I need to {words} on the {se.model}?",

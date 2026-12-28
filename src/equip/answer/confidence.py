@@ -47,7 +47,7 @@ def text_confirmed(evidence: Evidence, cited: Iterable[str] | None = None) -> bo
 
 
 def verified_cause_on_path(evidence: Evidence) -> bool:
-    """A cause node on a path has at least one verified repair, counted for this model by block B."""
+    """A cause node on a path has at least one verified repair, counted for this model by retrieval."""
     nodes = {n for s in steps(evidence.paths) for n in (s.src, s.dst)}
     return any(
         kind_of(n) == "cause" and evidence.verified_repairs.get(n, 0) > 0 for n in nodes

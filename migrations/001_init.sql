@@ -1,4 +1,4 @@
--- Contrato congelado. Mudou? Avise todos os executores e suba CONTRACT_VERSION.
+-- Frozen contract. If it changes, bump CONTRACT_VERSION.
 -- The expand_graph query was tested on PostgreSQL 16 without vector columns.
 CREATE EXTENSION IF NOT EXISTS vector;
 

@@ -1,4 +1,4 @@
-"""Probes from the review of 16395ea (Executor B, QA Astra). Each one failed on 16395ea."""
+"""Review probes for conflicting sources. Each one failed before its fix."""
 
 from typing import Any
 
@@ -135,7 +135,7 @@ def test_current_part_without_chain_is_refused(
     ev = load("torque_5200")
     bad = _text_without(good_answer, "Replacement chain")
     assert "PX-7731-C" in bad.text and "Replacement chain" not in bad.text
-    # v7 (requirement 3): the chain is required when an old part is in the question.
+    # The chain is required when an old part is in the question.
     # The original request did not name one, so the same attack now asks about PX-7731-A.
     old = make_request(question="Is PX-7731-A still the swing seal kit?")
     assert 5 in rules(old, ev, bad)
@@ -244,7 +244,7 @@ def test_conflict_with_out_of_range_edge_is_failed_verification(
     assert answer.refusal == "failed_verification"
 
 
-# QA Astra extras
+# More probes
 def _pd90() -> tuple[AskRequest, Evidence]:
     e = Evidence(
         route="lookup",
@@ -333,7 +333,7 @@ def test_safety_item_that_tells_to_skip_is_a_violation(
     assert 4 in rules(request5200, ev, bad)
 
 
-# QA Astra, second round (be95b07): variations of the PD-90 conflict
+# Second review: variations of the PD-90 conflict
 def test_conflict_title_variation_with_parenthesis() -> None:
     req, ev = _pd90()
     ev.facts[1].name = "PD-90 cutting edge bolt (systems manual)"
@@ -360,7 +360,7 @@ def test_conflict_text_never_repeats_an_instruction_from_a_name() -> None:
     assert a.refusal == "conflicting_sources"
 
 
-# v4: the conflict does not depend on any name suffix, and its text has only safe fields
+# The conflict does not depend on any name suffix, and its text has only safe fields
 @pytest.mark.parametrize(
     "name",
     [
@@ -388,7 +388,7 @@ def test_conflict_text_has_only_ids_values_and_units() -> None:
     assert all(f.section_id in a.text for f in ev.facts)
 
 
-# v5: QA Astra C4 - distinct components, and a free Fact name never reaches the answer
+# Distinct components, and a free Fact name never reaches the answer
 def test_guard_bolt_is_not_the_same_component_as_the_bolt() -> None:
     req, ev = _pd90()
     ev.facts[0].name, ev.facts[1].name = "Cutting edge bolt torque", "Cutting edge guard bolt torque"

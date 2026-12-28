@@ -1,11 +1,11 @@
-"""C v13: one rule in two levels, before the focus chooses by words and again in verify.
+"""One rule in two levels, before the focus chooses by words and again in verify.
 
 Level 1, the identifier: every code of the question (part, fault, model, bulletin) must exist in
 the original evidence of this machine and serial, or be the old part of a documented
 replacement. Level 2, the name of a component or a source: a content word of the question that
 no procedure, cited section or shown specification holds gives confidence `low` and one line.
 
-The 537 questions of the review (decisoes/ataque.py) are the regression: 129 of them were
+The 537 questions of attack_questions.py are the regression: 129 of them were
 answered with a value that has nothing to do with the question.
 """
 
@@ -21,7 +21,7 @@ from equip.answer.focus import focus
 from equip.answer.verify import verify as verify_answer
 from equip.schemas import AskRequest, Machine
 from tests.answer.attack_questions import OTHER, VALUE, build
-from tests.answer.test_v11 import ACCESS, CORPUS, ask
+from tests.answer.test_other_model_and_serial import ACCESS, CORPUS, ask
 
 ROOT = Path(__file__).resolve().parents[2]
 QUESTIONS = build(ROOT)
@@ -161,7 +161,7 @@ def test_a_question_the_sections_cover_gets_no_warning(model: str, serial: int, 
     assert "do not mention" not in answer.text
 
 
-# Grok 3 findings on c2f8a4d: the expectations below are written by hand, never computed by scope.py
+# The expectations below are written by hand, never computed by scope.py
 
 MODES = ("hybrid", "graph", "text")
 MACHINES = [("PD-90", 8200), ("PD-90", 4000), ("PX-210", 5200), ("PL-150", 4000)]

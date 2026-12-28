@@ -1,6 +1,6 @@
 """A cited part starts from the procedure that uses it. Memory and the Postgres seed contract.
 
-Administrator runbook, full corpus, not CI. CI loads only tests/fixtures/mini.sql.
+Manual check, full corpus, not CI. CI loads only tests/fixtures/mini.sql.
 On a disposable database loaded with the complete manuals, ask
 "Which part is PD-1015?" for model PD-90, serial 4000, access dealer and public,
 mode graph. Expect USES_PART from procedure:replace-sprocket to part:PD-1015.

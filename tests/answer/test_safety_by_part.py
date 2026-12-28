@@ -1,6 +1,6 @@
-"""C v9: the six defects of the section 8 review of C v8 (0b5216f), one test each.
+"""Six review findings, one test each.
 
-Real = A 381d6d0 data (32 safety edges, tests/fixtures/real). Simulated = block B retrieval.
+Real = imported corpus data (32 safety edges, tests/fixtures/real). Simulated = retrieval.
 """
 
 from __future__ import annotations

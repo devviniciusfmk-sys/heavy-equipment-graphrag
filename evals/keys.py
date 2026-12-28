@@ -1,4 +1,4 @@
-"""Check the answer keys against block A's documents. No retriever or database."""
+"""Check the answer keys against the corpus documents. No retriever or database."""
 import json
 import re
 from collections import Counter

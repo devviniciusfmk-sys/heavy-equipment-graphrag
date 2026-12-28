@@ -1,4 +1,4 @@
-"""The 537 attack questions of the review (decisoes/ataque.py), built from the synthetic corpus.
+"""The 537 attack questions, built from the synthetic corpus.
 
 Level 1 questions cite a code that this machine does not have (a part of another machine, a
 fault it does not have, an unknown model, an invented bulletin). Level 2 questions cite a

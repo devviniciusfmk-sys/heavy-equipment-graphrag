@@ -1,7 +1,7 @@
-"""C v10: the machine model and the serial number in the question never count as content words,
+"""The machine model and the serial number in the question never count as content words,
 and everyday questions of the corpus are not refused as out of scope.
 
-REAL = A 381d6d0 nodes, edges and ranges in tests/fixtures/real; SIMULATED = block B retrieval.
+REAL = imported nodes, edges and ranges in tests/fixtures/real; SIMULATED = retrieval.
 """
 
 from __future__ import annotations

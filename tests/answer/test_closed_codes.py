@@ -1,12 +1,11 @@
-"""C v15: the closed world. A prefix of the catalog that is not the machine's, and a number of
+"""Closed rule for codes. A prefix of the catalog that is not the machine's, and a number of
 three digits or more that nothing explains, are refused whatever is written around them.
 
-This is review/grafias.py as a regression: 4428 questions (3 machines x 3 prefixes x the forms of
-"PX-1001" x 2 templates x graph and hybrid). The raw "foreign bad" count of that script mixes two
-different things, and they are told apart here:
+The regression asks 4428 questions (3 machines x 3 prefixes x the forms of
+"PX-1001" x 2 templates x graph and hybrid). Two
+different things are told apart here:
   * a foreign PREFIX (PX on the PD-90): zero torque, in every spelling, in the answer and in verify;
-  * no prefix at all ("1001", "part 1001", "number 1001", "#1001"): the script repeats them for
-    every prefix of every machine, but they are the number of a part of this machine, they answer
+  * no prefix at all ("1001", "part 1001", "number 1001", "#1001"): they are the number of a part of this machine, they answer
     and the answer shows the part (Part: PD-1001).
 The 1452 questions with the prefix of the machine keep answering.
 """

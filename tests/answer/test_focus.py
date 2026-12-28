@@ -1,7 +1,7 @@
-"""The focus: B returns many paths (up to 90); the answer uses only what the question is about.
+"""The focus: retrieval returns many paths (up to 90); the answer uses only what the question is about.
 
-The Evidence here is SIMULATED B output (the contract shape) built on the fixtures; the real-A
-variant is in test_real_a.py."""
+The Evidence here is simulated retrieval output (the contract shape) built on the fixtures; the
+real corpus variant is in test_real_data.py."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def _step(i: int, src: str, rel: str, dst: str, sid: str) -> dict:  # type: igno
 
 
 def noisy(load: Loader, conflict: bool = False) -> Evidence:
-    """torque_5200 plus unrelated procedures, the way B returns them."""
+    """torque_5200 plus unrelated procedures, the way retrieval returns them."""
     raw = copy.deepcopy(load("torque_5200").model_dump())
     extra = [_step(20, "procedure:torque-case-bolts", "HAS_SPEC", "spec:case-bolts", OTHER)]
     facts = [

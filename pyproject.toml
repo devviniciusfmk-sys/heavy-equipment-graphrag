@@ -41,9 +41,9 @@ src = ["src", "tests"]
 [tool.ruff.lint.per-file-ignores]
 # Frozen file. Do not reformat it to satisfy the linter.
 "src/equip/schemas.py" = ["I001"]
-# Independent reviewer tests, kept byte for byte as delivered by QA Astra.
-"tests/answer/test_revisao_qa_1108.py" = ["I001", "RUF059", "E401", "E701", "E702", "E741", "SIM", "B", "RUF"]
-"tests/answer/test_revisao_qa.py" = ["I001", "RUF059", "E401", "E701", "E702", "E741", "SIM", "B", "RUF"]
+# Written by a separate reviewer. Keep their layout.
+"tests/answer/test_contract_checks_scope.py" = ["I001", "RUF059", "E401", "E701", "E702", "E741", "SIM", "B", "RUF"]
+"tests/answer/test_contract_checks.py" = ["I001", "RUF059", "E401", "E701", "E702", "E741", "SIM", "B", "RUF"]
 
 [tool.mypy]
 strict = true
@@ -52,9 +52,9 @@ mypy_path = "src"
 files = ["src", "tests"]
 plugins = ["pydantic.mypy"]
 
-# QA Astra's file is kept byte for byte, so it is not typed.
+# These reviewer checks are not typed.
 [[tool.mypy.overrides]]
-module = ["tests.answer.test_revisao_qa", "tests.answer.test_revisao_qa_1108"]
+module = ["tests.answer.test_contract_checks", "tests.answer.test_contract_checks_scope"]
 ignore_errors = true
 
 [tool.pytest.ini_options]

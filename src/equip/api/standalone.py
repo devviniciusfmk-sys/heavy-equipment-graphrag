@@ -1,4 +1,4 @@
-"""Standalone block E wiring. The integrated app injects the real B/C adapters."""
+"""Standalone API wiring. The integrated app injects the real retriever and composer."""
 
 import os
 

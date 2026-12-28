@@ -1,6 +1,6 @@
 # Recording guide
 
-A ninety-second walkthrough for the integrated local build. Install the tools listed in the README. Run `make demo` on the administrator’s machine. It loads the full corpus and uses graph retrieval with the verified template, checks both answers, and removes its temporary Compose project.
+A ninety-second walkthrough for the integrated local build. Install the tools listed in the README. Run `make demo` on your machine. It loads the full corpus and uses graph retrieval with the verified template, checks both answers, and removes its temporary Compose project.
 
 | Time | Action | What should be visible |
 |---|---|---|

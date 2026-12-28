@@ -1,4 +1,4 @@
-"""Independent contract checks. Run from the C v8 clone with PYTHONPATH=src."""
+"""Independent contract checks. Written against the public contract by a separate reviewer."""
 from pathlib import Path
 import json, re
 import pytest

@@ -1,4 +1,4 @@
-"""C v12: the four blockers of the review of b4d5f77 (etapa 1108), by their two causes.
+"""Four review findings, grouped by their two causes.
 
 Cause 1, reading the question (refusal.py): one normalization (NFKC, every dash as "-", every
 special space as a space), then a closed rule for serials: a number next to serial / serials /
@@ -31,7 +31,7 @@ from equip.answer.refusal import (
 from equip.answer.verify import enforce, listed_values
 from equip.answer.verify import verify as verify_answer
 from equip.schemas import Answer, AskRequest, Evidence, Machine
-from tests.answer.test_v11 import ACCESS, CORPUS, MODELS, PAIRS, ask, empty
+from tests.answer.test_other_model_and_serial import ACCESS, CORPUS, MODELS, PAIRS, ask, empty
 
 DASHES = ["-", "\u2011", "\u2013", "\u2014", "\u2212", "\u2010", "\uff0d"]
 
@@ -745,7 +745,7 @@ def test_the_same_unit_in_capitals_is_accepted(unit: str) -> None:
 
 
 def _pd90_two_specs(node_b: str) -> tuple[AskRequest, Evidence]:
-    from tests.answer.test_review_v3 import _pd90
+    from tests.answer.test_conflict_probes import _pd90
 
     request, ev = _pd90()
     old = ev.facts[1].node_id

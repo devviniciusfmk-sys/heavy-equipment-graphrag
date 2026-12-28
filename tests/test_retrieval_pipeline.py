@@ -1,4 +1,4 @@
-"""Public retrieval behavior on synthetic examples from block B."""
+"""Public retrieval behavior on synthetic examples."""
 
 import os
 

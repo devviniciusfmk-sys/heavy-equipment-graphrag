@@ -1,8 +1,8 @@
-"""C v10b: the name of a source in the question ("in the service manual") does not hurt the focus,
+"""The name of a source in the question ("in the service manual") does not hurt the focus,
 and every current specification of the corpus answers when asked by its real name with the model
 written, or refuses only for the planted conflict.
 
-REAL = the corpus in data/ read by from_corpus() (memory retrieval of the base 36d10f2).
+REAL = the corpus in data/ read by from_corpus() (memory retrieval).
 """
 
 from __future__ import annotations

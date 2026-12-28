@@ -1,13 +1,11 @@
-"""Evidence built from the REAL data of block A (A 381d6d0), retrieval simulated.
+"""Evidence built from the real corpus, with simulated retrieval.
 
 Real: nodes, edges, serial ranges, section bodies (prose only, as the ingestion stores them) and
-the safety node `safety:hydraulic-lockout`, named "Hydraulic lockout". Simulated: block B's
+the safety node `safety:hydraulic-lockout`, named "Hydraulic lockout". Simulated: the
 retrieval, which needs PostgreSQL + pgvector (see tests/fixtures/build_real.py). Each file also
-carries an unrelated procedure of the same model as noise, the way B returns many paths.
+carries an unrelated procedure of the same model as noise, the way retrieval returns many paths.
 
-Run the real-database variant (administrator): set the single variable `DATABASE_URL`, load the
-data with block A, run block B, feed its Evidence to `TemplateComposer` and run
-`pytest -m postgres`. These tests do not need it.
+For the database variant, set `DATABASE_URL`, load the corpus and run `pytest -m postgres`. These tests do not need it.
 """
 
 from __future__ import annotations

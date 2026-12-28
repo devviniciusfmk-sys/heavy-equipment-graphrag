@@ -1,5 +1,5 @@
-"""Requirement 6 (administrator, 28-12 14h21): the shown warning is generated from the node id.
-It replaces the v6 table-row tests (a table never survives ingestion). Same attacks, id-based:
+"""The shown warning is generated from the node id.
+It replaces the table-row tests (a table never survives ingestion). Same attacks, id-based:
 a free name, a divergent name, a wrong-scope edge, a missing edge section. No word list."""
 
 import pytest
