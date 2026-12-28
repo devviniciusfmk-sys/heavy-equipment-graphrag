@@ -15,8 +15,10 @@ With no serial in the request, only an edge that covers every serial (from <= 1,
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import pairwise
 
 from equip.answer import refusal
 from equip.answer._graph import (
@@ -25,10 +27,13 @@ from equip.answer._graph import (
     contiguous,
     facts_by_node,
     kind_of,
+    label,
+    number_allowlist,
     steps,
     supersede_map,
 )
 from equip.answer._text import (
+    MIN_QUOTE,
     has_code,
     norm_unit,
     norm_ws,
@@ -36,10 +41,10 @@ from equip.answer._text import (
     quantities,
     same_value,
     skips_safety,
+    unbacked_numbers,
 )
-from equip.schemas import Answer, AskRequest, Evidence, GraphPath, PathStep
-
-_SUPERSEDE_WORDS = ("superseded", "supersedes", "replaced", "replaces", "formerly")
+from equip.answer.confidence import RANK, assess
+from equip.schemas import Answer, AskRequest, Evidence, Fact, GraphPath, PathStep
 
 
 @dataclass(frozen=True)
@@ -104,9 +109,12 @@ def _check_citations(answer: Answer, evidence: Evidence, out: list[Violation]) -
     sections = {s.section_id: norm_ws(s.body) for s in evidence.sections}
     for c in answer.citations:
         body = sections.get(c.section_id)
+        quote = norm_ws(c.quote)
         if body is None:
             out.append(Violation(1, "citation_section_missing", c.section_id))
-        elif norm_ws(c.quote) not in body:
+        elif len(quote) < MIN_QUOTE:
+            out.append(Violation(1, "citation_quote_too_short", c.section_id))
+        elif quote not in body:
             out.append(Violation(1, "citation_quote_not_in_section", c.section_id))
 
 
@@ -132,9 +140,13 @@ def _check_values(
     answer_values: list[tuple[float, str]],
     codes: set[str],
     exclude: set[str],
+    numbers: list[float],
+    serials: tuple[int | None, ...],
     out: list[Violation],
 ) -> None:
     for text in texts:
+        for token in unbacked_numbers(text, numbers, exclude, serials):
+            out.append(Violation(2, "number_not_in_evidence", token))
         for q in quantities(text):
             if not any(
                 same_value(q.value, v) and q.unit == u for v, u in answer_values
@@ -147,9 +159,9 @@ def _check_values(
                 out.append(Violation(2, "part_not_in_evidence", code))
 
 
-def _check_paths(
-    request: AskRequest, evidence: Evidence, answer: Answer, out: list[Violation]
-) -> None:
+def scope_violations(request: AskRequest, evidence: Evidence) -> list[Violation]:
+    """The Evidence belongs to the requested machine and every edge covers its model and serial."""
+    out: list[Violation] = []
     want, have = request.machine, evidence.machine
     if (want.model or "").casefold() != (
         have.model or ""
@@ -157,6 +169,16 @@ def _check_paths(
         out.append(
             Violation(3, "evidence_for_other_machine", f"{have.model}/{have.serial}")
         )
+    for st in steps(evidence.paths):
+        _check_edge_scope(st, want.model, want.serial, out)
+    return out
+
+
+def _check_paths(
+    request: AskRequest, evidence: Evidence, answer: Answer, out: list[Violation]
+) -> None:
+    out.extend(scope_violations(request, evidence))
+    want = request.machine
     known = {_path_key(p) for p in evidence.paths}
     section_ids = {s.section_id for s in evidence.sections}
     for p in answer.paths:
@@ -164,14 +186,29 @@ def _check_paths(
             out.append(Violation(3, "path_not_in_evidence", p.ends_at))
         if not contiguous(p):
             out.append(Violation(3, "path_broken", p.ends_at))
-        for s in p.steps:
-            _check_edge_scope(s, want.model, want.serial, out)
-            if s.section_id not in section_ids:
+        for st in p.steps:
+            _check_edge_scope(st, want.model, want.serial, out)
+            if st.section_id not in section_ids:
                 out.append(
                     Violation(
-                        3, "edge_source_not_in_evidence", f"{s.edge_id}:{s.section_id}"
+                        3,
+                        "edge_source_not_in_evidence",
+                        f"{st.edge_id}:{st.section_id}",
                     )
                 )
+
+
+def _slug(text: str) -> str:
+    return norm_ws(re.sub(r"[-_:]", " ", text)).casefold()
+
+
+def _mentions(text: str, node: str, facts: dict[str, Fact]) -> bool:
+    body = _slug(text)
+    return any(
+        re.search(rf"(?<!\w){re.escape(n)}(?!\w)", body)
+        for n in {_slug(label(node, facts)), _slug(code_of(node))}
+        if n
+    )
 
 
 def _check_safety(evidence: Evidence, answer: Answer, out: list[Violation]) -> None:
@@ -184,38 +221,68 @@ def _check_safety(evidence: Evidence, answer: Answer, out: list[Violation]) -> N
         if s.rel in ("REQUIRES_TOOL", "HAS_SPEC", "USES_PART", "REQUIRES_SAFETY")
     }
     for s in steps(evidence.paths):
-        if s.rel != "REQUIRES_SAFETY" or s.src not in procs:
+        if s.rel != "REQUIRES_SAFETY" or kind_of(s.src) != "procedure":
+            continue
+        if s.src not in procs and not _mentions(answer.text, s.src, facts):
             continue
         fact = facts.get(s.dst)
         if fact is None or not fact.name.strip():
             out.append(Violation(4, "safety_text_missing", s.dst))
         elif norm_ws(fact.name).casefold() not in shown:
             out.append(Violation(4, "safety_warning_missing", s.dst))
+    for piece in (*answer.safety, *(c.quote for c in answer.citations)):
+        if skips_safety(piece):
+            out.append(Violation(4, "safety_text_tells_to_skip", piece[:40]))
+
+
+_MARK = r"(?:superseded|replaced)\s+by"
+
+
+def _pair_re(a: str, b: str) -> re.Pattern[str]:
+    return re.compile(
+        rf"(?<![\w-]){re.escape(a)}(?![\w-]).*?\b{_MARK}\b.*?(?<![\w-]){re.escape(b)}(?![\w-])",
+        re.IGNORECASE | re.DOTALL,
+    )
+
+
+def _segments(text: str) -> list[str]:
+    parts = re.split(r"[;\n]+|(?<=[.!?])\s+", text)
+    return [norm_ws(p) for p in parts if norm_ws(p)]
 
 
 def _check_superseded(evidence: Evidence, answer: Answer, out: list[Violation]) -> None:
     sup = supersede_map(evidence.paths)
-    text = answer.text
-    lines = [ln for ln in text.splitlines() if ln.strip()]
-    for start in sup:
+    segs = _segments(answer.text)
+    covered: set[str] = set()
+    heads = [n for n in sup if n not in set(sup.values())]
+    for start in [*heads, *sup]:
+        if start in covered:
+            continue
         nodes, cyclic = chain(start, sup)
+        covered.update(nodes)
         codes = [code_of(n) for n in nodes]
-        if not any(has_code(text, c) for c in codes):
+        if not any(has_code(sg, c) for sg in segs for c in codes):
             continue
         if cyclic:
             out.append(Violation(5, "supersede_chain_cyclic", codes[0]))
             continue
         old, current = codes[:-1], codes[-1]
-        for ln in lines:
-            if any(has_code(ln, c) for c in old) and not any(
-                w in ln.lower() for w in _SUPERSEDE_WORDS
-            ):
-                out.append(Violation(5, "superseded_part_without_marker", ln[:60]))
+        pairs = [_pair_re(a, b) for a, b in pairwise(codes)]
+        for (a, b), rx in zip(pairwise(codes), pairs, strict=True):
+            if not any(rx.search(sg) for sg in segs):
+                out.append(Violation(5, "supersede_step_missing", f"{a}>{b}"))
         if not any(
-            has_code(ln, current) and not any(has_code(ln, c) for c in old)
-            for ln in lines
+            has_code(sg, current)
+            and "current" in sg.lower()
+            and not any(has_code(sg, c) for c in old)
+            for sg in segs
         ):
             out.append(Violation(5, "current_part_not_stated", current))
+        for sg in segs:
+            if any(has_code(sg, c) for c in old) and not any(
+                rx.search(sg) for rx in pairs
+            ):
+                out.append(Violation(5, "superseded_part_recommended", sg[:60]))
 
 
 def _check_low(answer: Answer, out: list[Violation]) -> None:
@@ -246,7 +313,9 @@ def verify(request: AskRequest, evidence: Evidence, answer: Answer) -> Verificat
     texts = [
         t for t in texts if norm_ws(t).casefold() not in shown_safety & safety_facts
     ]
-    _check_values(texts, values, codes, exclude, out)
+    numbers = number_allowlist(evidence)
+    serials = (request.machine.serial, evidence.machine.serial)
+    _check_values(texts, values, codes, exclude, numbers, serials, out)
     _check_paths(request, evidence, answer, out)
     _check_safety(evidence, answer, out)
     _check_superseded(evidence, answer, out)
@@ -254,7 +323,19 @@ def verify(request: AskRequest, evidence: Evidence, answer: Answer) -> Verificat
         out.append(Violation(4, "text_tells_to_skip_safety", ""))
     if answer.confidence == "low":
         _check_low(answer, out)
+    elif answer.confidence is not None:
+        assessed, _ = assess(request, evidence, [c.section_id for c in answer.citations])
+        if RANK[answer.confidence] > RANK[assessed]:
+            out.append(
+                Violation(7, "confidence_not_supported", f"{answer.confidence}>{assessed}")
+            )
     return Verification(tuple(out))
+
+
+def failed(violations: Iterable[Violation], latency_ms: int = 0) -> Answer:
+    rules = ", ".join(sorted({f"rule {v.rule}" for v in violations}))
+    text = f"{refusal.MESSAGES['failed_verification']} ({rules})"
+    return refusal.refused("failed_verification", text, latency_ms)
 
 
 def enforce(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
@@ -262,6 +343,4 @@ def enforce(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
     result = verify(request, evidence, answer)
     if result.ok:
         return answer
-    rules = ", ".join(sorted({f"rule {v.rule}" for v in result.violations}))
-    text = f"{refusal.MESSAGES['failed_verification']} ({rules})"
-    return refusal.refused("failed_verification", text, answer.latency_ms)
+    return failed(result.violations, answer.latency_ms)

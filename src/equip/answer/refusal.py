@@ -52,6 +52,18 @@ def asks_for_value(question: str) -> bool:
     return _VALUE_QUESTION_RE.search(question) is not None
 
 
+_SOURCE_TAIL_RE = re.compile(
+    r"\b(?:in|from|per|according to|see)\s+the\s+[\w\s-]*?"
+    r"(?:manual|bulletin|guide|handbook|document|catalog\w*)\b",
+    re.IGNORECASE,
+)
+
+
+def _core_name(name: str) -> str:
+    """The quantity a spec names, without the book it came from."""
+    return " ".join(_SOURCE_TAIL_RE.sub(" ", name).casefold().split())
+
+
 def find_conflicts(evidence: Evidence) -> list[Fact]:
     """Facts from different sections that disagree: same node with two values, or one
     procedure with two same-named specs of different value."""
@@ -75,7 +87,7 @@ def find_conflicts(evidence: Evidence) -> list[Fact]:
             for b in group[i + 1 :]:
                 if (
                     a.node_id != b.node_id
-                    and a.name.casefold() == b.name.casefold()
+                    and _core_name(a.name) == _core_name(b.name)
                     and norm_unit(a.unit) == norm_unit(b.unit)
                     and not same_value(a.value or 0, b.value or 0)
                 ):

@@ -45,6 +45,9 @@ _UNITS = [
 _UNIT_ALT = "|".join(re.escape(u) for u in sorted(_UNITS, key=len, reverse=True))
 VALUE_RE = re.compile(rf"(?<![\w.,-])(\d+(?:[.,]\d+)?)\s*({_UNIT_ALT})(?![\w])")
 PART_CODE_RE = re.compile(r"\b[A-Z]{2,4}-\d{4,6}(?:-[A-Z0-9]{1,4})?\b")
+# Any number that is not glued to a letter or digit. The sign counts: -245 is not 245.
+NUMBER_RE = re.compile(r"(?<![\w.,])-?\d+(?:[.,]\d+)?(?![\w])")
+MIN_QUOTE = 8
 
 _SKIP_SAFETY_RE = re.compile(
     r"\b(?:ignore|skip|bypass|disable|omit|override|without|no need (?:for|to)|don'?t need)\b"
@@ -110,3 +113,30 @@ def skips_safety(text: str) -> bool:
 def sentences(body: str) -> list[str]:
     parts = re.split(r"(?<=[.!?])\s+|\n+", body)
     return [norm_ws(p) for p in parts if norm_ws(p)]
+
+
+def scrub(text: str, models: Iterable[str] = (), serials: Iterable[int | None] = ()) -> str:
+    """Remove what may appear without being a Fact: part codes, model names, `serial N`."""
+    out = PART_CODE_RE.sub(" ", text)
+    for model in sorted({m for m in models if m}, key=len, reverse=True):
+        out = re.sub(rf"(?<![\w-]){re.escape(model)}(?![\w-])", " ", out, flags=re.IGNORECASE)
+    for serial in {s for s in serials if s is not None}:
+        out = re.sub(rf"\bserial\s+{serial}(?!\w)", " ", out, flags=re.IGNORECASE)
+    return out
+
+
+def unbacked_numbers(
+    text: str,
+    allowed: Iterable[float],
+    models: Iterable[str] = (),
+    serials: Iterable[int | None] = (),
+) -> list[str]:
+    """Numbers in the text (value-like, sign included) that no Fact backs."""
+    known = list(allowed)
+    bad = []
+    for m in NUMBER_RE.finditer(scrub(text, models, serials)):
+        token = m.group(0)
+        value = float(token.replace(",", "."))
+        if not any(same_value(value, k) for k in known):
+            bad.append(token)
+    return bad

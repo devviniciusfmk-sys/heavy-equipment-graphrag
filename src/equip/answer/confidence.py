@@ -8,6 +8,8 @@ low:    text only or an incomplete path. Must not state a torque or a part.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from equip.answer._graph import ACTION_RELS, contiguous, kind_of, steps
 from equip.schemas import AskRequest, Confidence, Evidence
 
@@ -24,15 +26,20 @@ def complete_path(evidence: Evidence) -> bool:
     return True
 
 
-def text_confirmed(evidence: Evidence) -> bool:
-    """Every section behind a stated step was also returned by keyword or vector search."""
+def text_confirmed(evidence: Evidence, cited: Iterable[str] | None = None) -> bool:
+    """Every section behind a stated step or fact, and every section actually cited, was also
+    returned by keyword or vector search. Graph-only sections never confirm."""
     by_text = {
         s.section_id
         for s in evidence.sections
         if {"keyword", "vector"} & set(s.found_by)
     }
-    stated = {s.section_id for s in steps(evidence.paths) if s.rel in STATED_RELS}
-    return bool(stated) and stated <= by_text
+    stated_steps = [s for s in steps(evidence.paths) if s.rel in STATED_RELS]
+    stated = {s.section_id for s in stated_steps}
+    nodes = {s.dst for s in stated_steps}
+    stated |= {f.section_id for f in evidence.facts if f.node_id in nodes}
+    required = stated | set(cited or ())
+    return bool(stated) and required <= by_text
 
 
 def verified_cause_on_path(evidence: Evidence) -> bool:
@@ -43,14 +50,19 @@ def verified_cause_on_path(evidence: Evidence) -> bool:
     )
 
 
-def assess(request: AskRequest, evidence: Evidence) -> tuple[Confidence, list[str]]:
+RANK: dict[str, int] = {"low": 0, "medium": 1, "high": 2}
+
+
+def assess(
+    request: AskRequest, evidence: Evidence, cited: Iterable[str] | None = None
+) -> tuple[Confidence, list[str]]:
     reasons: list[str] = []
     if not evidence.paths:
         return "low", ["Text search only: no graph path for this machine."]
     if not complete_path(evidence):
         return "low", ["The graph path is incomplete, so no torque or part is stated."]
     reasons.append("Complete graph path for this model and serial.")
-    confirmed = text_confirmed(evidence)
+    confirmed = text_confirmed(evidence, cited)
     verified = verified_cause_on_path(evidence)
     reasons.append(
         "The cited sections were also found by text search."

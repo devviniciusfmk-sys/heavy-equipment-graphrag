@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from equip.schemas import Evidence, Fact, GraphPath, PathStep
@@ -24,6 +25,17 @@ def facts_by_node(evidence: Evidence) -> dict[str, Fact]:
     for f in evidence.facts:
         out.setdefault(f.node_id, f)
     return out
+
+
+def number_allowlist(evidence: Evidence) -> list[float]:
+    """Numbers the answer may show: Fact values, and digits inside Fact names and node ids."""
+    found = [f.value for f in evidence.facts if f.value is not None]
+    texts = [f.name for f in evidence.facts] + [f.node_id for f in evidence.facts]
+    for st in steps(evidence.paths):
+        texts.extend([st.src, st.dst])
+    for t in texts:
+        found.extend(float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", t))
+    return found
 
 
 def label(node_id: str, facts: dict[str, Fact]) -> str:
