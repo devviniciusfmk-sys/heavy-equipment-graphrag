@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import re
+from collections import defaultdict
+
 from equip.ingest.model import MODELS, Graph, Node
+from equip.ingest.parse import SYNTHETIC_NOTICE
 from equip.ingest.ranges import bounds, overlaps
 
 _LEGAL_UNITS = {"torque": "N·m", "pressure": "kPa"}
@@ -117,3 +121,35 @@ def _walk(src: str, model: str, succ: dict[str, set[str]], part_ids: set[str]) -
             return [f"part chain has no end: {src} model {model}"]
         node = nxt
     return []
+
+
+_MEASURE = re.compile(r"(?<![\w.,+-])([0-9]+)\s+(N·m|kPa)\b")
+_BOILERPLATE = ("this check is current", "it does not set a torque or a pressure")
+_NOTICE_IN_BODY = (SYNTHETIC_NOTICE.removeprefix("> ").lower(), "synthetic pampa ironworks value")
+
+
+def check_prose(graph: Graph) -> list[str]:
+    """Reject copied filler and keep bulletin measurements aligned with the structured rows."""
+    bulletins = {doc.id for doc in graph.documents if doc.kind == "service_bulletin"}
+    specs = {node.id: node.spec for node in graph.nodes if node.spec is not None}
+    section_values: dict[str, set[tuple[int, str]]] = defaultdict(set)
+    for edge in graph.edges:
+        if edge.rel == "HAS_SPEC" and (spec := specs.get(edge.dst)) is not None:
+            section_values[edge.section_id].add((spec.value, spec.unit))
+
+    seen: dict[str, str] = {}
+    problems: list[str] = []
+    for section in graph.sections:
+        normalized = " ".join(section.body.casefold().split())
+        if any(phrase in normalized for phrase in _BOILERPLATE):
+            problems.append(f"repeated manual boilerplate: {section.id}")
+        first = seen.setdefault(normalized, section.id)
+        if first != section.id:
+            problems.append(f"duplicated manual prose: {first} {section.id}")
+        if any(notice in normalized for notice in _NOTICE_IN_BODY):
+            problems.append(f"synthetic notice belongs before the first heading: {section.id}")
+        if section.document_id in bulletins:
+            stated = {(int(value), unit) for value, unit in _MEASURE.findall(section.body)}
+            if stated != section_values[section.id]:
+                problems.append(f"bulletin prose and spec values differ: {section.id}")
+    return problems

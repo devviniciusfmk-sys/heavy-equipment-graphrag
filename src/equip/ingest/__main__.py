@@ -10,7 +10,8 @@ from pathlib import Path
 import psycopg
 
 from equip.ingest.build import load_graph
-from equip.ingest.checks import check_graph
+from equip.ingest.checks import check_graph, check_prose
+from equip.ingest.coverage import check_coverage
 from equip.ingest.errors import ParseError
 from equip.ingest.postgres import PostgresStore
 
@@ -26,7 +27,7 @@ def main(argv: list[str]) -> int:
     except ParseError as exc:
         print(str(exc), file=sys.stderr)
         return 1
-    problems = check_graph(graph)
+    problems = check_graph(graph) + check_coverage(graph) + check_prose(graph)
     if problems:
         for item in problems:
             print(item, file=sys.stderr)

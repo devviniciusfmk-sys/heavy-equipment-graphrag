@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+from dataclasses import replace
 from pathlib import Path
+
+import pytest
 
 from equip.ingest import Graph, MemoryStore, canonical, check_graph, ingest, load_graph
 from equip.ingest.__main__ import main
+from equip.ingest.coverage import check_coverage, reachable_specs
 
 _DATA = Path(__file__).resolve().parents[2] / "data"
 _BANNED = (
@@ -203,3 +209,117 @@ def _chains(graph: Graph) -> dict[str, list[str]]:
             path.append(node)
         chains[f"{model}:{src}"] = path
     return chains
+
+
+@pytest.mark.parametrize(
+    ("model", "seed", "procedure", "serial", "expected"),
+    [
+        ("PX-210", "fault:E42", "replace-swing-seal", 4999, {210}),
+        ("PX-210", "fault:E42", "replace-swing-seal", 5000, {245}),
+        ("PL-150", "symptom:arm-pin-play", "replace-pin-bushing", 2999, {150}),
+        ("PL-150", "symptom:arm-pin-play", "replace-pin-bushing", 3000, {175}),
+        ("PD-90", "symptom:unusual-noise", "replace-sprocket", 7999, {560}),
+        ("PD-90", "symptom:unusual-noise", "replace-sprocket", 8000, {585}),
+    ],
+)
+def test_torque_is_reachable_on_both_sides_of_serial_change(
+    model: str, seed: str, procedure: str, serial: int, expected: set[int]
+) -> None:
+    path = (model, seed, f"procedure:{procedure}", "torque", "N·m")
+    specs = reachable_specs(load_graph(_DATA))[path]
+    assert {spec.value for spec in specs if spec.start <= serial < spec.stop} == expected
+
+
+def test_pd90_prompt_reaches_both_conflicting_manuals() -> None:
+    graph = load_graph(_DATA)
+    symptom = next(node for node in graph.nodes if node.id == "symptom:bent-cutting-edge")
+    assert symptom.name == "Cutting edge is bent"
+    specs = reachable_specs(graph)[
+        ("PD-90", symptom.id, "procedure:replace-cutting-edge", "torque", "N·m")
+    ]
+    assert {(spec.section_id, spec.value) for spec in specs if spec.start <= 4000 < spec.stop} == {
+        (_CONFLICT[0], 410),
+        (_CONFLICT[1], 455),
+    }
+
+
+def test_coverage_rejects_a_diagnosis_outside_the_conflicting_serials() -> None:
+    graph = load_graph(_DATA)
+    edges = tuple(
+        replace(edge, serials="[8000,)")
+        if edge.rel == "INDICATES" and edge.src == "symptom:bent-cutting-edge"
+        else edge
+        for edge in graph.edges
+    )
+    assert any(
+        error.startswith("planned conflict is unreachable:")
+        for error in check_coverage(replace(graph, edges=edges))
+    )
+
+
+def test_coverage_rejects_a_model_without_a_reachable_torque_change() -> None:
+    graph = load_graph(_DATA)
+    edges = tuple(edge for edge in graph.edges if edge.src != "symptom:arm-pin-play")
+    assert "no reachable torque change by serial: PL-150" in check_coverage(
+        replace(graph, edges=edges)
+    )
+
+
+@pytest.mark.parametrize(
+    ("file", "old", "new", "error"),
+    [
+        (
+            "manuals/pl150/service-b.md",
+            "| Arm pin play | cause:loose-pin-bushing |",
+            "| Arm pin play | cause:loader-pump-wear |",
+            "repair path does not match model and serial",
+        ),
+        (
+            "manuals/px210/bulletin.md",
+            "The excavator handover records shutdown time",
+            "This check is current. The excavator handover records shutdown time",
+            "repeated manual boilerplate",
+        ),
+        (
+            "manuals/px210/bulletin.md",
+            "245 | N·m",
+            "999 | N·m",
+            "bulletin prose and spec values differ",
+        ),
+        (
+            "parts/catalog.csv",
+            "Accumulator bladder current,-,PX-210",
+            "Accumulator bladder current,-,PL-150",
+            "part id prefix does not match the catalog model",
+        ),
+    ],
+)
+def test_corpus_cli_rejects_invalid_source(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    file: str,
+    old: str,
+    new: str,
+    error: str,
+) -> None:
+    corpus = tmp_path / "data"
+    shutil.copytree(_DATA, corpus)
+    candidate = corpus / file
+    text = candidate.read_text(encoding="utf-8")
+    assert text.count(old) == 1
+    candidate.write_text(text.replace(old, new), encoding="utf-8")
+    assert main(["check_data.py", str(corpus)]) == 1
+    assert error in capsys.readouterr().err
+
+
+def test_report_model_must_match_the_path(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    corpus = tmp_path / "data"
+    shutil.copytree(_DATA, corpus)
+    reports = corpus / "field" / "reports.jsonl"
+    lines = reports.read_text(encoding="utf-8").splitlines()
+    report = json.loads(lines[0])
+    report["model"] = "PD-90"
+    lines[0] = json.dumps(report)
+    reports.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert main(["check_data.py", str(corpus)]) == 1
+    assert "field/reports.jsonl:1: repair path does not match model and serial" in capsys.readouterr().err

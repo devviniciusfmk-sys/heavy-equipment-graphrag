@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the synthetic corpus. A bad line or a bad graph exits 1."""
+"""Check the synthetic corpus. Validate graph structure, diagnostic paths, and manual prose."""
 
 from __future__ import annotations
 
