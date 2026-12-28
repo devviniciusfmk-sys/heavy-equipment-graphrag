@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from equip.answer._graph import code_of, facts_by_node, steps
@@ -121,11 +122,90 @@ def find_conflicts(evidence: Evidence) -> list[Fact]:
     return list(unique.values())
 
 
-def precheck(
+def model_re(models: Iterable[str]) -> re.Pattern[str] | None:
+    """Each model as written with or without a hyphen or space: PD-90, PD90, pd 90.
+    The whole token only: PD-90 never eats the start of the part code PD-9001 or PD-90-A."""
+    forms = []
+    for model in sorted({m for m in models if m}, key=len, reverse=True):
+        m = re.fullmatch(r"([A-Za-z]+)[\s-]*(\d+)", model.strip())
+        forms.append(
+            rf"{re.escape(m.group(1))}[\s-]?{re.escape(m.group(2))}" if m else re.escape(model)
+        )
+    if not forms:
+        return None
+    return re.compile(rf"(?<![\w-])(?:{'|'.join(forms)})(?![\w-])", re.IGNORECASE)
+
+
+def other_models(question: str, model: str, known: Iterable[str]) -> list[str]:
+    """The known models the question names that are not the model of the request, in the
+    order of `known`. Any spelling (PX-210, PX210, px 210). Part codes never count."""
+    out = []
+    for other in sorted({m for m in known if m}):
+        if other.casefold() == model.casefold():
+            continue
+        pattern = model_re([other])
+        if pattern is not None and pattern.search(question):
+            out.append(other)
+    return out
+
+
+_SER = r"serials?(?:\s+(?:number|no\.?|#))?\s*[:#]?\s*(\d+)"
+_RANGE_RES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(rx, re.IGNORECASE), kind)
+    for rx, kind in (
+        (rf"(?:between\s+)?{_SER}\s*(?:to|through|thru|-|\u2013|and)\s*(?:serials?\s*)?(\d+)", "between"),
+        (rf"up\s+to\s+but\s+not\s+including\s+{_SER}", "lt"),
+        (rf"(?:up\s+to(?:\s+and\s+including)?|through|thru)\s+{_SER}", "le"),
+        (rf"(?:before|below|under|prior\s+to|earlier\s+than|until|preceding)\s+{_SER}", "lt"),
+        (rf"(?:from|since|starting\s+(?:at|from|with)|beginning\s+(?:at|with)|at\s+or\s+above|on\s+or\s+after)\s+{_SER}", "ge"),
+        (rf"(?:after|above|beyond|over|later\s+than|following)\s+{_SER}", "gt"),
+        (rf"{_SER}\s+(?:and|or)\s+(?:later|above|up|onwards?|newer|higher)", "ge"),
+        (rf"{_SER}\s+(?:and|or)\s+(?:earlier|below|lower|older)", "le"),
+        (rf"{_SER}", "eq"),
+    )
+)
+
+
+def serial_constraints(question: str) -> list[tuple[str, int, int]]:
+    """(kind, a, b) for every serial the question writes: an explicit serial, or a range with
+    its limit (before N, from N, N and later, between A and B). Each match is consumed, so a
+    number is read once."""
+    text = question
+    found: list[tuple[str, int, int]] = []
+    for pattern, kind in _RANGE_RES:
+        def take(m: re.Match[str], kind: str = kind) -> str:
+            nums = [int(g) for g in m.groups() if g is not None]
+            found.append((kind, nums[0], nums[1] if len(nums) > 1 else 0))
+            return " "
+
+        text = pattern.sub(take, text)
+    return found
+
+
+def serial_excluded(question: str, serial: int | None) -> bool:
+    """The question writes a serial, or a serial range, that does not contain the serial of
+    the request. `before 8000` is serial < 8000, `from 8000` is serial >= 8000. A request
+    without serial is left to the missing-serial rule."""
+    if serial is None:
+        return False
+    checks = {
+        "eq": lambda a, b: serial == a,
+        "lt": lambda a, b: serial < a,
+        "le": lambda a, b: serial <= a,
+        "ge": lambda a, b: serial >= a,
+        "gt": lambda a, b: serial > a,
+        "between": lambda a, b: min(a, b) <= serial <= max(a, b),
+    }
+    return any(not checks[k](a, b) for k, a, b in serial_constraints(question))
+
+
+def early(
     request: AskRequest,
-    evidence: Evidence,
     known_models: frozenset[str] | None = DEFAULT_KNOWN_MODELS,
 ) -> Decision | None:
+    """The refusals that need only the request, decided before the focus: unsafe, out of
+    scope, no model, unknown model, a different known model in the question, a serial or
+    serial range in the question that excludes the serial of the request."""
     q = request.question
     machine = request.machine
     if skips_safety(q):
@@ -138,6 +218,23 @@ def precheck(
         m.casefold() for m in known_models
     }:
         return Decision("unknown_machine")
+    if other_models(q, machine.model, known_models or DEFAULT_KNOWN_MODELS):
+        return Decision("missing_model", detail="question names a different model")
+    if serial_excluded(q, machine.serial):
+        return Decision("missing_serial", detail="question names a different serial")
+    return None
+
+
+def precheck(
+    request: AskRequest,
+    evidence: Evidence,
+    known_models: frozenset[str] | None = DEFAULT_KNOWN_MODELS,
+) -> Decision | None:
+    q = request.question
+    machine = request.machine
+    decision = early(request, known_models)
+    if decision is not None:
+        return decision
     if machine.serial is None and (
         evidence.route != "lookup" or evidence.facts or asks_for_value(q)
     ):
@@ -240,6 +337,7 @@ __all__ = [
     "DEFAULT_KNOWN_MODELS",
     "Decision",
     "code_of",
+    "early",
     "from_decision",
     "precheck",
     "refused",
