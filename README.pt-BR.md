@@ -41,6 +41,25 @@ Para medir os casos de desenvolvimento, rode `make eval` e depois `make report`.
 
 A importação transforma seções estruturadas dos manuais em trechos, fatos e relações. Cada relação registra a fonte e as máquinas a que se aplica. Um formato fixo de resposta organiza as evidências. O verificador confere citações, unidades, caminho e avisos de segurança obrigatórios. Se a especificação depender de uma série ausente ou houver divergência entre fontes aplicáveis, o sistema explica a recusa. [Decisões de projeto](docs/DECISIONS.md)
 
+Para uma pergunta sobre E42, o modo grafo segue o código da falha. O híbrido também pode partir de um trecho encontrado por palavra-chave.
+
+```mermaid
+flowchart TD
+    Q["Pergunta, modelo e série"] --> S["Buscar nas fontes aplicáveis"]
+    S -->|text / hybrid| K["Trechos por palavra-chave"]
+    S -->|graph / hybrid| G["Caminhos no grafo"]
+    K -->|hybrid| G
+    K --> F["Selecionar evidências do reparo"]
+    G --> F
+    F -->|falha na checagem inicial| R["Recusar com motivo"]
+    F --> A["Montar resposta em formato fixo"]
+    A --> V["Verificar citações, valores e caminho"]
+    V -->|passou| O["Entregar resposta"]
+    V -->|falhou| R
+```
+
+[Arquitetura e modos de busca](docs/ARCHITECTURE.md)
+
 ## Limites e planos para a v2
 
 Esta versão lê texto estruturado. Fotos, vídeos e páginas escaneadas ficam fora do escopo atual. A demo roda localmente. [Plano de implantação](docs/DEPLOY.md)
@@ -53,3 +72,5 @@ Esta versão lê texto estruturado. Fotos, vídeos e páginas escaneadas ficam f
 ## Como construí
 
 Comecei em dezembro de 2026 com um [exemplo em SQL](tests/fixtures/mini.sql) que reunia os dois torques no mesmo parágrafo. Usei agentes de código para desenvolver a importação, a busca, a verificação e a avaliação a partir de um contrato comum. A demo com duas séries permite repetir a pergunta de oficina que deu origem ao projeto.
+
+Contato: [vinicius@ambern.dev](mailto:vinicius@ambern.dev)

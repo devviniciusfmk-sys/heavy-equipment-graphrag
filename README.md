@@ -41,6 +41,25 @@ For development measurements, run `make eval` and then `make report`. By default
 
 The importer turns structured manual sections into passages, facts and links. Each link records its source and applicability. A fixed template assembles the answer from retrieved evidence. The verifier checks quotations, units, the supporting path and required safety notices. If a specification depends on a missing serial, or applicable sources disagree, the system gives the reason for refusing. [Design decisions](docs/DECISIONS.md)
 
+For a question about E42, graph mode follows the fault code directly. Hybrid mode can also start from a passage found by keyword.
+
+```mermaid
+flowchart TD
+    Q["Question, model and serial"] --> S["Search applicable sources"]
+    S -->|text / hybrid| K["Keyword matches"]
+    S -->|graph / hybrid| G["Graph paths"]
+    K -->|hybrid| G
+    K --> F["Focus on the requested repair"]
+    G --> F
+    F -->|precheck fails| R["Refuse with a reason"]
+    F --> A["Draft with a fixed template"]
+    A --> V["Verify citations, values and path"]
+    V -->|passes| O["Return answer"]
+    V -->|fails| R
+```
+
+[Architecture and retrieval modes](docs/ARCHITECTURE.md)
+
 ## Limits and v2 roadmap
 
 This version handles structured text. Photos, video and scanned pages are outside its scope. The demo runs locally. [Deployment plan](docs/DEPLOY.md)
@@ -53,3 +72,5 @@ This version handles structured text. Photos, video and scanned pages are outsid
 ## How I built it
 
 I started in December 2026 with a [small SQL example](tests/fixtures/mini.sql) that put both torque values in one paragraph. I used coding agents to build the importer, retriever, verifier and evaluator against a shared contract. The two-serial demo keeps the original workshop question reproducible.
+
+Contact: [vinicius@ambern.dev](mailto:vinicius@ambern.dev)
