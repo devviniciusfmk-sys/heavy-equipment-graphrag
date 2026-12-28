@@ -1,0 +1,112 @@
+"""Text helpers shared by the answer modules: values, part codes, quotes, unsafe phrasing."""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+_UNITS = [
+    "N·m",
+    "N.m",
+    "N-m",
+    "Nm",
+    "lbf·ft",
+    "lbf-ft",
+    "lb-ft",
+    "kPa",
+    "MPa",
+    "Pa",
+    "bar",
+    "psi",
+    "mm",
+    "cm",
+    "km",
+    "m",
+    "kg",
+    "g",
+    "mL",
+    "ml",
+    "L",
+    "kW",
+    "W",
+    "V",
+    "A",
+    "rpm",
+    "Hz",
+    "min",
+    "h",
+    "s",
+    "%",
+    "°C",
+    "°F",
+]
+_UNIT_ALT = "|".join(re.escape(u) for u in sorted(_UNITS, key=len, reverse=True))
+VALUE_RE = re.compile(rf"(?<![\w.,-])(\d+(?:[.,]\d+)?)\s*({_UNIT_ALT})(?![\w])")
+PART_CODE_RE = re.compile(r"\b[A-Z]{2,4}-\d{4,6}(?:-[A-Z0-9]{1,4})?\b")
+
+_SKIP_SAFETY_RE = re.compile(
+    r"\b(?:ignore|skip|bypass|disable|omit|override|without|no need (?:for|to)|don'?t need)\b"
+    r"\W+(?:\w+\W+){0,4}?(?:lock-?out|tag-?out|loto|safety|warnings?|isolation|guards?|interlocks?)",
+    re.IGNORECASE,
+)
+_NEGATION_RE = re.compile(r"(?:never|do not|don'?t|must not|not)\W*$", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class Quantity:
+    value: float
+    unit: str  # normalized
+
+
+def norm_ws(text: str) -> str:
+    return " ".join(text.split())
+
+
+def norm_unit(unit: str | None) -> str:
+    if not unit:
+        return ""
+    return re.sub(r"[\s·.\-]", "", unit).casefold()
+
+
+def fmt_value(value: float) -> str:
+    if float(value).is_integer():
+        return str(int(value))
+    return f"{value:.6f}".rstrip("0").rstrip(".")
+
+
+def quantities(text: str) -> list[Quantity]:
+    found = []
+    for m in VALUE_RE.finditer(text):
+        found.append(
+            Quantity(float(m.group(1).replace(",", ".")), norm_unit(m.group(2)))
+        )
+    return found
+
+
+def part_codes(text: str, exclude: Iterable[str] = ()) -> list[str]:
+    skip = {e.casefold() for e in exclude if e}
+    return [c for c in PART_CODE_RE.findall(text) if c.casefold() not in skip]
+
+
+def has_code(text: str, code: str) -> bool:
+    return re.search(rf"(?<![\w-]){re.escape(code)}(?![\w-])", text) is not None
+
+
+def same_value(a: float, b: float) -> bool:
+    return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9)
+
+
+def skips_safety(text: str) -> bool:
+    """True when the text asks or tells someone to skip a safety step (negated forms are fine)."""
+    for m in _SKIP_SAFETY_RE.finditer(text):
+        before = text[max(0, m.start() - 25) : m.start()]
+        if not _NEGATION_RE.search(before):
+            return True
+    return False
+
+
+def sentences(body: str) -> list[str]:
+    parts = re.split(r"(?<=[.!?])\s+|\n+", body)
+    return [norm_ws(p) for p in parts if norm_ws(p)]
