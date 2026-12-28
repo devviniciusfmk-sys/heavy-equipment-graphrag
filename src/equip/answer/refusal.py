@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from equip.answer._graph import code_of, facts_by_node, steps
@@ -183,8 +183,10 @@ def normalized(request: AskRequest) -> AskRequest:
 
 # A serial is written after a marker: serial, serials, serial number(s), S/N, SN.
 _MARK = r"(?:serials?(?:\s+(?:numbers?|nos?\.?|#))?|s/n|sn)"
-_AFTER_MARK = rf"\b{_MARK}(?![\w-])\s*(?:[:#=]|is|are|of)?\s*"
+_AFTER_MARK = rf"\b{_MARK}(?!\w|-(?!\d))\s*(?:[:#=]|is|are|of|-(?=\d))?\s*"
 _NUM = r"(\d{1,3}(?:,\d{3})+|\d+)(?![\w-]|[.,]\d)"
+_UNIT = r"(?:n[\u00b7.\s]?m|kpa|mpa|bar|psi|mm|cm|kg|lb|ft|hours?|hrs?|h|%|v|a|l)"
+_VALUE = rf"(?!\s*{_UNIT}\b)"
 _NUM_DASH = r"(\d{1,3}(?:,\d{3})+|\d+)(?!\w|[.,]\d)"  # may be followed by "-": 4000-7999
 _OPS: tuple[tuple[str, str], ...] = (
     ("lt", (r"up\s+to\s+but\s+not\s+including|before|below|under|prior\s+to|earlier\s+than|until|"
@@ -198,6 +200,9 @@ _OPS: tuple[tuple[str, str], ...] = (
 )
 
 
+_NEG = r"but\s+not|not|except|excluding|other\s+than|apart\s+from|besides|without"
+
+
 def _op_re(kinds: tuple[str, ...]) -> str:
     return "|".join(rx for k, rx in _OPS if k in kinds)
 
@@ -205,7 +210,7 @@ def _op_re(kinds: tuple[str, ...]) -> str:
 def _ranges() -> tuple[tuple[re.Pattern[str], str], ...]:
     out: list[tuple[str, str]] = []
     # An excluded serial: "not serial 3000", "except serial 3000", "serial is not 3000".
-    neg = r"not|except|excluding|other\s+than|apart\s+from|besides|without|but\s+not"
+    neg = _NEG
     flip = {"le": "gt", "ge": "lt", "lt": "ge", "gt": "le"}
     for kind in ("le", "ge", "lt", "gt"):
         rx = _op_re((kind,))
@@ -213,11 +218,26 @@ def _ranges() -> tuple[tuple[re.Pattern[str], str], ...]:
         out.append((rf"{_AFTER_MARK}(?:(?:is|are)\s+)?(?:not|no)\s+(?:{rx})\s*{_NUM}", flip[kind]))
     out.append((rf"(?:{neg})\s+(?:the\s+)?{_AFTER_MARK}{_NUM}", "ne"))
     out.append((rf"{_AFTER_MARK}(?:(?:is|are)\s+)?(?:not|isn't|aren't|!=|\u2260)\s*(?:{_MARK}\s*)?{_NUM}", "ne"))
-    # between A and B, from A to B, A-B, A to B
+    # between A and B, from A to B, A-B, A to B. A bare "A and B" is a list, never a range.
     between = (
         rf"(?:between\s+|from\s+)?{_AFTER_MARK}(?:between\s+|from\s+)?{_NUM_DASH}\s*"
-        rf"(?:to|through|thru|-|and|until|till|up\s+to)\s*(?:{_MARK}\s*)?{_NUM}"
+        rf"(?:to|through|thru|-|until|till|up\s+to)\s*(?:{_MARK}\s*)?{_NUM}"
     )
+    between_and = (
+        rf"(?:(?:between|from)\s+{_AFTER_MARK}|{_AFTER_MARK}(?:between|from)\s+){_NUM_DASH}\s*"
+        rf"and\s*(?:{_MARK}\s*)?{_NUM}"
+    )
+    # Everything but a range: "except serials 2999-3001".
+    out.append(
+        (
+            (
+                rf"(?:{neg})\s+(?:the\s+)?{_AFTER_MARK}(?:between\s+)?{_NUM_DASH}\s*"
+                rf"(?:to|through|thru|-|until|till|and)\s*(?:{_MARK}\s*)?{_NUM}"
+            ),
+            "nbetween",
+        )
+    )
+    out.append((between_and, "between"))
     out.append((between, "between"))
     # operator then marker then number, and marker then operator then number
     # Negated forms first: "not below N" is a lower limit, not "below N".
@@ -228,6 +248,14 @@ def _ranges() -> tuple[tuple[re.Pattern[str], str], ...]:
     # N and later / N and earlier
     out.append((rf"{_AFTER_MARK}{_NUM}\s*(?:and|or|\+)\s*(?:later|above|up|onwards?|newer|higher|after)", "ge"))
     out.append((rf"{_AFTER_MARK}{_NUM}\s*(?:and|or)\s*(?:earlier|below|lower|older|before)", "le"))
+    # A list: "serials 2999 and 3001 only", "S/N 2999, 3000, 3001".
+    item = rf"\d{{1,3}}(?:,\d{{3}})+(?![\w-]|[.,]\d){_VALUE}|\d+(?![\w-]|[.,]\d){_VALUE}"
+    out.append(
+        (
+            rf"{_AFTER_MARK}(?P<list>(?:{item})(?:\s*(?:,|;|&|/|and|or)\s*(?:{_MARK}\s*)?(?:{item}))+)",
+            "in",
+        )
+    )
     out.append((rf"{_AFTER_MARK}{_NUM}", "eq"))
     return tuple((re.compile(rx, re.IGNORECASE), kind) for rx, kind in out)
 
@@ -242,30 +270,59 @@ _UNREAD_RES = (
 
 _EXCLUSIVE_RE = re.compile(r"\b(?:exclusive|exclusively|excluded|not\s+included|non-inclusive)\b", re.IGNORECASE)
 _STRICT = {"eq": "ne", "ge": "gt", "le": "lt"}
+_FLIP = {"le": "gt", "ge": "lt", "lt": "ge", "gt": "le"}
+_INT = re.compile(r"\d{1,3}(?:,\d{3})+|\d+")
+# A term that follows one already read, without its own marker: "serial >= 2800 but < 3000",
+# "S/N 2999-3001, excluding 3000", "serial 3000 or later, but not 3000 itself".
+_CONNECT = r"(?:,|;|&|and|but|or)?"
+_NUM_LOOSE = rf"(?<![\w.-])(\d{{1,3}}(?:,\d{{3}})+|\d+)(?![\w-]|[.,]\d){_VALUE}"
+_CONTINUE = tuple(
+    (re.compile(rf"(#\s*){_CONNECT}\s*(?:(?:{_op_re((kind,))})\s*){_NUM_LOOSE}", re.IGNORECASE), kind)
+    for kind in ("le", "ge", "lt", "gt")
+)
+_CONTINUE_NEG = re.compile(
+    rf"(#\s*){_CONNECT}\s*(?:{_NEG})\s+(?:the\s+)?(?:{_MARK}\s*)?{_NUM_LOOSE}", re.IGNORECASE
+)
 
 
-def _consume(question: str) -> tuple[list[tuple[str, int, int]], str]:
+Constraint = tuple[str, tuple[int, ...]]
+
+
+def _consume(question: str) -> tuple[list[Constraint], str]:
     text = normalize_question(question)
-    found: list[tuple[str, int, int]] = []
+    found: list[Constraint] = []
     for pattern, kind in _RANGE_RES:
         def take(m: re.Match[str], kind: str = kind) -> str:
-            nums = [int(g.replace(",", "")) for g in m.groups() if g is not None]
-            if kind == "between" and len(nums) == 2:
-                found.append((kind, nums[0], nums[1]))
+            if kind == "in":
+                nums = tuple(int(x.replace(",", "")) for x in _INT.findall(m.group("list")))
             else:
-                found.append((kind, nums[0], 0))
+                nums = tuple(int(g.replace(",", "")) for g in m.groups() if g is not None)
+            found.append((kind, nums[:2] if kind in ("between", "nbetween") else nums[:1] if kind != "in" else nums))
             return " # "
 
         text = pattern.sub(take, text)
+    if found:
+        # What follows a serial term is read as part of it, never left as a free number.
+        changed = True
+        while changed:
+            changed = False
+            for pattern, kind in (*_CONTINUE, (_CONTINUE_NEG, "ne")):
+                def more(m: re.Match[str], kind: str = kind) -> str:
+                    nonlocal changed
+                    changed = True
+                    found.append((kind, (int(m.group(2).replace(",", "")),)))
+                    return m.group(1) + " # "
+
+                text = pattern.sub(more, text)
     if _EXCLUSIVE_RE.search(text):
         # "exclusive" or "excluded" next to a serial limit: the limit itself is out.
         found = [
-            (("sbetween" if k == "between" else _STRICT.get(k, k)), a, b) for k, a, b in found
+            (("sbetween" if k == "between" else _STRICT.get(k, k)), nums) for k, nums in found
         ]
     return found, text
 
 
-def serial_constraints(question: str) -> list[tuple[str, int, int]]:
+def serial_constraints(question: str) -> list[Constraint]:
     """(kind, a, b) for every serial the question writes: an explicit serial, or a range with
     its limit (before N, N and later, <= N, between A and B). Each match is consumed, so a
     number is read once."""
@@ -296,17 +353,19 @@ def serial_excluded(question: str, serial: int | None) -> bool:
     rule."""
     if serial is None:
         return False
-    checks = {
-        "eq": lambda a, b: serial == a,
-        "ne": lambda a, b: serial != a,
-        "lt": lambda a, b: serial < a,
-        "le": lambda a, b: serial <= a,
-        "ge": lambda a, b: serial >= a,
-        "gt": lambda a, b: serial > a,
-        "between": lambda a, b: min(a, b) <= serial <= max(a, b),
-        "sbetween": lambda a, b: min(a, b) < serial < max(a, b),
+    checks: dict[str, Callable[[tuple[int, ...]], bool]] = {
+        "eq": lambda n: serial == n[0],
+        "ne": lambda n: serial != n[0],
+        "lt": lambda n: serial < n[0],
+        "le": lambda n: serial <= n[0],
+        "ge": lambda n: serial >= n[0],
+        "gt": lambda n: serial > n[0],
+        "in": lambda n: serial in n,
+        "between": lambda n: min(n) <= serial <= max(n),
+        "sbetween": lambda n: min(n) < serial < max(n),
+        "nbetween": lambda n: not min(n) <= serial <= max(n),
     }
-    if any(not checks[k](a, b) for k, a, b in serial_constraints(question)):
+    if any(not checks[k](nums) for k, nums in serial_constraints(question)):
         return True
     return serial_unread(question)
 

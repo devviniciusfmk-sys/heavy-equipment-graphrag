@@ -458,3 +458,66 @@ def test_conflict_refusal_without_the_second_citation_is_rejected() -> None:
     one = answer.model_copy(update={"citations": answer.citations[:1]})
     result = verify_answer(request, evidence, one)
     assert not result.ok
+
+
+# several serial terms in one question: every term is read, or the question is refused ---------
+
+EXCLUDING_3000 = [
+    "serial >= 2800 but < 3000",
+    "S/N >= 2900 and <= 2999",
+    "serial 2999 to 3001 except 3000",
+    "serials 2999 and 3001 only",
+    "SN-2999",
+    "except serials 2999\u20133001",
+    "S/N 2999\u20133001, excluding 3000",
+    "serial 3000 or later, but not 3000 itself",
+    "serial 2999 or 3001",
+    "serials 2999, 3001",
+    "S/N 2999 / 3001 only",
+    "serial numbers 2999 and 3001",
+    "serial 3001 or later, but not 3002",
+    "serial >= 3001 or serial <= 2999",
+]
+KEEPING_3000 = [
+    "serial 3000 only",
+    "serial 3000",
+    "serials 2999, 3000 and 3001",
+    "serials 2999 and 3000 only",
+    "serial 3000 and 3001 only",
+    "serial >= 2800 but <= 3000",
+    "S/N >= 2900 and <= 3100",
+    "serial 2999 to 3001 except 3002",
+    "S/N 2999\u20133001, excluding 3002",
+    "serial 3000 or later, but not 3002",
+    "except serials 2900\u20132999",
+    "between serials 2900 and 3100",
+    "SN-3000",
+]
+
+
+@pytest.mark.parametrize("clause", EXCLUDING_3000)
+def test_pl150_3000_is_refused_when_the_question_excludes_it(clause: str) -> None:
+    answer = ask(f"Arm pin PL-1103 torque for {clause}?", "PL-150", 3000)
+    assert answer.refusal == "missing_serial", clause
+    assert "175" not in answer.text
+
+
+@pytest.mark.parametrize("clause", KEEPING_3000)
+def test_pl150_3000_is_answered_when_the_question_keeps_it(clause: str) -> None:
+    answer = ask(f"Arm pin PL-1103 torque for {clause}?", "PL-150", 3000)
+    assert answer.status == "answered", clause
+    assert "175 N" in answer.text, clause
+
+
+def test_except_a_range_flips_inside_and_outside() -> None:
+    q = "Arm pin PL-1103 torque, except serials 2999\u20133001?"
+    assert ask(q, "PL-150", 3000).refusal == "missing_serial"
+    assert ask(q, "PL-150", 3002).status == "answered"
+
+
+@pytest.mark.parametrize("question", [
+    "For PL-2205, what is the return filter torque in N\u00b7m, 450 N\u00b7m, 3000 kPa?",
+    "Arm pin PL-1103 torque, 3 bolts, 2 washers?",
+])
+def test_numbers_with_units_or_counts_are_not_serial_terms(question: str) -> None:
+    assert not serial_excluded(question, 3000)
