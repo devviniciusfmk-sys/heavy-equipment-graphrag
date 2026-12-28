@@ -20,7 +20,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import pairwise
 
-from equip.answer import refusal
+from equip.answer import refusal, scope
 from equip.answer._graph import (
     chain,
     code_of,
@@ -505,6 +505,25 @@ def _check_listed_value_shown(
         out.append(Violation(1, "listed_value_omitted", kind))
 
 
+def _check_scope(
+    request: AskRequest, answer: Answer, original: Evidence, out: list[Violation]
+) -> None:
+    """The two levels of the scope rule against the ORIGINAL evidence. Level 1: every code of
+    the question exists there. Level 2: every content word of the question that the procedure,
+    the shown specification and the cited sections do not hold is said in a line, and the
+    confidence is `low`."""
+    have = scope.evidence_codes(original)
+    for code in scope.question_codes(request) if original.paths else ():
+        if scope.compact(code) not in have:
+            out.append(Violation(1, "unknown_identifier", code))
+    words = scope.unmatched_words(request, answer, original)
+    unsaid = [w for w in words if w not in scope.warned_words(answer)]
+    if unsaid:
+        out.append(Violation(7, "component_not_in_sections", unsaid[0]))
+    elif words and answer.confidence != "low":
+        out.append(Violation(7, "scope_warning_needs_low", words[0]))
+
+
 def verify(
     request: AskRequest,
     evidence: Evidence,
@@ -523,7 +542,10 @@ def verify(
         out.append(Violation(1, "no_content", ""))
     _check_absence(answer, evidence, full or evidence, out)
     _check_machine_serial(request, answer, out)
-    _check_listed_value_shown(request, answer, evidence, full or evidence, out)
+    if not (answer.confidence == "low" and scope.warned_words(answer)):
+        _check_listed_value_shown(request, answer, evidence, full or evidence, out)
+    if request.machine.serial is not None:
+        _check_scope(request, answer, full or evidence, out)
     if answer.confidence is None:
         out.append(Violation(7, "missing_confidence", ""))
     if not answer.citations:
@@ -531,7 +553,7 @@ def verify(
     _check_citations(answer, evidence, out)
     _check_values_cited(answer, out)
     values, codes, exclude = _allowed(evidence, request)
-    texts = [answer.text, *answer.safety, *(c.quote for c in answer.citations)]
+    texts = [scope.without_warnings(answer.text), *answer.safety, *(c.quote for c in answer.citations)]
     numbers = number_allowlist(evidence)
     serials = serial_limits(full or evidence, request.machine.serial)
     _check_values(texts, values, codes, exclude, numbers, serials, id_labels(evidence), out)
