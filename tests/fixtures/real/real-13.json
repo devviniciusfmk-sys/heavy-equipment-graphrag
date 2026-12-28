@@ -1,0 +1,215 @@
+{
+  "case": {
+    "id": "real-13",
+    "source": "A 381d6d0 real data; retrieval simulated (B needs PostgreSQL)",
+    "model": "PL-150",
+    "serial": 1,
+    "question": "What do I need to replace pin bushing on the PL-150?",
+    "procedure": "procedure:replace-pin-bushing",
+    "safety": "safety:hydraulic-lockout",
+    "edge_section": "service-manual-pl150#arm-pin",
+    "expect": "answered",
+    "noise_procedure": "procedure:adjust-linkage"
+  },
+  "evidence": {
+    "route": "lookup",
+    "machine": {
+      "model": "PL-150",
+      "serial": 1
+    },
+    "sections": [
+      {
+        "section_id": "service-manual-pl150#arm-pin",
+        "heading": "PL-150 arm pin torque before serial 3000",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This wheel loader section covers PL-150 arm pin torque before serial 3000. It applies to the PL-150, serials 1 up to but not including 3000. Arm pin play points to the pin bushing. The torque is 150 N·m."
+      },
+      {
+        "section_id": "service-manual-pl150-systems#linkage",
+        "heading": "PL-150 linkage lock torque",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This wheel loader section covers PL-150 linkage lock torque. It applies to the PL-150, serials 1 and above. The torque is 50 N·m."
+      }
+    ],
+    "paths": [
+      {
+        "steps": [
+          {
+            "edge_id": 1,
+            "src": "procedure:replace-pin-bushing",
+            "rel": "HAS_SPEC",
+            "dst": "spec:pl150-pin-low",
+            "section_id": "service-manual-pl150#arm-pin",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": 3000
+          }
+        ],
+        "ends_at": "spec:pl150-pin-low"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 2,
+            "src": "procedure:replace-pin-bushing",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-pl150#arm-pin",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 3,
+            "src": "procedure:replace-pin-bushing",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:pin-press",
+            "section_id": "service-manual-pl150#arm-pin",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:pin-press"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 4,
+            "src": "procedure:replace-pin-bushing",
+            "rel": "USES_PART",
+            "dst": "part:PL-1103",
+            "section_id": "service-manual-pl150#arm-pin",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PL-1103"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 5,
+            "src": "procedure:adjust-linkage",
+            "rel": "HAS_SPEC",
+            "dst": "spec:pl150-linkage",
+            "section_id": "service-manual-pl150-systems#linkage",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:pl150-linkage"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 6,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-pl150-systems#linkage",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 7,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:linkage-gauge",
+            "section_id": "service-manual-pl150-systems#linkage",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:linkage-gauge"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 8,
+            "src": "procedure:adjust-linkage",
+            "rel": "USES_PART",
+            "dst": "part:PL-1023",
+            "section_id": "service-manual-pl150-systems#linkage",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PL-1023"
+      }
+    ],
+    "facts": [
+      {
+        "node_id": "spec:pl150-pin-low",
+        "kind": "spec",
+        "name": "PL-150 arm pin torque before serial 3000",
+        "section_id": "service-manual-pl150#arm-pin",
+        "value": 150,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "safety:hydraulic-lockout",
+        "kind": "safety",
+        "name": "Hydraulic lockout",
+        "section_id": "service-manual-pl150#arm-pin"
+      },
+      {
+        "node_id": "tool:pin-press",
+        "kind": "tool",
+        "name": "Pin press",
+        "section_id": "service-manual-pl150#arm-pin"
+      },
+      {
+        "node_id": "part:PL-1103",
+        "kind": "part",
+        "name": "Arm pin current",
+        "section_id": "service-manual-pl150#arm-pin"
+      },
+      {
+        "node_id": "spec:pl150-linkage",
+        "kind": "spec",
+        "name": "PL-150 linkage lock torque",
+        "section_id": "service-manual-pl150-systems#linkage",
+        "value": 50,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "tool:linkage-gauge",
+        "kind": "tool",
+        "name": "Linkage gauge",
+        "section_id": "service-manual-pl150-systems#linkage"
+      },
+      {
+        "node_id": "part:PL-1023",
+        "kind": "part",
+        "name": "Linkage lock",
+        "section_id": "service-manual-pl150-systems#linkage"
+      }
+    ],
+    "truncated": false,
+    "verified_repairs": {}
+  }
+}

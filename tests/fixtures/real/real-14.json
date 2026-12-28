@@ -1,0 +1,215 @@
+{
+  "case": {
+    "id": "real-14",
+    "source": "A 381d6d0 real data; retrieval simulated (B needs PostgreSQL)",
+    "model": "PD-90",
+    "serial": 1,
+    "question": "What do I need to replace relief valve on the PD-90?",
+    "procedure": "procedure:replace-relief-valve",
+    "safety": "safety:hydraulic-lockout",
+    "edge_section": "service-manual-pd90-systems#relief-valve",
+    "expect": "answered",
+    "noise_procedure": "procedure:adjust-track-tension"
+  },
+  "evidence": {
+    "route": "lookup",
+    "machine": {
+      "model": "PD-90",
+      "serial": 1
+    },
+    "sections": [
+      {
+        "section_id": "service-manual-pd90-systems#relief-valve",
+        "heading": "PD-90 relief pressure",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This crawler tractor section covers PD-90 relief pressure. It applies to the PD-90, serials 1 and above. The pressure is 22000 kPa."
+      },
+      {
+        "section_id": "service-manual-pd90#track-tension",
+        "heading": "PD-90 track tension before serial 8000",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This crawler tractor section covers PD-90 track tension before serial 8000. It applies to the PD-90, serials 1 up to but not including 8000. The pressure is 2800 kPa."
+      }
+    ],
+    "paths": [
+      {
+        "steps": [
+          {
+            "edge_id": 1,
+            "src": "procedure:replace-relief-valve",
+            "rel": "HAS_SPEC",
+            "dst": "spec:pd90-relief",
+            "section_id": "service-manual-pd90-systems#relief-valve",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:pd90-relief"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 2,
+            "src": "procedure:replace-relief-valve",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-pd90-systems#relief-valve",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 3,
+            "src": "procedure:replace-relief-valve",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:pressure-gauge",
+            "section_id": "service-manual-pd90-systems#relief-valve",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:pressure-gauge"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 4,
+            "src": "procedure:replace-relief-valve",
+            "rel": "USES_PART",
+            "dst": "part:PD-1005",
+            "section_id": "service-manual-pd90-systems#relief-valve",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PD-1005"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 5,
+            "src": "procedure:adjust-track-tension",
+            "rel": "HAS_SPEC",
+            "dst": "spec:pd90-track-low",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": 8000
+          }
+        ],
+        "ends_at": "spec:pd90-track-low"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 6,
+            "src": "procedure:adjust-track-tension",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 7,
+            "src": "procedure:adjust-track-tension",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:track-pump",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:track-pump"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 8,
+            "src": "procedure:adjust-track-tension",
+            "rel": "USES_PART",
+            "dst": "part:PD-1507",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PD-1507"
+      }
+    ],
+    "facts": [
+      {
+        "node_id": "spec:pd90-relief",
+        "kind": "spec",
+        "name": "PD-90 relief pressure",
+        "section_id": "service-manual-pd90-systems#relief-valve",
+        "value": 22000,
+        "unit": "kPa"
+      },
+      {
+        "node_id": "safety:hydraulic-lockout",
+        "kind": "safety",
+        "name": "Hydraulic lockout",
+        "section_id": "service-manual-pd90-systems#relief-valve"
+      },
+      {
+        "node_id": "tool:pressure-gauge",
+        "kind": "tool",
+        "name": "Pressure gauge",
+        "section_id": "service-manual-pd90-systems#relief-valve"
+      },
+      {
+        "node_id": "part:PD-1005",
+        "kind": "part",
+        "name": "Relief valve",
+        "section_id": "service-manual-pd90-systems#relief-valve"
+      },
+      {
+        "node_id": "spec:pd90-track-low",
+        "kind": "spec",
+        "name": "PD-90 track tension before serial 8000",
+        "section_id": "service-manual-pd90#track-tension",
+        "value": 2800,
+        "unit": "kPa"
+      },
+      {
+        "node_id": "tool:track-pump",
+        "kind": "tool",
+        "name": "Track pump",
+        "section_id": "service-manual-pd90#track-tension"
+      },
+      {
+        "node_id": "part:PD-1507",
+        "kind": "part",
+        "name": "Track adjuster seal current",
+        "section_id": "service-manual-pd90#track-tension"
+      }
+    ],
+    "truncated": false,
+    "verified_repairs": {}
+  }
+}

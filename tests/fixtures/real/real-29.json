@@ -1,0 +1,192 @@
+{
+  "case": {
+    "id": "real-29",
+    "source": "A 381d6d0 real data; retrieval simulated (B needs PostgreSQL)",
+    "model": "PX-210",
+    "serial": 1,
+    "question": "What do I need to test battery on the PX-210?",
+    "procedure": "procedure:test-battery",
+    "safety": "safety:hydraulic-lockout",
+    "edge_section": "service-manual-px210#battery-test",
+    "expect": "answered",
+    "noise_procedure": "procedure:adjust-linkage"
+  },
+  "evidence": {
+    "route": "lookup",
+    "machine": {
+      "model": "PX-210",
+      "serial": 1
+    },
+    "sections": [
+      {
+        "section_id": "service-manual-px210#battery-test",
+        "heading": "Battery test",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This excavator section covers battery test on the PX-210. No torque or pressure is stated here. Lock out the hydraulic circuit first."
+      },
+      {
+        "section_id": "service-manual-px210-systems#linkage",
+        "heading": "PX-210 linkage lock torque",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This excavator section covers PX-210 linkage lock torque. It applies to the PX-210, serials 1 and above. The torque is 55 N·m."
+      }
+    ],
+    "paths": [
+      {
+        "steps": [
+          {
+            "edge_id": 1,
+            "src": "procedure:test-battery",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-px210#battery-test",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 2,
+            "src": "procedure:test-battery",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:battery-tester",
+            "section_id": "service-manual-px210#battery-test",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:battery-tester"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 3,
+            "src": "procedure:test-battery",
+            "rel": "USES_PART",
+            "dst": "part:PX-1022",
+            "section_id": "service-manual-px210#battery-test",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PX-1022"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 4,
+            "src": "procedure:adjust-linkage",
+            "rel": "HAS_SPEC",
+            "dst": "spec:px210-linkage",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:px210-linkage"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 5,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 6,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:linkage-gauge",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:linkage-gauge"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 7,
+            "src": "procedure:adjust-linkage",
+            "rel": "USES_PART",
+            "dst": "part:PX-1001",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PX-1001"
+      }
+    ],
+    "facts": [
+      {
+        "node_id": "safety:hydraulic-lockout",
+        "kind": "safety",
+        "name": "Hydraulic lockout",
+        "section_id": "service-manual-px210#battery-test"
+      },
+      {
+        "node_id": "tool:battery-tester",
+        "kind": "tool",
+        "name": "Battery tester",
+        "section_id": "service-manual-px210#battery-test"
+      },
+      {
+        "node_id": "part:PX-1022",
+        "kind": "part",
+        "name": "Battery lug",
+        "section_id": "service-manual-px210#battery-test"
+      },
+      {
+        "node_id": "spec:px210-linkage",
+        "kind": "spec",
+        "name": "PX-210 linkage lock torque",
+        "section_id": "service-manual-px210-systems#linkage",
+        "value": 55,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "tool:linkage-gauge",
+        "kind": "tool",
+        "name": "Linkage gauge",
+        "section_id": "service-manual-px210-systems#linkage"
+      },
+      {
+        "node_id": "part:PX-1001",
+        "kind": "part",
+        "name": "Case bolt",
+        "section_id": "service-manual-px210-systems#linkage"
+      }
+    ],
+    "truncated": false,
+    "verified_repairs": {}
+  }
+}

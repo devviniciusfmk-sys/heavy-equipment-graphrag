@@ -1,0 +1,215 @@
+{
+  "case": {
+    "id": "real-08",
+    "source": "A 381d6d0 real data; retrieval simulated (B needs PostgreSQL)",
+    "model": "PL-150",
+    "serial": 1,
+    "question": "What do I need to replace brake disc on the PL-150?",
+    "procedure": "procedure:replace-brake-disc",
+    "safety": "safety:hydraulic-lockout",
+    "edge_section": "service-manual-pl150-systems#brake",
+    "expect": "answered",
+    "noise_procedure": "procedure:adjust-linkage"
+  },
+  "evidence": {
+    "route": "lookup",
+    "machine": {
+      "model": "PL-150",
+      "serial": 1
+    },
+    "sections": [
+      {
+        "section_id": "service-manual-pl150-systems#brake",
+        "heading": "PL-150 brake disc torque",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This wheel loader section covers PL-150 brake disc torque. It applies to the PL-150, serials 1 and above. The torque is 140 N·m."
+      },
+      {
+        "section_id": "service-manual-pl150-systems#linkage",
+        "heading": "PL-150 linkage lock torque",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This wheel loader section covers PL-150 linkage lock torque. It applies to the PL-150, serials 1 and above. The torque is 50 N·m."
+      }
+    ],
+    "paths": [
+      {
+        "steps": [
+          {
+            "edge_id": 1,
+            "src": "procedure:replace-brake-disc",
+            "rel": "HAS_SPEC",
+            "dst": "spec:pl150-brake",
+            "section_id": "service-manual-pl150-systems#brake",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:pl150-brake"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 2,
+            "src": "procedure:replace-brake-disc",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-pl150-systems#brake",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 3,
+            "src": "procedure:replace-brake-disc",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:brake-tool",
+            "section_id": "service-manual-pl150-systems#brake",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:brake-tool"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 4,
+            "src": "procedure:replace-brake-disc",
+            "rel": "USES_PART",
+            "dst": "part:PL-1017",
+            "section_id": "service-manual-pl150-systems#brake",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PL-1017"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 5,
+            "src": "procedure:adjust-linkage",
+            "rel": "HAS_SPEC",
+            "dst": "spec:pl150-linkage",
+            "section_id": "service-manual-pl150-systems#linkage",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:pl150-linkage"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 6,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-pl150-systems#linkage",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 7,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:linkage-gauge",
+            "section_id": "service-manual-pl150-systems#linkage",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:linkage-gauge"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 8,
+            "src": "procedure:adjust-linkage",
+            "rel": "USES_PART",
+            "dst": "part:PL-1023",
+            "section_id": "service-manual-pl150-systems#linkage",
+            "model": "PL-150",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PL-1023"
+      }
+    ],
+    "facts": [
+      {
+        "node_id": "spec:pl150-brake",
+        "kind": "spec",
+        "name": "PL-150 brake disc torque",
+        "section_id": "service-manual-pl150-systems#brake",
+        "value": 140,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "safety:hydraulic-lockout",
+        "kind": "safety",
+        "name": "Hydraulic lockout",
+        "section_id": "service-manual-pl150-systems#brake"
+      },
+      {
+        "node_id": "tool:brake-tool",
+        "kind": "tool",
+        "name": "Brake tool",
+        "section_id": "service-manual-pl150-systems#brake"
+      },
+      {
+        "node_id": "part:PL-1017",
+        "kind": "part",
+        "name": "Brake disc",
+        "section_id": "service-manual-pl150-systems#brake"
+      },
+      {
+        "node_id": "spec:pl150-linkage",
+        "kind": "spec",
+        "name": "PL-150 linkage lock torque",
+        "section_id": "service-manual-pl150-systems#linkage",
+        "value": 50,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "tool:linkage-gauge",
+        "kind": "tool",
+        "name": "Linkage gauge",
+        "section_id": "service-manual-pl150-systems#linkage"
+      },
+      {
+        "node_id": "part:PL-1023",
+        "kind": "part",
+        "name": "Linkage lock",
+        "section_id": "service-manual-pl150-systems#linkage"
+      }
+    ],
+    "truncated": false,
+    "verified_repairs": {}
+  }
+}

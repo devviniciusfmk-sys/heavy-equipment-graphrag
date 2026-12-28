@@ -159,12 +159,27 @@ def _procedures(facts: list[Fact], evidence: Evidence) -> dict[str, str]:
     }
 
 
+def _cover_sections(facts: list[Fact], limit: int = 6) -> list[Fact]:
+    """Up to `limit` facts, one per distinct section first, so every section that disagrees
+    is cited."""
+    first: dict[str, Fact] = {}
+    for f in facts:
+        first.setdefault(f.section_id or "", f)
+    chosen = list(first.values())[:limit]
+    for f in facts:
+        if len(chosen) >= limit:
+            break
+        if f not in chosen:
+            chosen.append(f)
+    return chosen
+
+
 def conflict_text(facts: list[Fact], procedures: dict[str, str] | None = None) -> str:
     """Only ids and numbers: procedure id, value, unit, section id. A free name from a
     document is never copied into the refusal."""
     procs = procedures or {}
     parts = []
-    for f in facts[:4]:
+    for f in _cover_sections(facts):
         value = (
             f"{fmt_value(f.value)} {f.unit}".strip()
             if f.value is not None

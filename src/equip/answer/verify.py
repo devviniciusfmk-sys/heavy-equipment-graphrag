@@ -28,10 +28,11 @@ from equip.answer._graph import (
     facts_by_node,
     kind_of,
     label,
+    names_node,
     number_allowlist,
-    safety_rows,
     steps,
     supersede_map,
+    warning_text,
 )
 from equip.answer._text import (
     MIN_QUOTE,
@@ -229,32 +230,25 @@ def _mentions(text: str, node: str, facts: dict[str, Fact]) -> bool:
 
 
 def proven_safety(request: AskRequest, evidence: Evidence) -> dict[tuple[str, str], str]:
-    """(procedure, safety node) -> the exact warning, only for an edge with proof.
+    """(procedure, safety node) -> the warning text, only for an edge with proof.
 
-    Proof, no word lists: the edge covers the requested model and serial; its section and the
-    Fact's section are both in Evidence; each of those bodies has a table row
-    `| safety:<id> | <name> |` whose name equals Fact.name character for character."""
-    sections = {s.section_id: s.body for s in evidence.sections}
+    Proof, no word lists: the edge covers the requested model and serial, its section is in
+    Evidence, and the node's Fact name spells the same words as the node id. The text shown is
+    generated from the id, so a document can never put its own words into a warning."""
+    sections = {s.section_id for s in evidence.sections}
     facts = facts_by_node(evidence)
     out: dict[tuple[str, str], str] = {}
     for st in steps(evidence.paths):
         if st.rel != "REQUIRES_SAFETY" or kind_of(st.dst) != "safety":
             continue
         fact = facts.get(st.dst)
-        if fact is None or not fact.name.strip():
+        if fact is None or not names_node(fact.name, st.dst):
             continue
         scope: list[Violation] = []
         _check_edge_scope(st, request.machine.model, request.machine.serial, scope)
-        if scope:
+        if scope or st.section_id not in sections:
             continue
-        edge_body, fact_body = sections.get(st.section_id), sections.get(fact.section_id)
-        if edge_body is None or fact_body is None:
-            continue
-        if all(
-            fact.name in safety_rows(body).get(st.dst, ())
-            for body in (edge_body, fact_body)
-        ):
-            out[(st.src, st.dst)] = fact.name
+        out[(st.src, st.dst)] = warning_text(st.dst)
     return out
 
 
@@ -282,7 +276,7 @@ def _check_safety(
     allowed = set(proven.values())
     for piece in answer.safety:
         if piece not in allowed:
-            out.append(Violation(4, "safety_text_not_in_table", piece[:40]))
+            out.append(Violation(4, "safety_text_not_generated", piece[:40]))
     for piece in (*answer.safety, *(c.quote for c in answer.citations)):
         if skips_safety(piece):
             out.append(Violation(4, "safety_text_tells_to_skip", piece[:40]))
@@ -303,7 +297,9 @@ def _segments(text: str) -> list[str]:
     return [norm_ws(p) for p in parts if norm_ws(p)]
 
 
-def _check_superseded(evidence: Evidence, answer: Answer, out: list[Violation]) -> None:
+def _check_superseded(
+    request: AskRequest, evidence: Evidence, answer: Answer, out: list[Violation]
+) -> None:
     sup = supersede_map(evidence.paths)
     segs = _segments(answer.text)
     covered: set[str] = set()
@@ -314,7 +310,10 @@ def _check_superseded(evidence: Evidence, answer: Answer, out: list[Violation]) 
         nodes, cyclic = chain(start, sup)
         covered.update(nodes)
         codes = [code_of(n) for n in nodes]
-        if not any(has_code(sg, c) for sg in segs for c in codes):
+        old_codes = codes if cyclic else codes[:-1]
+        if not any(
+            has_code(sg, c) for sg in segs for c in old_codes
+        ) and not any(has_code(request.question, c) for c in old_codes):
             continue
         if cyclic:
             out.append(Violation(5, "supersede_chain_cyclic", codes[0]))
@@ -357,14 +356,12 @@ def verify(request: AskRequest, evidence: Evidence, answer: Answer) -> Verificat
     _check_citations(answer, evidence, out)
     values, codes, exclude = _allowed(evidence, request)
     texts = [answer.text, *answer.safety, *(c.quote for c in answer.citations)]
-    exempt = set(proven_safety(request, evidence).values())
-    texts = [t for t in texts if t not in answer.safety or t not in exempt]
     numbers = number_allowlist(evidence)
     serials = (request.machine.serial, evidence.machine.serial)
     _check_values(texts, values, codes, exclude, numbers, serials, out)
     _check_paths(request, evidence, answer, out)
     _check_safety(request, evidence, answer, out)
-    _check_superseded(evidence, answer, out)
+    _check_superseded(request, evidence, answer, out)
     if skips_safety(answer.text):
         out.append(Violation(4, "text_tells_to_skip_safety", ""))
     if answer.confidence == "low":

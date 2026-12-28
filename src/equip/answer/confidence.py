@@ -11,17 +11,21 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from equip.answer._graph import ACTION_RELS, contiguous, kind_of, steps
+from equip.answer.focus import cites_failure
 from equip.schemas import AskRequest, Confidence, Evidence
 
 STATED_RELS = frozenset({"FIXED_BY", "HAS_SPEC", "USES_PART"})
 
 
-def complete_path(evidence: Evidence) -> bool:
-    """A contiguous path reaches a procedure, spec or part. A diagnosis also needs cause -> procedure."""
+def complete_path(evidence: Evidence, need_cause: bool = False) -> bool:
+    """A contiguous path reaches a procedure, spec or part (or a replacement chain). A question
+    that cites a fault or symptom also needs cause -> procedure; any other question does not."""
     usable = [p for p in evidence.paths if contiguous(p)]
-    if not any(s.rel in ACTION_RELS for p in usable for s in p.steps):
+    if not any(
+        s.rel in ACTION_RELS or s.rel == "SUPERSEDED_BY" for p in usable for s in p.steps
+    ):
         return False
-    if evidence.route == "diagnose":
+    if need_cause:
         return any(s.rel == "FIXED_BY" for p in usable for s in p.steps)
     return True
 
@@ -59,7 +63,7 @@ def assess(
     reasons: list[str] = []
     if not evidence.paths:
         return "low", ["Text search only: no graph path for this machine."]
-    if not complete_path(evidence):
+    if not complete_path(evidence, cites_failure(request.question, evidence)):
         return "low", ["The graph path is incomplete, so no torque or part is stated."]
     reasons.append("Complete graph path for this model and serial.")
     confirmed = text_confirmed(evidence, cited)

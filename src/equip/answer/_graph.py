@@ -38,25 +38,18 @@ def number_allowlist(evidence: Evidence) -> list[float]:
     return found
 
 
-_SAFETY_ROW_RE = re.compile(
-    r"^\s*\|\s*(safety:[a-z0-9]+(?:-[a-z0-9]+)*)\s*\|([^|]*)\|\s*$"
-)
+def _id_words(node_id: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", code_of(node_id).casefold())
 
 
-def safety_rows(body: str) -> dict[str, list[str]]:
-    """The `| safety:<id> | <name> |` rows of a section body, read line by line.
-    The name is the cell text without its padding, otherwise untouched."""
-    out: dict[str, list[str]] = {}
-    for line in body.splitlines():
-        m = _SAFETY_ROW_RE.match(line)
-        if m and m.group(2).strip():
-            out.setdefault(m.group(1), []).append(m.group(2).strip())
-    return out
+def names_node(name: str, node_id: str) -> bool:
+    """A Fact name corresponds to its node when it spells the same words as the node id."""
+    return re.findall(r"[a-z0-9]+", name.casefold()) == _id_words(node_id)
 
 
-def prose(body: str) -> str:
-    """The body without its table rows: only prose is quoted in an answer."""
-    return "\n".join(l for l in body.splitlines() if not l.lstrip().startswith("|"))
+def warning_text(node_id: str) -> str:
+    """The warning shown for a safety node. Built from the node id, never from free text."""
+    return f"Safety: {' '.join(_id_words(node_id))}."
 
 
 def label(node_id: str, facts: dict[str, Fact] | None = None) -> str:

@@ -19,7 +19,7 @@ from equip.schemas import (
 
 from .conftest import Loader, make_request
 
-SAFETY = "Lock out and tag out the swing motor before you remove the seal."
+SAFETY = "Safety: lockout."
 
 
 def rules(request: AskRequest, evidence: Evidence, answer: Answer) -> set[int]:
@@ -135,7 +135,10 @@ def test_current_part_without_chain_is_refused(
     ev = load("torque_5200")
     bad = _text_without(good_answer, "Replacement chain")
     assert "PX-7731-C" in bad.text and "Replacement chain" not in bad.text
-    assert 5 in rules(request5200, ev, bad)
+    # v7 (requirement 3): the chain is required when an old part is in the question.
+    # The original request did not name one, so the same attack now asks about PX-7731-A.
+    old = make_request(question="Is PX-7731-A still the swing seal kit?")
+    assert 5 in rules(old, ev, bad)
 
 
 def test_old_part_with_marker_as_recommendation_is_refused(

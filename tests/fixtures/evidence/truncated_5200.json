@@ -24,7 +24,7 @@
         "vector",
         "graph"
       ],
-      "body": "Lock out the machine. Remove the swing motor and replace the seal. Fit the new seal kit and refit the motor.\n\n| id | name |\n| --- | --- |\n| safety:lockout | Lock out and tag out the swing motor before you remove the seal. |"
+      "body": "Lock out the machine. Remove the swing motor and replace the seal. Fit the new seal kit and refit the motor."
     },
     {
       "section_id": "service-bulletin-px210#swing-bolts",
@@ -239,7 +239,7 @@
     {
       "node_id": "safety:lockout",
       "kind": "safety",
-      "name": "Lock out and tag out the swing motor before you remove the seal.",
+      "name": "Lockout",
       "section_id": "service-manual-px210#swing-seal"
     }
   ],

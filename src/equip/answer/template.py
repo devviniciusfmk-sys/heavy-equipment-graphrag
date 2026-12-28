@@ -15,7 +15,6 @@ from equip.answer._graph import (
     kind_of,
     label,
     number_allowlist,
-    prose,
     steps,
 )
 from equip.answer._text import (
@@ -30,6 +29,7 @@ from equip.answer._text import (
     unbacked_numbers,
 )
 from equip.answer.confidence import assess, complete_path
+from equip.answer.focus import cites_failure, focus
 from equip.answer.verify import (
     enforce,
     failed,
@@ -62,7 +62,7 @@ def _pick_quote(
     ]
     codes = {code_of(f.node_id) for f in allowed if kind_of(f.node_id) == "part"}
     good = []
-    for s in sentences(prose(section.body)):
+    for s in sentences(section.body):
         if not MIN_QUOTE <= len(s) <= MAX_QUOTE or skips_safety(s):
             continue
         if any(
@@ -176,7 +176,12 @@ class TemplateComposer:
 
     def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
         t0 = time.perf_counter()
+        full = evidence
+        fc = focus(request, full)
+        evidence = fc.evidence
         decision = refusal.precheck(request, evidence, self.known_models)
+        if decision is None and fc.reason == "no_match":
+            return refusal.refused("no_evidence", latency_ms=_ms(t0))
         if decision is not None:
             if decision.reason == "conflicting_sources":
                 scope = scope_violations(request, evidence) + source_violations(
@@ -195,7 +200,9 @@ class TemplateComposer:
         confidence, reasons = assess(request, evidence)
         model, serial = request.machine.model, request.machine.serial
         head = f"{model}, serial {serial}." if serial is not None else f"{model}."
-        if confidence == "low" or not complete_path(evidence):
+        if confidence == "low" or not complete_path(
+            evidence, cites_failure(request.question, evidence)
+        ):
             return self._text_only(request, evidence, head, reasons, latency_ms)
         facts = facts_by_node(evidence)
         an = analyze(evidence)

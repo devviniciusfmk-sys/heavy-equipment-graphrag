@@ -46,7 +46,7 @@ def test_evidence_for_another_serial_is_refused(load: Loader) -> None:
 
 def test_safety_comes_first_as_its_own_field(load: Loader, request5200: AskRequest) -> None:
     answer = TemplateComposer().compose(request5200, load("torque_5200"))
-    assert answer.safety == ["Lock out and tag out the swing motor before you remove the seal."]
+    assert answer.safety == ["Safety: lockout."]
 
 
 def test_superseded_part_shows_chain_and_current_part(load: Loader) -> None:

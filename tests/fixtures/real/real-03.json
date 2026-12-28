@@ -1,0 +1,248 @@
+{
+  "case": {
+    "id": "real-03",
+    "source": "A 381d6d0 real data; retrieval simulated (B needs PostgreSQL)",
+    "model": "PD-90",
+    "serial": 1,
+    "question": "What do I need to adjust track tension on the PD-90?",
+    "procedure": "procedure:adjust-track-tension",
+    "safety": "safety:hydraulic-lockout",
+    "edge_section": "service-manual-pd90#track-tension",
+    "expect": "answered",
+    "noise_procedure": "procedure:replace-cutting-edge"
+  },
+  "evidence": {
+    "route": "lookup",
+    "machine": {
+      "model": "PD-90",
+      "serial": 1
+    },
+    "sections": [
+      {
+        "section_id": "service-manual-pd90#track-tension",
+        "heading": "PD-90 track tension before serial 8000",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This crawler tractor section covers PD-90 track tension before serial 8000. It applies to the PD-90, serials 1 up to but not including 8000. The pressure is 2800 kPa."
+      },
+      {
+        "section_id": "service-manual-pd90#edge-bolt",
+        "heading": "PD-90 cutting edge bolt in the service manual",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "If the cutting edge is bent, this service manual lists the cutting edge bolt torque as 410 N·m for the PD-90, serials 1 up to but not including 8000. Another current source states a different torque for the same serials."
+      },
+      {
+        "section_id": "service-manual-pd90-systems#edge-bolt",
+        "heading": "PD-90 cutting edge bolt in the systems manual",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This current crawler tractor manual states the cutting edge bolt torque as 455 N·m for the PD-90, serials 1 up to but not including 8000. Another current source states a different torque for the same serials."
+      }
+    ],
+    "paths": [
+      {
+        "steps": [
+          {
+            "edge_id": 1,
+            "src": "procedure:adjust-track-tension",
+            "rel": "HAS_SPEC",
+            "dst": "spec:pd90-track-low",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": 8000
+          }
+        ],
+        "ends_at": "spec:pd90-track-low"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 2,
+            "src": "procedure:adjust-track-tension",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 3,
+            "src": "procedure:adjust-track-tension",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:track-pump",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:track-pump"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 4,
+            "src": "procedure:adjust-track-tension",
+            "rel": "USES_PART",
+            "dst": "part:PD-1507",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PD-1507"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 5,
+            "src": "procedure:replace-cutting-edge",
+            "rel": "HAS_SPEC",
+            "dst": "spec:pd90-edge-bolt-b",
+            "section_id": "service-manual-pd90#edge-bolt",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": 8000
+          }
+        ],
+        "ends_at": "spec:pd90-edge-bolt-b"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 6,
+            "src": "procedure:replace-cutting-edge",
+            "rel": "HAS_SPEC",
+            "dst": "spec:pd90-edge-bolt-c",
+            "section_id": "service-manual-pd90-systems#edge-bolt",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": 8000
+          }
+        ],
+        "ends_at": "spec:pd90-edge-bolt-c"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 7,
+            "src": "procedure:replace-cutting-edge",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-pd90#edge-bolt",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 8,
+            "src": "procedure:replace-cutting-edge",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:edge-wrench",
+            "section_id": "service-manual-pd90#edge-bolt",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:edge-wrench"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 9,
+            "src": "procedure:replace-cutting-edge",
+            "rel": "USES_PART",
+            "dst": "part:PD-2702",
+            "section_id": "service-manual-pd90#edge-bolt",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PD-2702"
+      }
+    ],
+    "facts": [
+      {
+        "node_id": "spec:pd90-track-low",
+        "kind": "spec",
+        "name": "PD-90 track tension before serial 8000",
+        "section_id": "service-manual-pd90#track-tension",
+        "value": 2800,
+        "unit": "kPa"
+      },
+      {
+        "node_id": "safety:hydraulic-lockout",
+        "kind": "safety",
+        "name": "Hydraulic lockout",
+        "section_id": "service-manual-pd90#track-tension"
+      },
+      {
+        "node_id": "tool:track-pump",
+        "kind": "tool",
+        "name": "Track pump",
+        "section_id": "service-manual-pd90#track-tension"
+      },
+      {
+        "node_id": "part:PD-1507",
+        "kind": "part",
+        "name": "Track adjuster seal current",
+        "section_id": "service-manual-pd90#track-tension"
+      },
+      {
+        "node_id": "spec:pd90-edge-bolt-b",
+        "kind": "spec",
+        "name": "PD-90 cutting edge bolt in the service manual",
+        "section_id": "service-manual-pd90#edge-bolt",
+        "value": 410,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "spec:pd90-edge-bolt-c",
+        "kind": "spec",
+        "name": "PD-90 cutting edge bolt in the systems manual",
+        "section_id": "service-manual-pd90-systems#edge-bolt",
+        "value": 455,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "tool:edge-wrench",
+        "kind": "tool",
+        "name": "Edge wrench",
+        "section_id": "service-manual-pd90#edge-bolt"
+      },
+      {
+        "node_id": "part:PD-2702",
+        "kind": "part",
+        "name": "Cutting edge bolt current",
+        "section_id": "service-manual-pd90#edge-bolt"
+      }
+    ],
+    "truncated": false,
+    "verified_repairs": {}
+  }
+}
