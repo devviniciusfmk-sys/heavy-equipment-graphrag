@@ -1,0 +1,23 @@
+# Local compose file only. Do not pull the image on the VPS in phase 1.
+# Tag checked on Docker Hub on 2026-12-28: pgvector/pgvector:1.0.0-pg18
+# (PostgreSQL 18 with pgvector). No password is stored here; local trust auth.
+
+services:
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg18
+    environment:
+      POSTGRES_USER: equip
+      POSTGRES_DB: equip
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - equip_pg:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U equip -d equip"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  equip_pg:
