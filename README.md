@@ -35,11 +35,11 @@ make demo
 
 The first run can download the database image and locked Python packages. The demo creates a temporary PostgreSQL database, loads the manuals and prints each answer with its quotation and graph path. It removes its database on exit.
 
-For development measurements, run `make eval` and then `make report`. By default, evaluation loads the full corpus in memory. To use PostgreSQL, point `DATABASE_URL` at a database already populated with the corpus. Results are written to `artifacts/dev/latest/results.json`. To render an existing integrated run, use `make report REPORT_JSON=path/to/results.json`. The detailed report is saved beside the JSON as `report.md`.
+For development measurements, run `make eval` and then `make report`. By default, evaluation loads the full corpus in memory. To use PostgreSQL, point `DATABASE_URL` at a database already populated with the corpus. Results are written to `artifacts/dev/latest/results.json`. To render an existing integrated run, use `make report REPORT_JSON=path/to/results.json`. `make report` writes `report.md` beside the JSON and updates the results section in both READMEs. If the JSON contains only development cases, the summaries mark the held-out test as unmeasured.
 
 ## How answers are built
 
-The importer turns structured manual sections into passages, facts and links. Each link records its source and applicability. A fixed template assembles the answer from retrieved evidence. The verifier checks quotations, units, the supporting path and required safety notices. If a specification depends on a missing serial, or applicable sources disagree, the system gives the reason for refusing. [Design decisions](docs/DECISIONS.md)
+The importer turns structured manual sections into passages, facts and links. Each link records its source and applicability. A fixed template assembles the answer from retrieved evidence. The verifier checks quotations, units, the supporting path and required safety notices. The refusal rules cover unsafe or out-of-scope requests, missing or unknown models, missing serials needed for a specification, and conflicting sources. They also cover questions that name a different known model or specify a serial number or range that excludes the selected machine. [Design decisions](docs/DECISIONS.md)
 
 For a question about E42, graph mode follows the fault code directly. Hybrid mode can also start from a passage found by keyword.
 
