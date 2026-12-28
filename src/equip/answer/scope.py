@@ -25,7 +25,7 @@ from pathlib import Path
 
 from equip.answer._graph import code_of, steps
 from equip.answer.focus import _KIND_OF_ANSWER, _STOP, _split_negated, _stem, _without_machine
-from equip.answer.refusal import Decision, model_re, normalize_question
+from equip.answer.refusal import Decision, model_re, normalize_question, serial_constraints
 from equip.schemas import Answer, AskRequest, Evidence
 
 # A letter-first code with a number: PL-1001, E08, PX-310, PC200, PX-210B, SB-99, PX-7731-A,
@@ -196,12 +196,133 @@ def corpus_codes(model: str) -> frozenset[str]:
     return frozenset(codes)
 
 
+# --- the closed world: a prefix of the catalog that is not this machine's, and a number that
+# nothing explains. No list of spellings: whatever is written around them, they are read. -------
+
+
+@functools.lru_cache(maxsize=1)
+def catalog_prefixes() -> frozenset[str]:
+    """The letters that start a part code of the catalog (PX, PL, PD): the machines' own."""
+    out = {"PD", "PL", "PX"}
+    path = Path(__file__).resolve().parents[3] / "data" / "parts" / "catalog.csv"
+    if path.is_file():
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        out.update(m.group(1) for m in re.finditer(r"(?:part:|,|^)([A-Z]{2,3})-\d", text, re.MULTILINE))
+    return frozenset(out)
+
+
+# What follows a prefix before its number: separators, quotes, brackets, "no." and "number".
+_TAIL_RE = re.compile(
+    r"(?:[\s\"'\)\]\-_./\\|:#,=+*~(\[]|no\b\.?|nr\b\.?|num(?:ber)?\b)*"
+    r"(\d[0-9A-Za-z]*(?:-[0-9A-Za-z]{1,6})*(?: \d[0-9A-Za-z]*(?:-[0-9A-Za-z]{1,6})*)*)?",
+    re.IGNORECASE,
+)
+
+
+def _foreign_prefixes(request: AskRequest, original: Evidence, known: frozenset[str]) -> list[str]:
+    """A prefix of the catalog that is not the machine's, written as a word in any case or with
+    its letters apart (P X, p-x, P.X.). Allowed only when it begins a code that the original
+    evidence holds (a documented replacement)."""
+    own = re.match(r"[A-Za-z]+", request.machine.model or "")
+    own_prefix = own.group(0).upper() if own else ""
+    text = normalize_question(request.question)
+    have = evidence_codes(original) | known
+    out: list[str] = []
+    for prefix in sorted(catalog_prefixes() - {own_prefix}):
+        word = re.escape(prefix)
+        apart = r"[ .\-]+".join(re.escape(c) for c in prefix)
+        pattern = re.compile(rf"(?<![A-Za-z0-9])(?:{word}|{apart})(?![A-Za-z])\.?", re.IGNORECASE)
+        for hit in pattern.finditer(text):
+            tail = _TAIL_RE.match(text, hit.end())
+            number = tail.group(1) if tail else None
+            if number and compact(prefix + number) in have:
+                continue
+            token = f"{prefix}{number}" if number else prefix
+            if token not in out:
+                out.append(token)
+    return out
+
+
+_UNIT_AFTER = re.compile(
+    r"\s*(?i:n[\u00b7.\s]?m|nm|kpa|mpa|pa|bar|psi|mm|cm|km|kg|lbf|lb|ft|hours?|hrs?|h|rpm|hz|min|"
+    r"kw|ml|%|\u00b0\s?[cf])(?![A-Za-z])"
+)
+_LABEL_BEFORE = re.compile(
+    r"(?:step|steps|page|pages|fig|figure|table|item|items|section|chapter|line|row|ref|rev|"
+    r"revision|version|level|stage|phase|grade|class|type|mode|option|tier|year|years)\s*[.#:]?\s*$",
+    re.IGNORECASE,
+)
+_SOURCE_NEAR = re.compile(
+    r"manual|bulletin|catalog|handbook|guide|document|datasheet|brochure|edition|release|"
+    r"revision|version|update|issued|published",
+    re.IGNORECASE,
+)
+_YEAR_RE = re.compile(r"(?:19|20)\d\d")
+_YEAR_CUE = re.compile(r"(?:\b(?:in|since|from|year|of|during|dated|edition|model year)\s*)$", re.IGNORECASE)
+
+
+def _evidence_digits(have: Iterable[str]) -> set[str]:
+    out: set[str] = set()
+    for code in have:
+        out.update(re.findall(r"\d+", code))
+    return out
+
+
+def _digit_runs(text: str) -> list[tuple[str, int, int]]:
+    """Every run of three or more digits: digits apart by one space count together when one of
+    the groups is short ("1 0 0 1", "1 001"); groups of three or more are separate numbers."""
+    out: list[tuple[str, int, int]] = []
+    for run in re.finditer(r"(?<!\d)(?<!\d[.,])\d+(?: \d+)*(?!\d)(?![.,]\d)", text):
+        groups = list(re.finditer(r"\d+", run.group()))
+        if all(len(g.group()) >= 3 for g in groups):
+            out.extend((g.group(), run.start() + g.start(), run.start() + g.end()) for g in groups)
+        else:
+            out.append((re.sub(r" ", "", run.group()), run.start(), run.end()))
+    return [r for r in out if len(r[0]) >= 3]
+
+
+def _unexplained_numbers(request: AskRequest, original: Evidence, known: frozenset[str]) -> list[str]:
+    """Level 1, numbers. Every sequence of three or more digits must be explained: the serial
+    of the request or the one the question writes, the model, a value with a unit, a year next
+    to a source, a label (step 100), or the digits of a part, fault or bulletin of the original
+    evidence. A number alone that is the number of a part of this machine is explained too."""
+    text = normalize_question(request.question)
+    known_digits = _evidence_digits(evidence_codes(original) | known)
+    serials = {str(request.machine.serial)} if request.machine.serial is not None else set()
+    for _, numbers in serial_constraints(text):
+        serials.update(str(n) for n in numbers)
+    serials.update(re.findall(r"\d+", request.machine.model or ""))
+    out: list[str] = []
+    for digits, start, end in _digit_runs(text):
+        if digits in serials or digits in known_digits:
+            continue
+        if _UNIT_AFTER.match(text, end) or _LABEL_BEFORE.search(text[:start]):
+            continue
+        if _YEAR_RE.fullmatch(digits) and (
+            _SOURCE_NEAR.search(text[max(0, start - 40) : end + 40])
+            or _YEAR_CUE.search(text[:start])
+            or (text[start - 1 : start] == "(" and text[end : end + 1] == ")")
+        ):
+            continue
+        if digits not in out:
+            out.append(digits)
+    return out
+
+
 def missing_codes(request: AskRequest, original: Evidence) -> list[str]:
-    """The codes of the question that the original evidence does not hold."""
+    """The codes of the question that the original evidence does not hold, a prefix of another
+    machine, and a number that nothing explains."""
     have = evidence_codes(original)
     text_only = not original.paths and not original.facts
     known = corpus_codes(request.machine.model) if text_only else frozenset()
-    return [c for c in question_codes(request) if compact(c) not in have and compact(c) not in known]
+    out = [c for c in question_codes(request) if compact(c) not in have and compact(c) not in known]
+    for extra in (
+        *_foreign_prefixes(request, original, known),
+        *_unexplained_numbers(request, original, known),
+    ):
+        if not any(compact(extra) == compact(c) or compact(extra) in compact(c) for c in out):
+            out.append(extra)
+    return out
 
 
 def _looks_like_model(token: str, question: str) -> bool:
