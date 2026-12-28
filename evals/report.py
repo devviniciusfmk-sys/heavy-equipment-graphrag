@@ -75,11 +75,11 @@ def render(run: Run) -> str:
     lines = ["# Evaluation report", "", verdict, "",
              f"{run.timestamp} | Commit \x60{run.commit}\x60 | {run.machine}",
              f"Backend: {run.backend} | Split: {run.split} | Held-out round: {run.round or 'none'}",
-             "", "All modes use the same verified template in integrated runs. These scores measure "
+             "", ("All modes use the same verified template in integrated runs. These scores measure "
              "retrieval, rules and refusal. Section recall is the mean of per-case recall@5. "
-             "Cases without expected sections have no recall score.", "",
-             "| Mode | Group | Cases | Recall@5 (scored cases) | Complete path | Required values "
-             "| Wrong-machine/forbidden value | Correct refusals | Undue refusals |",
+             "Cases without expected sections have no recall score."), "",
+             ("| Mode | Group | Cases | Recall@5 (scored cases) | Complete path | Required values "
+             "| Wrong-machine/forbidden value | Correct refusals | Undue refusals |"),
              "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
     for mode in MODES:
         for group in GROUPS:
@@ -101,8 +101,8 @@ def render(run: Run) -> str:
             scored = [r for r in rows if r.mode == mode and r.confidence == level]
             correct = sum(r.correct for r in scored)
             lines.append(f"| {mode} | {level} | {correct} | {len(scored) - correct} |")
-    lines += ["", "Rows without a confidence level are excluded. Correctness requires the expected "
-              "status, refusal reason, values, ordered path and citations, with no forbidden value.",
+    lines += ["", ("Rows without a confidence level are excluded. Correctness requires the expected "
+              "status, refusal reason, values, ordered path and citations, with no forbidden value."),
               "", "## End-to-end latency", ""]
     if run.latency_ms:
         lines += ["200 timed dev requests per mode. Nearest-rank percentiles, in milliseconds.", "",

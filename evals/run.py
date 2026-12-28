@@ -17,6 +17,7 @@ from .caseset import CASE_DIR, load_cases
 from .graders import grade
 from .results import MODES, Observation, Run
 
+
 def ask(case: EvalCase, mode: Mode, retriever: Retriever, composer: Composer) -> Observation:
     request = AskRequest(question=case.question, machine=case.machine, mode=mode)
     evidence = retriever.retrieve(request, ["public", "dealer"])

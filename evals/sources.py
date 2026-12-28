@@ -17,7 +17,7 @@ def includes(interval: str, serial: int) -> bool:
 
 
 def block(text: str, name: str) -> str:
-    match = re.search(rf"^:::{name}\n(.*?)^:::$", text, re.M | re.S)
+    match = re.search(rf"^:::{name}\n(.*?)^:::$", text, re.MULTILINE | re.DOTALL)
     if match is None:
         raise ValueError(f"missing {name} block")
     return match[1]
@@ -46,7 +46,7 @@ class Section:
         """Return addressable facts and directed document links for this serial."""
         values: set[str] = set()
         links: set[tuple[str, str]] = set()
-        for kind, table in re.findall(r"^:::(\w+)\n(.*?)^:::$", self.body, re.M | re.S):
+        for kind, table in re.findall(r"^:::(\w+)\n(.*?)^:::$", self.body, re.MULTILINE | re.DOTALL):
             if not table.startswith("|"):
                 continue
             for line in table.splitlines()[1:]:
@@ -68,7 +68,7 @@ class Section:
 def read_manuals(data: Path) -> dict[str, Section]:
     sections = {}
     for path in sorted((data / "manuals").rglob("*.md")):
-        header, *parts = re.split(r"^## ", path.read_text(encoding="utf-8"), flags=re.M)
+        header, *parts = re.split(r"^## ", path.read_text(encoding="utf-8"), flags=re.MULTILINE)
         for body in parts:
             meta = block(body, "meta")
             key = field(meta, "id")

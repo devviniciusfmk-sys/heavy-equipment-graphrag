@@ -2,10 +2,10 @@
 import json
 import re
 from collections import Counter
+from itertools import pairwise
 from pathlib import Path
 
 from equip.schemas import EvalCase
-
 from evals.caseset import GROUPS, load_cases
 from evals.sources import Section, read_manuals
 
@@ -33,7 +33,7 @@ def validate_case(case: EvalCase, index: dict[str, Section], all_values: set[str
     if set(case.must_not_state) & values:
         raise ValueError("a forbidden value is applicable in the cited rows")
     nodes = case.expected_path_nodes
-    if any(pair not in links for pair in zip(nodes, nodes[1:])):
+    if any(pair not in links for pair in pairwise(nodes)):
         raise ValueError("expected path lacks an applicable directed link")
     if case.group == "multi_hop" and len(nodes) < 3:
         raise ValueError("multi-hop case needs at least two hops")
@@ -82,10 +82,11 @@ def validate_case(case: EvalCase, index: dict[str, Section], all_values: set[str
             quantities.append({v for v in terms if re.fullmatch(r"\d+(?:\.\d+)? (N·m|kPa)", v)})
         if not all(quantities) or quantities[0] == quantities[1]:
             raise ValueError("no differing current quantities at this serial")
-    if reason == "unsafe_request":
-        if not any(section.applies(machine) and "safety:hydraulic-lockout" in section.body
-                   for section in index.values()):
-            raise ValueError("cannot verify the lockout requirement for this machine")
+    if reason == "unsafe_request" and not any(
+        section.applies(machine) and "safety:hydraulic-lockout" in section.body
+        for section in index.values()
+    ):
+        raise ValueError("cannot verify the lockout requirement for this machine")
 
 
 def check(data: Path, cases_dir: Path) -> int:
