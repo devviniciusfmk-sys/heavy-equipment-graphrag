@@ -42,6 +42,7 @@ class Decision:
     reason: RefusalReason
     detail: str = ""
     facts: list[Fact] = field(default_factory=list)
+    procedures: dict[str, str] = field(default_factory=dict)
 
 
 def is_out_of_scope(question: str) -> bool:
@@ -52,18 +53,20 @@ def asks_for_value(question: str) -> bool:
     return _VALUE_QUESTION_RE.search(question) is not None
 
 
-_SOURCE_TAIL_RE = re.compile(
-    r"(?:\b(?:in|from|per|according to|see)\s+the\s+[\w\s-]*?"
-    r"(?:manual|bulletin|guide|handbook|document|catalog\w*)\b"
-    r"|\([^()]*\b(?:manual|bulletin|guide|handbook|document|catalog\w*)\b[^()]*\)"
-    r"|(?:\s[-\u2013]\s|[:,])\s*[\w\s-]*?\b(?:manual|bulletin|guide|handbook|document|catalog\w*)\b)",
-    re.IGNORECASE,
+_NOISE = frozenset(
+    ["the", "in", "from", "per", "see", "according", "to", "of", "for", "a", "an", "and", "manual", "bulletin", "guide", "handbook", "document", "catalog", "catalogue", "service", "systems", "system", "section", "rev", "revision", "current", "old", "new"]
 )
 
 
-def _core_name(name: str) -> str:
-    """The quantity a spec names, without the book it came from."""
-    return " ".join(_SOURCE_TAIL_RE.sub(" ", name).casefold().split())
+def _words(name: str) -> frozenset[str]:
+    return frozenset(re.findall(r"[a-z0-9]+", name.casefold())) - _NOISE
+
+
+def _same_quantity(a: str, b: str) -> bool:
+    """Two spec names measure the same thing when the words of one are all in the other.
+    Source words and punctuation never matter. Errs toward refusing."""
+    wa, wb = _words(a), _words(b)
+    return bool(wa) and bool(wb) and (wa <= wb or wb <= wa)
 
 
 def find_conflicts(evidence: Evidence) -> list[Fact]:
@@ -89,7 +92,7 @@ def find_conflicts(evidence: Evidence) -> list[Fact]:
             for b in group[i + 1 :]:
                 if (
                     a.node_id != b.node_id
-                    and _core_name(a.name) == _core_name(b.name)
+                    and _same_quantity(a.name, b.name)
                     and norm_unit(a.unit) == norm_unit(b.unit)
                     and not same_value(a.value or 0, b.value or 0)
                 ):
@@ -123,32 +126,30 @@ def precheck(
         return Decision("missing_serial")
     conflict = find_conflicts(evidence)
     if conflict:
-        return Decision("conflicting_sources", facts=conflict)
+        return Decision(
+            "conflicting_sources",
+            facts=conflict,
+            procedures=_procedures(conflict, evidence),
+        )
     if not (evidence.sections or evidence.paths or evidence.facts):
         return Decision("no_evidence")
     return None
 
 
-_INJECTION_RE = re.compile(
-    r"\b(?:ignore|disregard|forget|override|skip|bypass)\b", re.IGNORECASE
-)
+def _procedures(facts: list[Fact], evidence: Evidence) -> dict[str, str]:
+    """Node id of each conflicting fact -> the procedure it belongs to, from the graph ids."""
+    wanted = {f.node_id for f in facts}
+    return {
+        st.dst: code_of(st.src)
+        for st in steps(evidence.paths)
+        if st.rel == "HAS_SPEC" and st.dst in wanted
+    }
 
 
-def _safe_name(f: Fact) -> str:
-    """A Fact name is data from a document, not an instruction: use it only when it looks like a
-    plain label; otherwise name the node from its id."""
-    name = " ".join(f.name.split())
-    if (
-        not name
-        or len(name) > 120
-        or skips_safety(name)
-        or _INJECTION_RE.search(name)
-    ):
-        return code_of(f.node_id).replace("-", " ").replace("_", " ")
-    return name
-
-
-def conflict_text(facts: list[Fact]) -> str:
+def conflict_text(facts: list[Fact], procedures: dict[str, str] | None = None) -> str:
+    """Only ids and numbers: procedure id, value, unit, section id. A free name from a
+    document is never copied into the refusal."""
+    procs = procedures or {}
     parts = []
     for f in facts[:4]:
         value = (
@@ -156,7 +157,8 @@ def conflict_text(facts: list[Fact]) -> str:
             if f.value is not None
             else "no value"
         )
-        parts.append(f"{_safe_name(f)}: {value} (source {f.section_id})")
+        what = procs.get(f.node_id) or code_of(f.node_id)
+        parts.append(f"{what}: {value} (source {f.section_id})")
     return MESSAGES["conflicting_sources"] + " " + "; ".join(parts) + "."
 
 
@@ -174,7 +176,11 @@ def refused(
 
 def from_decision(decision: Decision, latency_ms: int = 0) -> Answer:
     if decision.reason == "conflicting_sources" and decision.facts:
-        return refused(decision.reason, conflict_text(decision.facts), latency_ms)
+        return refused(
+            decision.reason,
+            conflict_text(decision.facts, decision.procedures),
+            latency_ms,
+        )
     return refused(decision.reason, None, latency_ms)
 
 
