@@ -473,19 +473,24 @@ def _check_absence(
 
 
 def _check_listed_value_shown(
-    request: AskRequest, answer: Answer, evidence: Evidence, out: list[Violation]
+    request: AskRequest,
+    answer: Answer,
+    evidence: Evidence,
+    full: Evidence,
+    out: list[Violation],
 ) -> None:
-    """The question asks for a torque or a pressure and the Evidence the answer was built from
-    lists one for a procedure it shows: the text must carry a listed value, whatever words it
-    uses instead. A sentence such as "the manual does not list it" never replaces a value."""
+    """The question asks for a torque or a pressure and the Evidence as received lists one for
+    a procedure the answer shows (the procedures of the Evidence it was built from): the text
+    must carry a listed value, whatever words it uses instead, even when the focus lost the
+    specification too. A sentence such as "the manual does not list it" never replaces a value."""
     kind = refusal.asked_kind(request.question)
     if kind is None:
         return
     shown = {n for st in steps(evidence.paths) for n in (st.src, st.dst) if kind_of(n) == "procedure"}
-    bodies = {sec.section_id: quantities(sec.body) for sec in evidence.sections}
+    bodies = {sec.section_id: quantities(sec.body) for sec in full.sections}
     listed = [
         f
-        for f in listed_values(evidence, shown, kind)
+        for f in listed_values(full, shown, kind)
         if any(
             same_value(q.value, f.value or 0) and q.unit == norm_unit(f.unit)
             for q in bodies.get(f.section_id, [])
@@ -518,7 +523,7 @@ def verify(
         out.append(Violation(1, "no_content", ""))
     _check_absence(answer, evidence, full or evidence, out)
     _check_machine_serial(request, answer, out)
-    _check_listed_value_shown(request, answer, evidence, out)
+    _check_listed_value_shown(request, answer, evidence, full or evidence, out)
     if answer.confidence is None:
         out.append(Violation(7, "missing_confidence", ""))
     if not answer.citations:

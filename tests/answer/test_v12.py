@@ -812,3 +812,46 @@ def test_a_sentence_never_replaces_a_listed_value(statement: str) -> None:
     assert verify_answer(request, focused, answer, ev).ok
     codes = {v.code for v in verify_answer(request, focused, changed, ev).violations}
     assert "listed_value_omitted" in codes, (statement, codes)
+
+
+@pytest.mark.parametrize("mode", ["hybrid", "graph"])
+def test_a_listed_value_lost_by_the_focus_is_still_required_from_the_original(mode: str) -> None:
+    request = AskRequest(
+        question="PD-1015: what is the sprocket nut torque?",
+        machine=Machine(model="PD-90", serial=8000),
+        mode=mode,
+    )
+    retriever, composer = CORPUS
+    ev = retriever.retrieve(request, ACCESS)
+    answer = composer.compose(request, ev)
+    focused = focus(request, ev).evidence
+    line = next(x for x in answer.text.splitlines() if "585 N·m" in x)
+    bad = answer.model_copy(
+        update={
+            "text": answer.text.replace(line, "The manual does not list the torque for serial 8000."),
+            "citations": [c for c in answer.citations if "585" not in c.quote],
+            "paths": [p for p in answer.paths if not p.ends_at.endswith("sprocket-late")],
+        }
+    )
+    reduced = focused.model_copy(
+        update={
+            "facts": [f for f in focused.facts if f.value != 585],
+            "paths": [p for p in focused.paths if not p.ends_at.endswith("sprocket-late")],
+            "sections": [s for s in focused.sections if not s.section_id.endswith("sprocket-late")],
+        }
+    )
+    codes = {v.code for v in verify_answer(request, reduced, bad, ev).violations}
+    assert "listed_value_omitted" in codes, codes
+    assert verify_answer(request, focused, answer, ev).ok
+
+
+@pytest.mark.parametrize(
+    ("model", "serial", "question"),
+    [
+        ("PX-210", 4200, "For PX-1001, what is the case bolt pressure in kPa?"),
+        ("PL-150", 3021, "For PL-2205, what is the return filter torque in N·m?"),
+    ],
+)
+def test_a_legitimate_absence_stays_answered(model: str, serial: int, question: str) -> None:
+    a = ask(question, model, serial)
+    assert a.status == "answered" and "value is listed" in a.text, a.text
