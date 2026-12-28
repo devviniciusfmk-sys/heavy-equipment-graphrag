@@ -8,9 +8,9 @@
 6. Anything that fails becomes a `failed_verification` refusal. No answer with a small warning.
 Extra: a `low` answer states no value or part code; an answer always has a citation.
 
-Limit of the frozen contract: PathStep carries no model or serial range, so rule 3 checks that
-Evidence was built for this machine, that the path is whole, and that it came from Evidence.
-The per-edge serial filter itself runs in SQL (expand_graph).
+Rule 3 (contract v2): every PathStep carries `model`, `serial_from` (inclusive) and `serial_to`
+(exclusive, None = open). Each edge must match the requested model and `serial_from <= serial < serial_to`.
+With no serial in the request, only an edge that covers every serial (from <= 1, no upper limit) passes.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from equip.answer._text import (
     same_value,
     skips_safety,
 )
-from equip.schemas import Answer, AskRequest, Evidence, GraphPath
+from equip.schemas import Answer, AskRequest, Evidence, GraphPath, PathStep
 
 _SUPERSEDE_WORDS = ("superseded", "supersedes", "replaced", "replaces", "formerly")
 
@@ -58,8 +58,46 @@ class Verification:
         return not self.violations
 
 
-def _path_key(path: GraphPath) -> tuple[tuple[int, str, str, str, str], ...]:
-    return tuple((s.edge_id, s.src, s.rel, s.dst, s.section_id) for s in path.steps)
+def _path_key(path: GraphPath) -> tuple[tuple[object, ...], ...]:
+    return tuple(
+        (
+            s.edge_id,
+            s.src,
+            s.rel,
+            s.dst,
+            s.section_id,
+            s.model.casefold(),
+            s.serial_from,
+            s.serial_to,
+        )
+        for s in path.steps
+    )
+
+
+def _check_edge_scope(
+    step: PathStep, model: str | None, serial: int | None, out: list[Violation]
+) -> None:
+    if step.model.casefold() != (model or "").casefold():
+        out.append(Violation(3, "edge_other_model", f"{step.edge_id}:{step.model}"))
+    if serial is None:
+        if step.serial_from > 1 or step.serial_to is not None:
+            out.append(Violation(3, "edge_needs_serial", str(step.edge_id)))
+    elif serial < step.serial_from:
+        out.append(
+            Violation(
+                3,
+                "edge_serial_below_from",
+                f"{step.edge_id}:{serial}<{step.serial_from}",
+            )
+        )
+    elif step.serial_to is not None and serial >= step.serial_to:
+        out.append(
+            Violation(
+                3,
+                "edge_serial_not_below_to",
+                f"{step.edge_id}:{serial}>={step.serial_to}",
+            )
+        )
 
 
 def _check_citations(answer: Answer, evidence: Evidence, out: list[Violation]) -> None:
@@ -127,6 +165,7 @@ def _check_paths(
         if not contiguous(p):
             out.append(Violation(3, "path_broken", p.ends_at))
         for s in p.steps:
+            _check_edge_scope(s, want.model, want.serial, out)
             if s.section_id not in section_ids:
                 out.append(
                     Violation(
