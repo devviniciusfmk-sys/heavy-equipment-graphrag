@@ -1,4 +1,12 @@
-"""A cited part starts from the procedure that uses it. Memory and the Postgres seed contract."""
+"""A cited part starts from the procedure that uses it. Memory and the Postgres seed contract.
+
+Administrator runbook, full corpus, not CI. CI loads only tests/fixtures/mini.sql.
+On a disposable database loaded with the complete manuals, ask
+"Which part is PD-1015?" for model PD-90, serial 4000, access dealer and public,
+mode graph. Expect USES_PART from procedure:replace-sprocket to part:PD-1015.
+The memory tests above already cover that part. It is not a PostgreSQL pytest:
+the marker run must not skip, and mini.sql has no PD-1015.
+"""
 
 import os
 from pathlib import Path
@@ -167,19 +175,23 @@ def test_which_part_is_each_current_part(part: str, model: str, serial: int) -> 
 
 
 @pytest.mark.postgres
-def test_admin_part_question_is_pending() -> None:
-    """Pending for the administrator: a disposable database loaded with this corpus."""
+def test_mini_part_starts_at_the_procedure_that_uses_it() -> None:
+    """CI loads tests/fixtures/mini.sql only: part PX-7731-B on the PX-210."""
     dsn = os.environ.get("DATABASE_URL")
     if not dsn:
-        pytest.skip("pending for the administrator: set DATABASE_URL and load the corpus")
+        pytest.skip("Set DATABASE_URL to the disposable database that loaded mini.sql")
     from equip.retrieval import PostgresRetriever
 
     request = AskRequest(
-        question="Which part is PD-1015?", machine=Machine(model="PD-90", serial=4000)
+        question="Which part is PX-7731-B?",
+        machine=Machine(model="PX-210", serial=1000),
+        mode="graph",
     )
     evidence = PostgresRetriever(dsn).retrieve(request, ["dealer", "public"])
     assert any(
-        step.rel == "USES_PART" and step.dst == "part:PD-1015"
+        step.rel == "USES_PART"
+        and step.src == "procedure:replace-swing-seal"
+        and step.dst == "part:PX-7731-B"
         for path in evidence.paths
         for step in path.steps
     )
