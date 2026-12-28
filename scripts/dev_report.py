@@ -15,24 +15,36 @@ DEFAULT_INPUT = "artifacts/dev/latest/results.json"
 
 def summary(run: Run, *, portuguese: bool) -> str:
     if portuguese:
-        intro = "Conjunto"
+        headings = {"test": "Resultado principal · teste reservado", "dev": "Desenvolvimento"}
+        method = "Apenas os casos de desenvolvimento foram usados nos ajustes. Os casos de teste ficaram reservados."
+        pending = "O JSON contém apenas resultados de desenvolvimento. A medição do teste está pendente."
         header = "| Modo | Acertos | Recall@5 | Valor de máquina errada | Recusas corretas | Recusas indevidas |"
         names = ("Texto", "Grafo", "Híbrido")
     else:
-        intro = "Split"
+        headings = {"test": "Primary result · held-out test", "dev": "Development"}
+        method = "Development cases were used for tuning. The test cases were held out from tuning."
+        pending = "This JSON contains development results only. The held-out measurement is pending."
         header = "| Mode | Correct | Recall@5 | Wrong-machine value | Correct refusals | Undue refusals |"
         names = ("Text", "Graph", "Hybrid")
 
-    lines = [f"{intro}: `{run.split}` · Commit: `{run.commit}`",
-             "", header, "|---|---:|---:|---:|---:|---:|"]
-    for mode, name in zip(MODES, names, strict=True):
-        grades = [obs.grade for obs in run.observations if obs.grade.mode == mode]
-        recall = macro_recall(grades)
-        score = "n/a" if recall is None else f"{float(recall):.3f}"
-        metrics = (name, ratio([g.correct for g in grades]), score, ratio([bool(g.forbidden) for g in grades]),
-                   ratio([g.refusal_ok for g in grades if g.should_refuse]),
-                   ratio([g.refused for g in grades if not g.should_refuse]))
-        lines.append("| " + " | ".join(metrics) + " |")
+    lines = [method, "", f"Commit `{run.commit}`"]
+    for split in ("test", "dev"):
+        rows = [obs.grade for obs in run.observations if obs.grade.split == split]
+        lines.extend(["", f"### {headings[split]} (`{split}`)", ""])
+        if not rows:
+            lines.append(pending)
+            continue
+        lines.extend([header, "|---|---:|---:|---:|---:|---:|"])
+        for mode, name in zip(MODES, names, strict=True):
+            grades = [row for row in rows if row.mode == mode]
+            recall = macro_recall(grades)
+            score = "n/a" if recall is None else f"{float(recall):.3f}"
+            metrics = (
+                name, ratio([g.correct for g in grades]), score, ratio([bool(g.forbidden) for g in grades]),
+                ratio([g.refusal_ok for g in grades if g.should_refuse]),
+                ratio([g.refused for g in grades if not g.should_refuse]),
+            )
+            lines.append("| " + " | ".join(metrics) + " |")
     return "\n".join(lines)
 
 
@@ -75,7 +87,9 @@ def main() -> None:
     if run.backend != "integrated" or run.split not in {"dev", "all"}:
         sys.exit("Expected an integrated dev or all run.")
 
-    report = render(run)
+    details = render(run)
+    title, _, body = details.partition("\n")
+    report = f"{title}\n\n{summary(run, portuguese=False)}\n\n## Run details across the supplied observations\n{body}"
     source.with_name("report.md").write_text(report, encoding="utf-8")
     print(report, end="")
     refresh_readmes(run)

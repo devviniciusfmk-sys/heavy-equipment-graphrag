@@ -20,7 +20,7 @@ O [script da demo](scripts/demo.py) faz as duas consultas, confere as unidades e
 A comparação usa as mesmas perguntas, regras de acesso e formato de resposta. Nesta medição, `text` busca por palavras-chave, `graph` segue as relações aplicáveis ao modelo e à série, e `hybrid` combina os dois. A busca vetorial em PostgreSQL está implementada. Sua contribuição ainda não foi medida.
 
 <!-- eval-results:start -->
-Execute `make report` com o JSON de uma avaliação integrada para preencher a tabela.
+O teste reservado é o resultado principal. Os casos de desenvolvimento foram usados nos ajustes. Execute `make report` com o JSON combinado para mostrar os dois conjuntos separadamente.
 <!-- eval-results:end -->
 
 Um trecho pode citar a peça certa e ainda trazer um valor da série errada. O [protocolo de avaliação](docs/EVALS.md) conta esse erro separadamente e registra quando o sistema acerta ao recusar uma pergunta.

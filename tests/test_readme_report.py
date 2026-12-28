@@ -52,7 +52,9 @@ def test_tables_follow_the_saved_observations(source: Path) -> None:
     first = EN.read_bytes(), PT.read_bytes()
     assert b"| Text | 1/20 | 0.050 | 0/20 | 1/1 | 0/19 |" in first[0]
     assert "| Híbrido | 20/20 | 1.000 | 0/20 | 1/1 | 0/19 |".encode() in first[1]
-    assert b"Split: `dev`" in first[0] and b"Conjunto: `dev`" in first[1]
+    assert b"held-out measurement is pending" in first[0]
+    assert "medição do teste está pendente".encode() in first[1]
+    assert first[0].count(b"| Text |") == 1
     assert first[1].startswith(f"before\r\n{START}\r\n".encode())
     assert first[1].endswith(f"{END}\r\nafter".encode())
     assert b"\n" not in first[1].replace(b"\r\n", b"")
@@ -81,9 +83,15 @@ def test_explicit_saved_combined_artifact(source: Path, monkeypatch: pytest.Monk
     saved.write_text(sample("all").model_dump_json())
     monkeypatch.setenv("REPORT_JSON", str(saved))
     main()
-    assert "Split: `all`" in EN.read_text()
-    assert "| Graph | 40/40 |" in EN.read_text()
-    assert "| Grafo | 40/40 |" in PT.read_text()
+    for path, text, graph in ((EN, "Text", "Graph"), (PT, "Texto", "Grafo")):
+        held_out, dev = path.read_text().split("(`dev`)")
+        assert "(`test`)" in held_out
+        assert f"| {text} | 0/20 | 0.000 | 0/20 | n/a | 0/20 |" in held_out
+        assert f"| {text} | 1/20 | 0.050 | 0/20 | 1/1 | 0/19 |" in dev
+        assert held_out.count(f"| {graph} |") == dev.count(f"| {graph} |") == 1
+        assert "/40" not in path.read_text()
+    report = saved.with_name("report.md").read_text()
+    assert report.index("(`test`)") < report.index("(`dev`)") < report.index("## Run details")
     assert saved.with_name("report.md").is_file()
     assert not source.with_name("report.md").exists()
 
@@ -113,3 +121,20 @@ def test_wrong_machine_is_reported_and_still_fails_the_gate(source: Path) -> Non
         main()
     assert "| Hybrid | 19/20 | 1.000 | 1/20 |" in EN.read_text()
     assert "| Híbrido | 19/20 | 1.000 | 1/20 |" in PT.read_text()
+
+
+def test_held_out_failure_is_visible_before_dev_and_exits_nonzero(source: Path) -> None:
+    run = sample("all")
+    hybrid = next(obs.grade for obs in run.observations
+                  if obs.grade.mode == "hybrid" and obs.grade.split == "test")
+    hybrid.correct = False
+    hybrid.forbidden = ["synthetic forbidden value"]
+    run.observations.reverse()
+    source.write_text(run.model_dump_json())
+    with pytest.raises(SystemExit, match="forbidden hybrid output"):
+        main()
+    for path, mode in ((EN, "Hybrid"), (PT, "Híbrido")):
+        held_out, dev = path.read_text().split("(`dev`)")
+        assert f"| {mode} | 19/20 | 1.000 | 1/20 |" in held_out
+        assert f"| {mode} | 20/20 | 1.000 | 0/20 |" in dev
+    assert "Hybrid forbidden-value check failed" in source.with_name("report.md").read_text()

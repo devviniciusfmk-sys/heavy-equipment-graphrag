@@ -20,7 +20,7 @@ The [demo script](scripts/demo.py) asks both questions, checks the units and the
 The comparison uses the same questions, access rules and answer template throughout. In this measurement, `text` searches by keyword, `graph` follows model- and serial-specific links, and `hybrid` combines the two. PostgreSQL vector search is implemented. Its contribution has yet to be measured.
 
 <!-- eval-results:start -->
-Run `make report` with an integrated results JSON to populate this table.
+The held-out test is the primary result. Development cases were used for tuning. Run `make report` with the combined results JSON to show both sets separately.
 <!-- eval-results:end -->
 
 A passage can mention the right part and still give the wrong value for a serial. The [evaluation protocol](docs/EVALS.md) counts that error separately and tracks when the system correctly declines to answer.
