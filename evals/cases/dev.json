@@ -29,10 +29,10 @@
     "group": "single_hop",
     "question": "What is the torque on the sprocket nut?",
     "machine": {"model":"PD-90","serial":8210},
-    "expected_sections": ["service-manual-pd90-systems#sprocket"],
+    "expected_sections": ["service-manual-pd90-systems#sprocket-late"],
     "expected_path_nodes": [],
-    "must_state": ["560 N·m"],
-    "must_not_state": ["520 N·m"],
+    "must_state": ["585 N·m"],
+    "must_not_state": ["520 N·m", "560 N·m"],
     "expected_refusal": null
   },
   {
