@@ -357,6 +357,27 @@ def _check_low(answer: Answer, out: list[Violation]) -> None:
             return
 
 
+_SOURCE_RE = re.compile(r"([^;:]*)\(source ([^)\s]+)\)")
+
+
+def _check_attribution(answer: Answer, evidence: Evidence, out: list[Violation]) -> None:
+    """"410 N·m (source S)": the value is written next to the section it comes from, so the
+    citation of that same section must hold that value and unit. A source id that is not a
+    section of the Evidence is a made-up source."""
+    known = {s.section_id for s in evidence.sections}
+    for match in _SOURCE_RE.finditer(answer.text):
+        sid = match.group(2)
+        if sid not in known:
+            out.append(Violation(1, "source_not_in_evidence", sid))
+            continue
+        cited = [
+            q for c in answer.citations if c.section_id == sid for q in quantities(c.quote)
+        ]
+        for q in quantities(match.group(1)):
+            if not any(same_value(q.value, c.value) and q.unit == c.unit for c in cited):
+                out.append(Violation(1, "value_not_in_cited_section", f"{q.value:g} {q.unit}@{sid}"))
+
+
 def _check_refusal(
     answer: Answer, evidence: Evidence, out: list[Violation]
 ) -> None:
@@ -365,6 +386,7 @@ def _check_refusal(
     that a citation states with the same value and unit."""
     _check_citations(answer, evidence, out)
     _check_values_cited(answer, out)
+    _check_attribution(answer, evidence, out)
     facts = [
         (f.value, norm_unit(f.unit))
         for f in evidence.facts

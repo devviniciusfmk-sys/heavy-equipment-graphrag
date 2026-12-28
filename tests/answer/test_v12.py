@@ -28,7 +28,7 @@ from equip.answer.refusal import (
 )
 from equip.answer.verify import enforce, listed_values
 from equip.answer.verify import verify as verify_answer
-from equip.schemas import Answer, AskRequest, Machine
+from equip.schemas import Answer, AskRequest, Evidence, Machine
 from tests.answer.test_v11 import ACCESS, CORPUS, MODELS, PAIRS, ask, empty
 
 DASHES = ["-", "\u2011", "\u2013", "\u2014", "\u2212", "\u2010", "\uff0d"]
@@ -408,3 +408,53 @@ def test_part_in_two_procedures_without_a_discriminating_word_keeps_both(questio
     assert answer.status == "answered"
     assert "adjust linkage" in answer.text.casefold()
     assert "torque case bolts" in answer.text.casefold()
+
+
+# the section named next to a value must hold that value ---------------------------------------
+
+
+def _conflict_case() -> tuple[AskRequest, Answer, Evidence]:
+    retriever, composer = CORPUS
+    request = AskRequest(
+        question="On PD-2702, what is the bent cutting-edge bolt torque?",
+        machine=Machine(model="PD-90", serial=7402),
+        mode="graph",
+    )
+    evidence = retriever.retrieve(request, ACCESS)
+    return request, composer.compose(request, evidence), evidence
+
+
+def test_conflict_refusal_attributes_each_value_to_its_own_section() -> None:
+    request, answer, evidence = _conflict_case()
+    assert answer.refusal == "conflicting_sources" and "410" in answer.text and "455" in answer.text
+    assert verify_answer(request, evidence, answer).ok
+
+
+def test_conflict_refusal_with_a_swapped_source_label_is_rejected() -> None:
+    request, answer, evidence = _conflict_case()
+    swapped = answer.model_copy(
+        update={
+            "text": answer.text.replace(
+                "service-manual-pd90-systems#edge-bolt", "service-manual-pd90#edge-bolt"
+            )
+        }
+    )
+    assert swapped.text != answer.text
+    result = verify_answer(request, evidence, swapped)
+    assert any(v.code == "value_not_in_cited_section" for v in result.violations)
+
+
+def test_conflict_refusal_with_a_made_up_source_is_rejected() -> None:
+    request, answer, evidence = _conflict_case()
+    made_up = answer.model_copy(
+        update={"text": answer.text.replace("service-manual-pd90-systems#edge-bolt", "no-such#section")}
+    )
+    result = verify_answer(request, evidence, made_up)
+    assert any(v.code == "source_not_in_evidence" for v in result.violations)
+
+
+def test_conflict_refusal_without_the_second_citation_is_rejected() -> None:
+    request, answer, evidence = _conflict_case()
+    one = answer.model_copy(update={"citations": answer.citations[:1]})
+    result = verify_answer(request, evidence, one)
+    assert not result.ok
