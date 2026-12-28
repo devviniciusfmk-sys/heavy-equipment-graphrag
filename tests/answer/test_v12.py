@@ -367,6 +367,26 @@ def test_own_model_with_rare_dashes_still_answers(dash: str) -> None:
     assert a.status == "answered" and "850 kPa" in a.text, (ascii(dash), a.text)
 
 
+SPACED = ["-", "\u2009\u2013\u2009", " \u2212 ", "\u058a", "\u2e17", "\u05be", " \u2013", "\u2013 ", " - "]
+
+
+@pytest.mark.parametrize("mode", ["graph", "hybrid"])
+@pytest.mark.parametrize("dash", SPACED)
+def test_other_model_written_with_spaces_around_the_dash_refuses(dash: str, mode: str) -> None:
+    retriever, composer = CORPUS
+    request = AskRequest(
+        question=f"PX{dash}210: case bolt torque?", machine=Machine(model="PD-90", serial=8200), mode=mode
+    )
+    a = composer.compose(request, retriever.retrieve(request, ACCESS))
+    assert a.status == "refused" and a.refusal == "missing_model", (ascii(dash), a.text)
+
+
+@pytest.mark.parametrize("dash", ["\u2009\u2013\u2009", " \u2212 ", " - "])
+def test_own_model_written_with_spaces_around_the_dash_answers(dash: str) -> None:
+    a = ask(f"What return filter pressure does the PL{dash}150 use?", "PL-150", 3021)
+    assert a.status == "answered" and "850 kPa" in a.text, (ascii(dash), a.text)
+
+
 @pytest.mark.parametrize(
     "clause",
     ["not serial 3000", "except S/N 3000", "S/N 3000 exclusive", "serial 3000.5",

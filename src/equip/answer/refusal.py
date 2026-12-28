@@ -214,6 +214,7 @@ _DASHES = dict.fromkeys(
     map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2043\u2212\u2e3a\u2e3b\ufe58\ufe63\uff0d\u00ad"
     "\u058a\u05be\u1806\u2e17\u2e1a\u2e40\u301c\u3030\u30a0\ufe31\ufe32\u207b\u208b\u02d7"), "-"
 ) | dict.fromkeys(map(ord, "\u2044\u2215\u29f8\u2571\u2afd\uff0f"), "/")
+_PREFIX_DASH = re.compile(r"\b([A-Za-z]{1,4})(?: +- +| +-|- +)(?=\d)")
 _SPACES = re.compile(r"[\s\u00a0\u1680\u180e\u2000-\u200b\u202f\u205f\u2060\u3000\ufeff]+")
 
 
@@ -221,8 +222,10 @@ def normalize_question(question: str) -> str:
     """The one reading of the question: NFKC, every hyphen and dash as "-", every special space
     as a plain space. Model, serial, part and fault are all read from this text. It is
     idempotent, so any entry point may apply it again."""
-    text = unicodedata.normalize("NFKC", question).translate(_DASHES)
-    return _SPACES.sub(" ", text).strip()
+    text = _SPACES.sub(" ", unicodedata.normalize("NFKC", question))
+    # A model prefix and its number joined by a dash with spaces around it ("PX – 210") is "PX-210".
+    text = _PREFIX_DASH.sub(r"\1-", text.translate(_DASHES))
+    return text.strip()
 
 
 def normalized(request: AskRequest) -> AskRequest:
