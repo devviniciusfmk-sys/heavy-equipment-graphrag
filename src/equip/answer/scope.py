@@ -31,8 +31,12 @@ from equip.schemas import Answer, AskRequest, Evidence
 # A letter-first code with a number: PL-1001, E08, PX-310, PC200, PX-210B, SB-99, PX-7731-A,
 # PD-1234567, ABCDE-123, ZX.90. "CAT 320" (capitals, one space, a number) is one too.
 CODE_RE = re.compile(
+    # PD-1234567, SB1234567, ZX.90, PX/1001, PX_1001 (any case, one separator)
     r"(?<![\w-])([A-Za-z]{1,6}[-./_]?\d{1,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2}"
-    r"|(?:[A-Z]{2,6}|E)[ \t\xa0]\d{2,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2})(?![\w])"
+    # PX 1001, PX:1001, PX#1001, PX (1001), E 99 (capitals, a space or a bracket in between)
+    r"|(?:[A-Z]{2,6}|E)[\s:#(\[]{1,3}\d{2,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2}"
+    # P X 1001 (the letters apart)
+    r"|[A-Z](?:[ -][A-Z]){1,5}[ -]\d{2,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2})(?![\w])"
 )
 _NOT_A_CODE_RE = re.compile(
     r"(?:step|page|pages|fig|figure|table|item|items|section|chapter|line|row|ref|rev|revision|"
@@ -41,9 +45,9 @@ _NOT_A_CODE_RE = re.compile(
     re.IGNORECASE,
 )
 _THREAD_RE = re.compile(r"m\d{1,2}", re.IGNORECASE)  # M10: a thread size, not a code
-_SERIAL_TOKEN_RE = re.compile(r"(?:sn|ser|s)-?\d+", re.IGNORECASE)
-_MODEL_LIKE_RE = re.compile(r"[A-Za-z]{2,3}[- ]?\d{2,3}[A-Za-z]?")
-_BULLETIN_RE = re.compile(r"(?:sb|tsb|tb|sib|bul)[- ]?\d+[a-z]?", re.IGNORECASE)
+_SERIAL_TOKEN_RE = re.compile(r"(?:s ?n|ser|s)[- ]?\d+", re.IGNORECASE)
+_MODEL_LIKE_RE = re.compile(r"[a-z]{2,3}\d{2,3}[a-z]?")
+_BULLETIN_RE = re.compile(r"(?:sb|tsb|tb|sib|bul)\d+[a-z]?")
 _BULLETIN_BEFORE_RE = re.compile(r"bulletins?\s*(?:no\.?|number|#)?\s*$", re.IGNORECASE)
 _ID_TOKEN_RE = re.compile(r"[a-z]+\d+[a-z]*")
 
@@ -77,7 +81,7 @@ MAX_WORDS = 3
 
 
 def compact(code: str) -> str:
-    return re.sub(r"[\s./_-]+", "", code).casefold()
+    return re.sub(r"[^A-Za-z0-9]+", "", code).casefold()
 
 
 def question_codes(request: AskRequest) -> list[str]:
@@ -150,12 +154,13 @@ def missing_codes(request: AskRequest, original: Evidence) -> list[str]:
 
 
 def _looks_like_model(token: str, question: str) -> bool:
-    if _BULLETIN_RE.fullmatch(token):
+    flat = compact(token)
+    if _BULLETIN_RE.fullmatch(flat):
         return False
     before = question[: question.casefold().find(token.casefold())]
     if _BULLETIN_BEFORE_RE.search(before):
         return False
-    return _MODEL_LIKE_RE.fullmatch(token) is not None
+    return _MODEL_LIKE_RE.fullmatch(flat) is not None
 
 
 def identifier_decision(request: AskRequest, original: Evidence) -> Decision | None:

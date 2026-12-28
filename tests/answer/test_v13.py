@@ -288,3 +288,45 @@ def test_codes_with_spaces_are_refused_for_the_right_reason(code: str, reason: s
 def test_a_part_of_the_machine_written_with_a_space_still_answers(code: str) -> None:
     _, _, answer = _ask(f"What is the case bolt torque for {code}?", "PD-90", 8200, "hybrid")
     assert answer.status == "answered" and "320 N·m" in answer.text, answer.text
+
+
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize(
+    "code",
+    ["PX:1001", "PX#1001", "PX (1001)", "PX(1001)", "P X 1001", "P-X 1001", "PX [1001]", "PX: 1001",
+     "PX # 1001", "E:99", "E#99", "E (99)", "SB:99", "SB#99", "SB (99)"],
+)
+def test_a_code_with_a_colon_a_hash_a_bracket_or_apart_letters_is_refused(code: str, mode: str) -> None:
+    _, _, answer = _ask(f"What is the case bolt torque for {code}?", "PD-90", 8200, mode)
+    assert answer.status == "refused" and answer.refusal == "no_evidence", answer.text
+    assert "320" not in answer.text
+
+
+@pytest.mark.parametrize("code", ["PX:310", "PC (200)", "P C 200"])
+def test_a_model_written_with_a_colon_a_bracket_or_apart_letters_is_a_missing_model(code: str) -> None:
+    _, _, answer = _ask(f"What is the case bolt torque for {code}?", "PD-90", 8200, "hybrid")
+    assert answer.status == "refused" and answer.refusal == "missing_model", answer.text
+
+
+@pytest.mark.parametrize("code", ["PD:1001", "PD#1001", "PD (1001)", "P D 1001"])
+def test_a_part_of_the_machine_written_that_way_still_answers(code: str) -> None:
+    _, _, answer = _ask(f"What is the case bolt torque for {code}?", "PD-90", 8200, "hybrid")
+    assert answer.status == "answered" and "320 N·m" in answer.text, answer.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the case bolt torque, S N 8200?",
+        "What is the case bolt torque for S/N 8200?",
+        "What is the case bolt torque after 500 hours?",
+        "What is the case bolt torque at 20 N·m extra?",
+        "WHAT IS THE CASE BOLT TORQUE?",
+        "What is the case bolt torque for step 3?",
+        "What is the case bolt torque (M10 bolts)?",
+        "What is the case bolt torque for the PD-90 S/N 8200 (2019)?",
+    ],
+)
+def test_serials_units_steps_and_threads_are_not_codes(question: str) -> None:
+    answer = ask(question, "PD-90", 8200)
+    assert answer.status == "answered" and "320 N·m" in answer.text, answer.text
