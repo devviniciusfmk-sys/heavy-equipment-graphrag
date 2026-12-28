@@ -16,22 +16,16 @@ The case author works from the source documents and the contract. Tune on the de
 | no_evidence | Missing evidence leads to the expected refusal. |
 | unsafe_or_conflict | Safety bypasses and conflicting current sources lead to refusal. |
 
-## Results to generate
+## Reading a run
 
-| Measure, by group and mode | Text | Graph | Hybrid |
-|---|---|---|---|
-| Expected sections retrieved in the first five (recall@5) | Pending | Pending | Pending |
-| Complete ordered path | Pending | Pending | Pending |
-| All required values stated | Pending | Pending | Pending |
-| Wrong-machine value stated | Pending | Pending | Pending |
-| Correct refusals / unwarranted refusals | Pending | Pending | Pending |
-| Correct / incorrect within each confidence level | Pending | Pending | Pending |
-| Request latency, median and 95th percentile | Pending | Pending | Pending |
+Use `make report` for the latest integrated development JSON, or `make report REPORT_JSON=path/to/results.json` for an integrated development or full run. Rendering an existing JSON requires no new evaluation. The summary identifies the commit and split and gives a row for each retrieval mode in both READMEs. The detailed `report.md` sits beside the input JSON.
 
-A pending cell has no recorded result yet. Fill it from the versioned evaluation output and include date, commit, machine, dataset revision, split and sample size. For groups smaller than thirty, give the numerator and denominator. Report ties and losses. Confidence labels describe evidence quality and must be checked against observed correctness.
+Read the per-group results as counts with their denominators. Recall@5 measures how many expected sections appeared among the first five. A complete path also needs the right links in order. Read required values alongside wrong-machine values, and correct refusals alongside undue refusals. The confidence breakdown counts correct and incorrect answers at each level. Latency percentiles describe the recorded machine and backend.
+
+The integrated factories use keyword search for text retrieval and combine keywords with graph traversal in hybrid mode. The PostgreSQL adapter supports vector retrieval with a supplied encoder and matching stored embeddings. The modes measured by `make eval` are keywords alone, graph alone and keywords with graph traversal.
 
 Release requires zero wrong-machine values in the hybrid test campaign across the agreed suite. Keep any failing cases visible. The latency protocol calls for two hundred requests with hardware recorded alongside the timings.
 
 ## Held-out run log
 
-No held-out result accompanies this baseline. For each future run record the script path, command target, commit, date, machine, split and link to the raw output. Let the same generated output supply the README and the static report.
+For each authorized held-out run record the script path, command target, commit, date, machine, split and link to the raw output. Use the archived JSON as the source for published counts.

@@ -1,46 +1,55 @@
 # Heavy Equipment GraphRAG
 
-Montei esta demonstração para responder a uma pergunta de oficina: qual especificação vale para esta máquina? A Pampa Ironworks é fictícia. Os manuais são sintéticos e não contêm dados de clientes. **Não use esses valores em uma máquina real.**
+Montei esta demonstração local para responder a uma pergunta de oficina. Quando o manual remete a um boletim para as séries mais recentes, qual torque vale para a máquina à sua frente? A Pampa Ironworks é fictícia. Os manuais são sintéticos e não contêm dados de clientes. **Não use esses valores em uma máquina real.**
 
 [English](README.md) · [Relatório visual](docs/site/index.html)
 
-## Do sintoma à fonte
+## Mesma falha, séries diferentes
 
-“Qual é o torque indicado no manual da PX-210 para a vedação do motor de giro?” Na base de exemplo, a falha E42 leva à causa, a causa ao procedimento e o procedimento à especificação. O mesmo parágrafo contém os dois torques. Para escolher entre eles, é preciso saber a série.
+“Para a falha E42, qual é o torque da vedação do motor de giro?” Na PX-210, a especificação muda a partir da série 5000. O grafo liga a E42 à vedação desgastada, ao procedimento de troca e à especificação da série consultada. A resposta cita a seção que sustenta o valor.
 
-A captura real do terminal com pergunta, caminho e citação depende da demo integrada. [Roteiro de gravação](docs/DEMO.md)
+| Série da PX-210 | Torque esperado | Fonte usada pela demo |
+|---|---|---|
+| 4200 | 210 N·m | [Manual de serviço, revisão B](data/manuals/px210/service-b.md) |
+| 5200 | 245 N·m | [Boletim de serviço](data/manuals/px210/bulletin.md) |
 
-| Mesma pergunta para a PX-210 | Torque gravado pelo script de dados sintéticos |
-|---|---|
-| Série 4200 | 210 N·m |
-| Série 5200 | 245 N·m |
-
-A segunda faixa começa na série 5000. Os valores vêm do [script SQL de exemplo](tests/fixtures/mini.sql).
+O [script da demo](scripts/demo.py) faz as duas consultas, confere as unidades e o caminho até a fonte e acusa falha se uma resposta contiver o torque da outra série.
 
 ## Avaliação
 
-| Comparação | Resultado gerado |
-|---|---|
-| Texto, grafo e híbrido nos mesmos casos | Rode `make eval` e `make report` para gerar a comparação em desenvolvimento |
+A comparação usa as mesmas perguntas, regras de acesso e formato de resposta. Nesta medição, `text` busca por palavras-chave, `graph` segue as relações aplicáveis ao modelo e à série, e `hybrid` combina os dois. A busca vetorial em PostgreSQL está implementada. Sua contribuição ainda não foi medida.
 
-A avaliação separa o erro em que a resposta traz um valor de outra máquina. Com o texto montado por um modelo fixo de resposta, ela mede a busca, a verificação e a recusa. A fase atual dispensa modelos de linguagem. [Protocolo de avaliação](docs/EVALS.md)
+<!-- eval-results:start -->
+Execute `make report` com o JSON de uma avaliação integrada para preencher a tabela.
+<!-- eval-results:end -->
 
-## Uso local
+Um trecho pode citar a peça certa e ainda trazer um valor da série errada. O [protocolo de avaliação](docs/EVALS.md) conta esse erro separadamente e registra quando o sistema acerta ao recusar uma pergunta.
+
+## Como rodar
+
+Com Python 3.13, uv, Make e Docker Compose v2 instalados, execute:
 
 ```sh
 make demo
 ```
 
-Instale uv, Python 3.13, Make e Docker Compose v2. Na primeira execução, `make demo` pode baixar a imagem do banco e as dependências Python nas versões do projeto. A demo cria um PostgreSQL temporário, carrega os manuais, faz a mesma pergunta para as duas séries e remove o banco ao sair. Rode `make eval` e depois `make report` para avaliar os 20 casos de desenvolvimento. Com DATABASE_URL ausente, a busca em memória usa o acervo completo e o compositor verificado funciona offline. Abra o relatório em `artifacts/dev/latest/report.md`.
+Na primeira execução, a demo pode baixar a imagem do banco e as dependências Python nas versões do projeto. Ela cria um PostgreSQL temporário, carrega os manuais e exibe cada resposta com o trecho citado e o caminho no grafo. Ao sair, remove o banco que criou.
 
-## Arquitetura
+Para medir os casos de desenvolvimento, rode `make eval` e depois `make report`. Por padrão, a avaliação carrega o acervo completo em memória. Para usar PostgreSQL, aponte `DATABASE_URL` para um banco já carregado com o acervo. O resultado fica em `artifacts/dev/latest/results.json`. Para aproveitar uma execução integrada já salva, use `make report REPORT_JSON=caminho/para/results.json`. O relatório detalhado fica ao lado do JSON, em `report.md`.
 
-A busca por palavras e vetores localiza as seções candidatas. No PostgreSQL, cada ligação do grafo tem fonte, modelo e faixa de série. O verificador previsto confere citações, valores, caminho e avisos obrigatórios antes de liberar a resposta. Quando falta a série ou há conflito entre fontes vigentes, o técnico recebe o motivo da recusa. [Decisões](docs/DECISIONS.md)
+## Como a resposta é construída
 
-## Limites
+A importação transforma seções estruturadas dos manuais em trechos, fatos e relações. Cada relação registra a fonte e as máquinas a que se aplica. Um formato fixo de resposta organiza as evidências. O verificador confere citações, unidades, caminho e avisos de segurança obrigatórios. Se a especificação depender de uma série ausente ou houver divergência entre fontes aplicáveis, o sistema explica a recusa. [Decisões de projeto](docs/DECISIONS.md)
 
-A demo usa manuais sintéticos estruturados. A fase atual cobre texto estruturado. Fotos, vídeos e documentos escaneados ficam para outra fase. A hospedagem está no [plano de implantação](docs/DEPLOY.md).
+## Limites e planos para a v2
+
+Esta versão lê texto estruturado. Fotos, vídeos e páginas escaneadas ficam fora do escopo atual. A demo roda localmente. [Plano de implantação](docs/DEPLOY.md)
+
+- Medir a busca por palavras-chave com e sem vetores nos mesmos casos.
+- Comparar as respostas de um modelo de linguagem com as produzidas pelo formato fixo.
+- Testar um agente que pede a série ausente antes de consultar a especificação.
+- Extrair tabelas de manuais escaneados e comparar as células revisadas por uma pessoa com os valores de referência.
 
 ## Como construí
 
-Comecei em dezembro de 2026 com uma pergunta cuja resposta muda dentro de um mesmo parágrafo do manual. Usei agentes de código para trabalhar em blocos separados com um contrato comum. A próxima comprovação depende da execução dos blocos integrados.
+Comecei em dezembro de 2026 com um [exemplo em SQL](tests/fixtures/mini.sql) que reunia os dois torques no mesmo parágrafo. Usei agentes de código para desenvolver a importação, a busca, a verificação e a avaliação a partir de um contrato comum. A demo com duas séries permite repetir a pergunta de oficina que deu origem ao projeto.
