@@ -98,7 +98,7 @@ def _part_lines(node: str, an: Analysis, facts: dict[str, Fact]) -> list[str]:
     current = code_of(nodes[-1])
     if len(nodes) == 1:
         return [f"Part: {current}."]
-    steps_txt = ", then ".join(
+    steps_txt = "; ".join(
         f"{code_of(a)} was superseded by {code_of(b)}" for a, b in pairwise(nodes)
     )
     return [f"Current part: {current}.", f"Replacement chain: {steps_txt}."]
