@@ -120,6 +120,14 @@ def _check_citations(answer: Answer, evidence: Evidence, out: list[Violation]) -
             out.append(Violation(1, "citation_quote_not_in_section", c.section_id))
 
 
+def _check_values_cited(answer: Answer, out: list[Violation]) -> None:
+    """Every value written in the text has a citation whose quote holds the same value and unit."""
+    cited = [q for c in answer.citations for q in quantities(c.quote)]
+    for q in quantities(answer.text):
+        if not any(same_value(q.value, c.value) and q.unit == c.unit for c in cited):
+            out.append(Violation(1, "value_not_in_citation", f"{q.value:g} {q.unit}"))
+
+
 def _allowed(
     evidence: Evidence, request: AskRequest
 ) -> tuple[list[tuple[float, str]], set[str], set[str]]:
@@ -354,6 +362,7 @@ def verify(request: AskRequest, evidence: Evidence, answer: Answer) -> Verificat
     if not answer.citations:
         out.append(Violation(1, "no_citation", ""))
     _check_citations(answer, evidence, out)
+    _check_values_cited(answer, out)
     values, codes, exclude = _allowed(evidence, request)
     texts = [answer.text, *answer.safety, *(c.quote for c in answer.citations)]
     numbers = number_allowlist(evidence)

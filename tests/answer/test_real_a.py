@@ -18,7 +18,8 @@ from pathlib import Path
 import pytest
 
 from equip.answer import TemplateComposer
-from equip.schemas import AskRequest, Evidence, GraphPath, Machine
+from equip.answer.verify import proven_safety
+from equip.schemas import AskRequest, Evidence, Machine
 
 FILES = sorted((Path(__file__).parent.parent / "fixtures" / "real").glob("real-*.json"))
 WARNING = "Safety: hydraulic lockout."
@@ -46,6 +47,7 @@ def test_real_warning_is_shown_with_its_edge_section(path: Path) -> None:
         assert answer.refusal == "conflicting_sources"
         cited = {s.section_id for s in evidence.sections if s.section_id in answer.text}
         assert len(cited) >= 2
+        assert {c.section_id for c in answer.citations} >= cited  # both sections are citations
         assert answer.safety == []
         return
     assert answer.status == "answered", answer.text
@@ -87,31 +89,22 @@ def test_real_warning_needs_the_edge_section_and_a_matching_name(path: Path) -> 
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
-def test_warning_is_shown_for_all_32_even_on_the_planted_conflict(path: Path) -> None:
-    """32/32: on the planted cutting-edge conflict the real case refuses (tested above). Here the
-    second, disagreeing spec is removed (a MODIFIED real case, not real B output) so that the
-    warning of that edge is exercised too."""
+def test_all_32_edges_prove_their_warning_on_unmodified_real_data(path: Path) -> None:
+    """32/32 with no change to the data. On the planted cutting-edge conflict the composer refuses
+    (by design, tested above), so the warning of that edge is checked where it is decided:
+    `proven_safety` on the unmodified real Evidence."""
     case, request, evidence = load(path)
-    if case["expect"] == "conflicting_sources":
-        keep: list[GraphPath] = []
-        seen: set[str] = set()
-        for p in evidence.paths:
-            st = p.steps[0]
-            if st.rel == "HAS_SPEC":
-                if st.src in seen:
-                    continue
-                seen.add(st.src)
-            keep.append(p)
-        evidence = evidence.model_copy(
-            update={
-                "paths": keep,
-                "facts": [
-                    f
-                    for f in evidence.facts
-                    if f.node_id in {x for p in keep for s in p.steps for x in (s.src, s.dst)}
-                ],
-            }
-        )
+    proven = proven_safety(request, evidence)
+    assert proven[(case["procedure"], case["safety"])] == WARNING
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+def test_real_answers_verify_and_cite_every_value_with_its_model_code(path: Path) -> None:
+    from equip.answer.verify import verify
+
+    _case, request, evidence = load(path)
     answer = TemplateComposer().compose(request, evidence)
-    assert answer.status == "answered", answer.text
-    assert answer.safety == [WARNING]
+    if answer.status != "answered":
+        return
+    assert verify(request, evidence, answer).ok
+    assert "Px" not in answer.text and "Pd" not in answer.text and "Pl" not in answer.text

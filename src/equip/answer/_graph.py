@@ -33,9 +33,21 @@ def number_allowlist(evidence: Evidence) -> list[float]:
     texts = [f.node_id for f in evidence.facts]
     for st in steps(evidence.paths):
         texts.extend([st.src, st.dst])
+        # The serial limits of an edge are data of the graph: "before serial 5000" is backed.
+        found.append(float(st.serial_from))
+        if st.serial_to is not None:
+            found.append(float(st.serial_to))
     for t in texts:
         found.extend(float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", t))
     return found
+
+
+_MODEL_WORD = re.compile(r"^([A-Za-z]{2})(\d{2,3})$")
+
+
+def _model_word(word: str) -> str:
+    m = _MODEL_WORD.match(word)
+    return f"{m.group(1).upper()}-{m.group(2)}" if m else word
 
 
 def _id_words(node_id: str) -> list[str]:
@@ -55,7 +67,14 @@ def warning_text(node_id: str) -> str:
 def label(node_id: str, facts: dict[str, Fact] | None = None) -> str:
     """A readable label from the node id. A Fact name is free text from a document: it is never
     copied into an answer (`facts` is kept only for the callers' signature)."""
-    return code_of(node_id).replace("-", " ").replace("_", " ")
+    words = code_of(node_id).replace("-", " ").replace("_", " ").split(" ")
+    return " ".join(_model_word(w) for w in words)
+
+
+def sentence_case(text: str) -> str:
+    """Capitalise the first letter only, so a model code such as PX-210 keeps its case."""
+    first = text.split(" ", 1)[0]
+    return text if first[:1].isupper() else text[:1].upper() + text[1:]
 
 
 def steps(paths: list[GraphPath]) -> list[PathStep]:

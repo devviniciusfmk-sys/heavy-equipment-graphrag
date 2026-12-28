@@ -40,9 +40,9 @@ def bounds(serials: str) -> tuple[int, int | None]:
 
 
 def main(data: Path) -> None:
-    g = load_graph(data)
-    nodes = {n.id: n for n in g.nodes}
-    secs = {s.id: s for s in g.sections}
+    g: Any = load_graph(data)  # typed as Any so the check is the same with or without A installed
+    nodes: dict[str, Any] = {n.id: n for n in g.nodes}
+    secs: dict[str, Any] = {s.id: s for s in g.sections}
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.json"):
         old.unlink()
@@ -80,7 +80,7 @@ def main(data: Path) -> None:
             if e.rel == "HAS_SPEC" and nodes[e.dst].spec is not None
         }
         conflict = len({nodes[d].spec.quantity for d in specs}) < len(specs)
-        steps = []
+        steps: list[dict[str, Any]] = []
         for n, e in enumerate(chosen, 1):
             lo, hi = bounds(e.serials)
             steps.append(

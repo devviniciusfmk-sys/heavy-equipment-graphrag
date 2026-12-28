@@ -63,7 +63,9 @@ def test_conflicting_sources_show_both_values_and_choose_none(load: Loader) -> N
     answer = run(make_request(), load("conflict_5200"))
     assert answer.refusal == "conflicting_sources"
     assert "245 N·m" in answer.text and "260 N·m" in answer.text
-    assert answer.confidence is None and answer.citations == []
+    # v8 (point 3): the refusal cites the sections that disagree. It still has no confidence.
+    assert answer.confidence is None
+    assert {c.section_id for c in answer.citations} >= {f.section_id for f in load("conflict_5200").facts if f.value in (245, 260)}
 
 
 def test_refused_answers_are_valid_contract_objects(load: Loader) -> None:

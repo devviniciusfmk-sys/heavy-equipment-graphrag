@@ -15,6 +15,7 @@ from equip.answer._graph import (
     kind_of,
     label,
     number_allowlist,
+    sentence_case,
     steps,
 )
 from equip.answer._text import (
@@ -29,7 +30,7 @@ from equip.answer._text import (
     unbacked_numbers,
 )
 from equip.answer.confidence import assess, complete_path
-from equip.answer.focus import cites_failure, focus
+from equip.answer.focus import cited_chain, cites_failure, focus
 from equip.answer.verify import (
     enforce,
     failed,
@@ -54,6 +55,7 @@ def _pick_quote(
     numbers: list[float] | None = None,
     models: tuple[str, ...] = (),
     serials: tuple[int | None, ...] = (),
+    want: tuple[float, str] | None = None,
 ) -> str | None:
     """A sentence of the section that is safe to show: no instruction to skip safety and no
     number with a unit or part code that is not an allowed fact."""
@@ -73,6 +75,10 @@ def _pick_quote(
         if any(c not in codes for c in part_codes(s)):
             continue
         if numbers is not None and unbacked_numbers(s, numbers, models, serials):
+            continue
+        if want is not None and not any(
+            same_value(q.value, want[0]) and q.unit == want[1] for q in quantities(s)
+        ):
             continue
         good.append(s)
     for p in prefer:
@@ -108,9 +114,50 @@ def _citations(
     return out
 
 
-def _spec_line(fact: Fact) -> str:
-    name = label(fact.node_id).capitalize()
-    if fact.value is None:
+def _quote_for(
+    request: AskRequest, evidence: Evidence, value: float, unit: str
+) -> Citation | None:
+    """A sentence of a returned section that states exactly this value and unit."""
+    numbers = number_allowlist(evidence)
+    models = (request.machine.model or "", evidence.machine.model or "")
+    serials = (request.machine.serial, evidence.machine.serial)
+    homes = {
+        f.section_id
+        for f in evidence.facts
+        if f.value is not None and same_value(f.value, value)
+    }
+    home = [s for s in evidence.sections if s.section_id in homes]
+    rest = [s for s in evidence.sections if s.section_id not in homes]
+    for sec in [*home, *rest]:
+        quote = _pick_quote(
+            sec, evidence.facts, [], numbers, models, serials, (value, unit)
+        )
+        if quote:
+            return Citation(section_id=sec.section_id, quote=quote)
+    return None
+
+
+def _cite_values(
+    request: AskRequest, evidence: Evidence, text: str, citations: list[Citation]
+) -> list[Citation] | None:
+    """One more citation for each value written in the text that no quote holds yet.
+    None when a value has no sentence that states it."""
+    cited = [q for c in citations for q in quantities(c.quote)]
+    out = list(citations)
+    for q in quantities(text):
+        if any(same_value(q.value, c.value) and q.unit == c.unit for c in cited):
+            continue
+        extra = _quote_for(request, evidence, q.value, q.unit)
+        if extra is None:
+            return None
+        out.append(extra)
+        cited.extend(quantities(extra.quote))
+    return out
+
+
+def _spec_line(fact: Fact, hide_value: bool = False) -> str:
+    name = sentence_case(label(fact.node_id))
+    if fact.value is None or hide_value:
         return f"{name}: see the cited section."
     return f"{name}: {fmt_value(fact.value)} {fact.unit or ''}".strip() + "."
 
@@ -130,8 +177,36 @@ def _part_lines(node: str, an: Analysis, facts: dict[str, Fact]) -> list[str]:
     return [f"Current part: {current}.", f"Replacement chain: {steps_txt}."]
 
 
+def _asked_chain(
+    request: AskRequest, evidence: Evidence, an: Analysis, lines: list[str]
+) -> tuple[list[str], list[str]]:
+    """The question names a part: write its whole replacement chain and the current part, even
+    when no procedure block carries the part."""
+    members = cited_chain(request.question, evidence)
+    if not members:
+        return [], []
+    facts = facts_by_node(evidence)
+    out: list[str] = []
+    later = set(an.sup.values())
+    for head in (n for n in members if n not in later):
+        for ln in _part_lines(head, an, facts):
+            if ln not in lines and ln not in out:
+                out.append(ln)
+    sections: list[str] = []
+    for node in members:
+        if node in facts:
+            sections.append(facts[node].section_id)
+    sections.extend(
+        s.section_id for s in steps(evidence.paths) if s.rel == "SUPERSEDED_BY"
+    )
+    return out, sections
+
+
 def _body_lines(
-    an: Analysis, facts: dict[str, Fact], proven: dict[tuple[str, str], str]
+    an: Analysis,
+    facts: dict[str, Fact],
+    proven: dict[tuple[str, str], str],
+    hide: frozenset[str] = frozenset(),
 ) -> tuple[list[str], list[str], list[str]]:
     lines: list[str] = []
     safety: list[str] = []
@@ -152,7 +227,7 @@ def _body_lines(
         for spec in block.specs:
             f = facts.get(spec)
             if f is not None:
-                lines.append(_spec_line(f))
+                lines.append(_spec_line(f, f.node_id in hide))
                 stated_sections.append(f.section_id)
         for part in block.parts:
             lines.extend(_part_lines(part, an, facts))
@@ -189,10 +264,34 @@ class TemplateComposer:
                 )
                 if scope:
                     return failed(scope, _ms(t0))
-            return refusal.from_decision(decision, _ms(t0))
+            refused = refusal.from_decision(decision, _ms(t0))
+            if decision.reason == "conflicting_sources":
+                refused = refused.model_copy(
+                    update={"citations": self._conflict_citations(request, evidence, decision)}
+                )
+            return refused
         answer = self._build(request, evidence, _ms(t0))
         answer = answer.model_copy(update={"latency_ms": _ms(t0)})
         return enforce(request, evidence, answer)
+
+    def _conflict_citations(
+        self, request: AskRequest, evidence: Evidence, decision: refusal.Decision
+    ) -> list[Citation]:
+        """One citation for each section that disagrees, with a sentence that states its value."""
+        out: list[Citation] = []
+        for f in decision.facts:
+            if f.value is None or not f.unit or any(c.section_id == f.section_id for c in out):
+                continue
+            sec = next((s for s in evidence.sections if s.section_id == f.section_id), None)
+            quote = None
+            if sec:
+                want = (f.value, norm_unit(f.unit))
+                quote = _pick_quote(sec, [f], [], None, (), (), want) or _pick_quote(
+                    sec, [f], [], None, (), ()
+                )
+            if quote:
+                out.append(Citation(section_id=f.section_id, quote=quote))
+        return out
 
     def _build(
         self, request: AskRequest, evidence: Evidence, latency_ms: int
@@ -206,7 +305,19 @@ class TemplateComposer:
             return self._text_only(request, evidence, head, reasons, latency_ms)
         facts = facts_by_node(evidence)
         an = analyze(evidence)
-        lines, safety, stated = _body_lines(an, facts, proven_safety(request, evidence))
+        hide = frozenset(
+            f.node_id
+            for f in evidence.facts
+            if f.value is not None
+            and f.unit
+            and _quote_for(request, evidence, f.value, norm_unit(f.unit)) is None
+        )
+        lines, safety, stated = _body_lines(
+            an, facts, proven_safety(request, evidence), hide
+        )
+        chain_lines, chain_sections = _asked_chain(request, evidence, an, lines)
+        lines.extend(chain_lines)
+        stated.extend(chain_sections)
         if evidence.truncated:
             lines.append(
                 "The graph search hit its limit, so this list may be incomplete."
@@ -217,6 +328,10 @@ class TemplateComposer:
         citations = _citations(
             request, evidence, _unique(stated + edge_sections), prefer
         )
+        with_values = _cite_values(request, evidence, text, citations)
+        if with_values is None:
+            return self._text_only(request, evidence, head, reasons, latency_ms)
+        citations = with_values
         confidence, reasons = assess(
             request, evidence, [c.section_id for c in citations]
         )

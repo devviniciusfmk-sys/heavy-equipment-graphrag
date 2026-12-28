@@ -8,7 +8,7 @@ rules, in this order:
 1. The question cites a fault code or a symptom: only the paths that leave it.
 2. The question cites a part code: only the paths that touch that part's replacement chain.
 3. Neither: only the procedures whose id or whose spec id shares the most content words with
-   the question. Nothing shared: no evidence.
+   the question, and only if they cover at least half of them (rounded up). Else: no evidence.
 
 Identity is always the node id. A free `Fact.name` is never read here.
 """
@@ -23,7 +23,7 @@ from equip.answer._text import PART_CODE_RE
 from equip.schemas import AskRequest, Evidence, GraphPath
 
 _STOP = frozenset(
-    ["a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from", "get", "give", "has", "have", "how", "i", "if", "in", "is", "it", "its", "me", "my", "of", "on", "or", "please", "should", "show", "tell", "that", "the", "this", "to", "up", "use", "was", "we", "what", "when", "where", "which", "who", "why", "will", "with", "would", "you", "your", "about", "after", "before", "into", "than", "then", "there", "these", "those", "need", "needs", "look", "lookup", "follow", "find"]
+    ["a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from", "get", "give", "has", "have", "how", "i", "if", "in", "is", "it", "its", "me", "my", "of", "on", "or", "please", "should", "show", "tell", "that", "the", "this", "to", "up", "use", "was", "we", "what", "when", "where", "which", "who", "why", "will", "with", "would", "you", "your", "about", "after", "before", "into", "than", "then", "there", "these", "those", "need", "needs", "look", "lookup", "follow", "find", "not", "no", "never", "don", "t"]
 )
 # Words that name the kind of answer asked for, not the thing asked about.
 _KIND_OF_ANSWER = frozenset(
@@ -147,10 +147,13 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
         paths = [p for p in paths if any(s.src in touching or s.dst in touching for s in p.steps)]
         reason = "part_chain"
     if not starts and not members:
-        scores = _procedure_scores(evidence, _question_words(q))
+        qwords = _question_words(q)
+        scores = _procedure_scores(evidence, qwords)
         if scores:
             best = max(scores.values())
-            if best == 0:
+            # The procedure must cover at least half of the content words of the question
+            # (rounded up). One shared word such as "swing" is not enough.
+            if best == 0 or best < -(-len(qwords) // 2):
                 paths = []
             else:
                 keep = {p for p, v in scores.items() if v == best}
