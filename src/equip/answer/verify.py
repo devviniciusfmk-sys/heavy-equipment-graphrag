@@ -506,16 +506,20 @@ def _check_listed_value_shown(
 
 
 def _check_scope(
-    request: AskRequest, answer: Answer, original: Evidence, out: list[Violation]
+    request: AskRequest,
+    answer: Answer,
+    original: Evidence,
+    out: list[Violation],
+    words_too: bool = True,
 ) -> None:
     """The two levels of the scope rule against the ORIGINAL evidence. Level 1: every code of
     the question exists there. Level 2: every content word of the question that the procedure,
     the shown specification and the cited sections do not hold is said in a line, and the
     confidence is `low`."""
-    have = scope.evidence_codes(original)
-    for code in scope.question_codes(request) if original.paths else ():
-        if scope.compact(code) not in have:
-            out.append(Violation(1, "unknown_identifier", code))
+    for code in scope.missing_codes(request, original):
+        out.append(Violation(1, "unknown_identifier", code))
+    if not words_too:
+        return
     words = scope.unmatched_words(request, answer, original)
     unsaid = [w for w in words if w not in scope.warned_words(answer)]
     if unsaid:
@@ -529,10 +533,12 @@ def verify(
     evidence: Evidence,
     answer: Answer,
     full: Evidence | None = None,
+    words: bool = True,
 ) -> Verification:
     """`evidence` is what the answer was built from. `full` is the Evidence as received, when
     the answer was built from a focused part of it: the safety obligations of every procedure
-    shown are read there, so focusing can never drop a required warning."""
+    shown are read there, so focusing can never drop a required warning. `words=False` leaves
+    out the check of the words that name a component or a source (level 2 of the scope rule)."""
     request = refusal.normalized(request)
     out: list[Violation] = []
     if answer.status == "refused":
@@ -545,7 +551,7 @@ def verify(
     if not (answer.confidence == "low" and scope.warned_words(answer)):
         _check_listed_value_shown(request, answer, evidence, full or evidence, out)
     if request.machine.serial is not None:
-        _check_scope(request, answer, full or evidence, out)
+        _check_scope(request, answer, full or evidence, out, words)
     if answer.confidence is None:
         out.append(Violation(7, "missing_confidence", ""))
     if not answer.citations:

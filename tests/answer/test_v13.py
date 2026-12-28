@@ -159,3 +159,106 @@ def test_a_question_the_sections_cover_gets_no_warning(model: str, serial: int, 
     answer = ask(question, model, serial)
     assert answer.status == "answered" and answer.confidence != "low", answer.text
     assert "do not mention" not in answer.text
+
+
+# Grok 3 findings on c2f8a4d: the expectations below are written by hand, never computed by scope.py
+
+MODES = ("hybrid", "graph", "text")
+MACHINES = [("PD-90", 8200), ("PD-90", 4000), ("PX-210", 5200), ("PL-150", 4000)]
+
+
+def _ask(question: str, model: str, serial: int, mode: str):  # type: ignore[no-untyped-def]
+    retriever, composer = CORPUS
+    request = AskRequest(question=question, machine=Machine(model=model, serial=serial), mode=mode)
+    original = retriever.retrieve(request, ACCESS)
+    return request, original, composer.compose(request, original)
+
+
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize(("model", "serial"), MACHINES)
+@pytest.mark.parametrize(
+    "code",
+    ["E99", "E-999", "SB-99", "PC200", "PX-310", "PD-90B", "SRV-99", "CAT320", "ZX.90",
+     "ABCDE-123", "PD-1234567", "SB1234567", "E1234567", "PX 1001x", "ZZ-9999"],
+)
+def test_a_code_the_machine_does_not_have_is_refused_in_every_mode(
+    code: str, model: str, serial: int, mode: str
+) -> None:
+    _, _, answer = _ask(f"What is the case bolt torque for {code}?", model, serial, mode)
+    assert answer.status == "refused", (code, mode, answer.text)
+    assert answer.refusal in {"no_evidence", "missing_model"}
+    assert "320" not in answer.text and "Part:" not in answer.text
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_px_1001_is_a_px_210_part_and_is_refused_on_the_pd_90(mode: str) -> None:
+    for spelling in ("PX-1001", "PX 1001", "px1001"):
+        _, _, answer = _ask(f"What is the case bolt torque for {spelling}?", "PD-90", 8200, mode)
+        assert answer.status == "refused", (spelling, mode, answer.text)
+        assert "320" not in answer.text
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_a_cat_320_is_a_model_that_is_not_documented(mode: str) -> None:
+    _, _, answer = _ask("What is the CAT 320 relief pressure?", "PD-90", 8200, mode)
+    assert answer.status == "refused" and answer.refusal == "missing_model", answer.text
+
+
+ISOLATED = [
+    *[(m, s, f) for m, s in (("PD-90", 8200), ("PL-150", 4000)) for f in ("E08", "E31", "E55", "E63", "E99")],
+    ("PX-210", 5200, "E99"),
+]
+
+
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize(("model", "serial", "fault"), ISOLATED)
+def test_an_isolated_fault_code_that_is_not_documented_has_no_evidence(
+    model: str, serial: int, fault: str, mode: str
+) -> None:
+    _, _, answer = _ask(f"{fault}?", model, serial, mode)
+    assert answer.status == "refused" and answer.refusal == "no_evidence", answer.text
+
+
+@pytest.mark.parametrize(
+    ("question", "model", "serial", "must"),
+    [
+        ("With E42, which repair tool does the diagnosed cause lead to?", "PX-210", 4300, "Seal driver"),
+        ("Which current part goes with the repair for a slow swing?", "PX-210", 4200, "PX-7731-C"),
+        ("Which oil pressure is specified for the repair associated with E17?", "PX-210", 4200, "900 kPa"),
+    ],
+)
+@pytest.mark.parametrize("mode", ["hybrid", "graph"])
+def test_the_multi_hop_dev_cases_still_answer(
+    question: str, model: str, serial: int, must: str, mode: str
+) -> None:
+    _, _, answer = _ask(question, model, serial, mode)
+    assert answer.status == "answered" and must.casefold() in answer.text.casefold(), answer.text
+    assert "do not mention" not in answer.text
+
+
+@pytest.mark.parametrize("word", ["cab", "cabin", "casework", "casement", "gearbox", "cabinet", "dashboard"])
+@pytest.mark.parametrize("mode", ["hybrid", "graph"])
+def test_a_component_the_cited_sections_do_not_name_has_no_value(word: str, mode: str) -> None:
+    _, _, answer = _ask(f"What is the {word} bolt torque?", "PD-90", 8200, mode)
+    assert "320" not in answer.text, answer.text
+    if answer.status == "answered":
+        assert answer.confidence == "low"
+        assert f'The cited sections do not mention "{word}".' in answer.text
+
+
+@pytest.mark.parametrize("word", ["casework", "casement"])
+def test_a_longer_word_is_not_covered_by_its_first_letters(word: str) -> None:
+    _, _, answer = _ask(f"What is the case bolt torque for {word}?", "PD-90", 8200, "hybrid")
+    assert "320" not in answer.text, answer.text
+
+
+@pytest.mark.parametrize("appended", ["Component: cab.", "Cab: the cab bolt.", "Part cab."])
+def test_verify_does_not_take_coverage_from_the_answer_text(appended: str) -> None:
+    request = AskRequest(
+        question="What is the case bolt torque for cab?", machine=Machine(model="PD-90", serial=8200)
+    )
+    retriever, _ = CORPUS
+    original = retriever.retrieve(request, ACCESS)
+    good = ask("What is the case bolt torque?", "PD-90", 8200)
+    tampered = good.model_copy(update={"text": f"{good.text}\n{appended}"})
+    assert not verify_answer(request, original, tampered, original).ok

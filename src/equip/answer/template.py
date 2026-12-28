@@ -36,6 +36,7 @@ from equip.answer.verify import (
     Violation,
     enforce,
     failed,
+    has_content,
     listed_values,
     proven_safety,
     scope_violations,
@@ -290,12 +291,13 @@ class TemplateComposer:
         request = refusal.normalized(request)
         full = evidence
         early = refusal.early(request, self.known_models)
-        if early is not None:
-            return refusal.from_decision(early, _ms(t0))
-        if request.machine.serial is not None:
+        if request.machine.serial is not None and (early is None or early.reason == "out_of_scope"):
+            # Level 1 also names a bare code ("E08?") that the early check calls out of scope.
             unknown = scope.identifier_decision(request, full)
             if unknown is not None:
                 return refusal.from_decision(unknown, _ms(t0))
+        if early is not None:
+            return refusal.from_decision(early, _ms(t0))
         fc = focus(request, full)
         evidence = fc.evidence
         decision = refusal.precheck(request, evidence, self.known_models)
@@ -307,7 +309,13 @@ class TemplateComposer:
             return refusal.from_decision(decision, _ms(t0))
         answer = self._build(request, evidence, _ms(t0), full)
         answer = answer.model_copy(update={"latency_ms": _ms(t0)})
-        answer = self._scoped(request, evidence, answer, full)
+        # What the answer was before level 2 keeps its outcome: a check that failed still fails.
+        if (
+            answer.status == "answered"
+            and has_content(answer)
+            and verify(request, evidence, answer, full, words=False).ok
+        ):
+            answer = self._scoped(request, evidence, answer, full)
         return enforce(request, evidence, answer, full)
 
     def _scoped(
