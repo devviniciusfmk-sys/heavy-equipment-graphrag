@@ -67,9 +67,9 @@ def test_sql_filters_verified_fixes() -> None:
 
 @pytest.mark.postgres
 def test_verified_repairs_on_postgres() -> None:
-    url = os.environ.get("EQUIP_DATABASE_URL")
-    if url is None:
-        pytest.skip("Postgres fica com o admin")
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        pytest.skip("Set DATABASE_URL to a disposable PostgreSQL database")
     import psycopg
 
     with psycopg.connect(url) as conn, conn.cursor() as cur:

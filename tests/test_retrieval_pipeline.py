@@ -78,7 +78,7 @@ def test_alias_and_identifiers() -> None:
 @pytest.mark.parametrize(("serial", "value"), [(4999, 210), (5000, 245), (5001, 245)])
 def test_admin_mini_scope(serial: int, value: int) -> None:
     """Admin provides a database initialized with migrations and mini.sql."""
-    dsn = os.environ.get("EQUIP_DATABASE_URL")
+    dsn = os.environ.get("DATABASE_URL")
     if not dsn:
         pytest.skip("requires the admin mini database")
     req = AskRequest(question="Fault E42 torque?", machine=Machine(model="PX-210", serial=serial))
