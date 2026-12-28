@@ -31,8 +31,8 @@ from equip.schemas import Answer, AskRequest, Evidence
 # A letter-first code with a number: PL-1001, E08, PX-310, PC200, PX-210B, SB-99, PX-7731-A,
 # PD-1234567, ABCDE-123, ZX.90. "CAT 320" (capitals, one space, a number) is one too.
 CODE_RE = re.compile(
-    r"(?<![\w-])([A-Za-z]{1,6}[-.]?\d{1,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2}"
-    r"|[A-Z]{2,6} \d{2,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2})(?![\w])"
+    r"(?<![\w-])([A-Za-z]{1,6}[-./_]?\d{1,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2}"
+    r"|(?:[A-Z]{2,6}|E)[ \t\xa0]\d{2,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2})(?![\w])"
 )
 _NOT_A_CODE_RE = re.compile(
     r"(?:step|page|pages|fig|figure|table|item|items|section|chapter|line|row|ref|rev|revision|"
@@ -77,7 +77,7 @@ MAX_WORDS = 3
 
 
 def compact(code: str) -> str:
-    return re.sub(r"[\s-]+", "", code).casefold()
+    return re.sub(r"[\s./_-]+", "", code).casefold()
 
 
 def question_codes(request: AskRequest) -> list[str]:

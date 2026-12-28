@@ -179,7 +179,8 @@ def _ask(question: str, model: str, serial: int, mode: str):  # type: ignore[no-
 @pytest.mark.parametrize(
     "code",
     ["E99", "E-999", "SB-99", "PC200", "PX-310", "PD-90B", "SRV-99", "CAT320", "ZX.90",
-     "ABCDE-123", "PD-1234567", "SB1234567", "E1234567", "PX 1001x", "ZZ-9999"],
+     "ABCDE-123", "PD-1234567", "SB1234567", "E1234567", "PX 1001x", "ZZ-9999", "E 99", "E_99",
+     "SB/99", "SB_99"],
 )
 def test_a_code_the_machine_does_not_have_is_refused_in_every_mode(
     code: str, model: str, serial: int, mode: str
@@ -192,7 +193,7 @@ def test_a_code_the_machine_does_not_have_is_refused_in_every_mode(
 
 @pytest.mark.parametrize("mode", MODES)
 def test_px_1001_is_a_px_210_part_and_is_refused_on_the_pd_90(mode: str) -> None:
-    for spelling in ("PX-1001", "PX 1001", "px1001"):
+    for spelling in ("PX-1001", "PX 1001", "px1001", "PX/1001", "PX.1001", "PX_1001", "PX\xa01001", "PX\t1001"):
         _, _, answer = _ask(f"What is the case bolt torque for {spelling}?", "PD-90", 8200, mode)
         assert answer.status == "refused", (spelling, mode, answer.text)
         assert "320" not in answer.text
