@@ -94,7 +94,8 @@ def part_codes(text: str, exclude: Iterable[str] = ()) -> list[str]:
 
 
 def has_code(text: str, code: str) -> bool:
-    return re.search(rf"(?<![\w-]){re.escape(code)}(?![\w-])", text) is not None
+    """The part code appears as its own token. Case never matters: `px-7731-a` is PX-7731-A."""
+    return re.search(rf"(?<![\w-]){re.escape(code)}(?![\w-])", text, re.IGNORECASE) is not None
 
 
 def same_value(a: float, b: float) -> bool:
@@ -115,26 +116,86 @@ def sentences(body: str) -> list[str]:
     return [norm_ws(p) for p in parts if norm_ws(p)]
 
 
-def scrub(text: str, models: Iterable[str] = (), serials: Iterable[int | None] = ()) -> str:
-    """Remove what may appear without being a Fact: part codes, model names, `serial N`."""
+_SERIAL_WORD_RE = re.compile(r"\bserials?\b", re.IGNORECASE)
+_TOKEN_RE = re.compile(r"[\s,:;()]*(\d+(?:[.,]\d+)?|[A-Za-z]+)")
+# Words that may sit between "serial" and a serial limit: "serials 1 up to but not including 8000".
+_SERIAL_PHRASE_WORDS = frozenset(
+    ["number", "numbers", "range", "from", "to", "before", "below", "under", "above", "over", "after", "up", "but", "not", "including", "through", "until", "and", "later", "than", "at", "least", "earlier", "onward", "onwards", "only", "the", "a"]
+)
+
+
+# A word that follows a number as its unit: `5000 N m`, `5000 NM`, `5000 kPa`.
+_UNIT_WORDS = frozenset(
+    u.casefold() for u in re.findall(r"[A-Za-z]+", " ".join(_UNITS)) if u.casefold() not in {"a", "min"}
+)
+
+
+def strip_serial_context(text: str, limits: Iterable[float | int | None]) -> str:
+    """Remove a serial phrase: the word `serial` and the limits that follow it directly
+    (`serial 5000`, `serials 1 up to but not including 8000`, `serials 1 and above`).
+    A limit is a number of the graph (an edge serial limit or the machine serial). The same
+    number anywhere else, such as `5000 N m` or a bare `5000`, is not removed."""
+    known = [float(x) for x in limits if x is not None]
+    out: list[str] = []
+    pos = 0
+    for m in _SERIAL_WORD_RE.finditer(text):
+        if m.start() < pos:
+            continue
+        end = m.end()
+        consumed = False
+        while True:
+            t = _TOKEN_RE.match(text, end)
+            if t is None:
+                break
+            token = t.group(1)
+            if token[0].isdigit():
+                value = float(token.replace(",", "."))
+                if not any(same_value(value, k) for k in known):
+                    break
+                tail = _TOKEN_RE.match(text, t.end())
+                # `serial 5000 N m`: the number is followed by a unit-like word, so it is not a limit.
+                if tail is not None and tail.group(1).casefold() in _UNIT_WORDS:
+                    break
+                consumed = True
+            elif token.casefold() in _SERIAL_PHRASE_WORDS:
+                consumed = True
+            else:
+                break
+            end = t.end()
+        out.append(text[pos : m.start()] + " ")
+        pos = end if consumed else m.end()
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def scrub(
+    text: str,
+    models: Iterable[str] = (),
+    serials: Iterable[float | int | None] = (),
+    labels: Iterable[str] = (),
+) -> str:
+    """Remove what may appear without being a Fact: part codes, model names, serial phrases
+    and the labels spelled from node ids."""
     out = PART_CODE_RE.sub(" ", text)
     for model in sorted({m for m in models if m}, key=len, reverse=True):
         out = re.sub(rf"(?<![\w-]){re.escape(model)}(?![\w-])", " ", out, flags=re.IGNORECASE)
-    for serial in {s for s in serials if s is not None}:
-        out = re.sub(rf"\bserial\s+{serial}(?!\w)", " ", out, flags=re.IGNORECASE)
-    return out
+    for lab in sorted({x for x in labels if x}, key=len, reverse=True):
+        out = re.sub(rf"(?<![\w.,-]){re.escape(lab)}(?![\w])", " ", out, flags=re.IGNORECASE)
+    return strip_serial_context(out, serials)
 
 
 def unbacked_numbers(
     text: str,
     allowed: Iterable[float],
     models: Iterable[str] = (),
-    serials: Iterable[int | None] = (),
+    serials: Iterable[float | int | None] = (),
+    labels: Iterable[str] = (),
 ) -> list[str]:
-    """Numbers in the text (value-like, sign included) that no Fact backs."""
+    """Numbers in the text (value-like, sign included) that no Fact backs. A serial limit is
+    allowed only inside a serial phrase; it never backs a value."""
     known = list(allowed)
     bad = []
-    for m in NUMBER_RE.finditer(scrub(text, models, serials)):
+    for m in NUMBER_RE.finditer(scrub(text, models, serials, labels)):
         token = m.group(0)
         value = float(token.replace(",", "."))
         if not any(same_value(value, k) for k in known):

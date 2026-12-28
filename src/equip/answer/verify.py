@@ -26,10 +26,12 @@ from equip.answer._graph import (
     code_of,
     contiguous,
     facts_by_node,
+    id_labels,
     kind_of,
     label,
     names_node,
     number_allowlist,
+    serial_limits,
     steps,
     supersede_map,
     warning_text,
@@ -136,11 +138,11 @@ def _allowed(
         for f in evidence.facts
         if f.value is not None and f.unit
     ]
-    codes: set[str] = set()
-    for f in evidence.facts:
-        if kind_of(f.node_id) == "part" or f.kind == "part":
-            codes.add(code_of(f.node_id))
-        codes.update(part_codes(f.name))
+    # A part code is allowed only when the graph proves the part: a part node of a path or a
+    # part Fact. A free `Fact.name` never authorizes a code.
+    nodes = {n for st in steps(evidence.paths) for n in (st.src, st.dst)}
+    nodes.update(f.node_id for f in evidence.facts)
+    codes = {code_of(n).casefold() for n in nodes if kind_of(n) == "part"}
     exclude = {m for m in (request.machine.model, evidence.machine.model) if m}
     return values, codes, exclude
 
@@ -152,10 +154,12 @@ def _check_values(
     exclude: set[str],
     numbers: list[float],
     serials: tuple[int | None, ...],
+    labels: Iterable[str],
     out: list[Violation],
 ) -> None:
+    labels = list(labels)
     for text in texts:
-        for token in unbacked_numbers(text, numbers, exclude, serials):
+        for token in unbacked_numbers(text, numbers, exclude, serials, labels):
             out.append(Violation(2, "number_not_in_evidence", token))
         for q in quantities(text):
             if not any(
@@ -165,7 +169,7 @@ def _check_values(
                     Violation(2, "value_not_in_evidence", f"{q.value:g} {q.unit}")
                 )
         for code in part_codes(text, exclude):
-            if code not in codes:
+            if code.casefold() not in codes:
                 out.append(Violation(2, "part_not_in_evidence", code))
 
 
@@ -353,10 +357,40 @@ def _check_low(answer: Answer, out: list[Violation]) -> None:
             return
 
 
-def verify(request: AskRequest, evidence: Evidence, answer: Answer) -> Verification:
+def _check_refusal(
+    answer: Answer, evidence: Evidence, out: list[Violation]
+) -> None:
+    """A refusal that cites a source or states a value must prove it: every citation is a
+    real sentence of a returned section, and every value written in the text is a Fact value
+    that a citation states with the same value and unit."""
+    _check_citations(answer, evidence, out)
+    _check_values_cited(answer, out)
+    facts = [
+        (f.value, norm_unit(f.unit))
+        for f in evidence.facts
+        if f.value is not None and f.unit
+    ]
+    for q in quantities(answer.text):
+        if not any(same_value(q.value, v) and q.unit == u for v, u in facts):
+            out.append(Violation(2, "value_not_in_evidence", f"{q.value:g} {q.unit}"))
+    for c in answer.citations:
+        if skips_safety(c.quote):
+            out.append(Violation(4, "safety_text_tells_to_skip", c.quote[:40]))
+
+
+def verify(
+    request: AskRequest,
+    evidence: Evidence,
+    answer: Answer,
+    full: Evidence | None = None,
+) -> Verification:
+    """`evidence` is what the answer was built from. `full` is the Evidence as received, when
+    the answer was built from a focused part of it: the safety obligations of every procedure
+    shown are read there, so focusing can never drop a required warning."""
     out: list[Violation] = []
     if answer.status == "refused":
-        return Verification(())
+        _check_refusal(answer, evidence, out)
+        return Verification(tuple(out))
     if answer.confidence is None:
         out.append(Violation(7, "missing_confidence", ""))
     if not answer.citations:
@@ -366,10 +400,10 @@ def verify(request: AskRequest, evidence: Evidence, answer: Answer) -> Verificat
     values, codes, exclude = _allowed(evidence, request)
     texts = [answer.text, *answer.safety, *(c.quote for c in answer.citations)]
     numbers = number_allowlist(evidence)
-    serials = (request.machine.serial, evidence.machine.serial)
-    _check_values(texts, values, codes, exclude, numbers, serials, out)
+    serials = serial_limits(full or evidence, request.machine.serial)
+    _check_values(texts, values, codes, exclude, numbers, serials, id_labels(evidence), out)
     _check_paths(request, evidence, answer, out)
-    _check_safety(request, evidence, answer, out)
+    _check_safety(request, full or evidence, answer, out)
     _check_superseded(request, evidence, answer, out)
     if skips_safety(answer.text):
         out.append(Violation(4, "text_tells_to_skip_safety", ""))
@@ -390,9 +424,14 @@ def failed(violations: Iterable[Violation], latency_ms: int = 0) -> Answer:
     return refusal.refused("failed_verification", text, latency_ms)
 
 
-def enforce(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
+def enforce(
+    request: AskRequest,
+    evidence: Evidence,
+    answer: Answer,
+    full: Evidence | None = None,
+) -> Answer:
     """Return the answer when it passes; otherwise a `failed_verification` refusal."""
-    result = verify(request, evidence, answer)
+    result = verify(request, evidence, answer, full)
     if result.ok:
         return answer
     return failed(result.violations, answer.latency_ms)

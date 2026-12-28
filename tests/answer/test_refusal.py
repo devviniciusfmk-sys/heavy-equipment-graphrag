@@ -59,13 +59,35 @@ def test_asking_to_follow_safety_is_not_unsafe(load: Loader) -> None:
     assert run(make_request(question=q), load("torque_5200")).status == "answered"
 
 
+def _conflict_with_both_values_stated(load: Loader) -> Evidence:
+    """conflict_5200 where the manual section also has a sentence with its own value (260 N·m)."""
+    ev = load("conflict_5200")
+    for sec in ev.sections:
+        if sec.section_id == "service-manual-px210#swing-seal":
+            sec.body += " The swing motor bolt torque is 260 N·m."
+    return ev
+
+
 def test_conflicting_sources_show_both_values_and_choose_none(load: Loader) -> None:
-    answer = run(make_request(), load("conflict_5200"))
+    ev = _conflict_with_both_values_stated(load)
+    answer = run(make_request(), ev)
     assert answer.refusal == "conflicting_sources"
     assert "245 N·m" in answer.text and "260 N·m" in answer.text
     # v8 (point 3): the refusal cites the sections that disagree. It still has no confidence.
     assert answer.confidence is None
-    assert {c.section_id for c in answer.citations} >= {f.section_id for f in load("conflict_5200").facts if f.value in (245, 260)}
+    assert {c.section_id for c in answer.citations} >= {f.section_id for f in ev.facts if f.value in (245, 260)}
+
+
+def test_conflict_value_without_a_sentence_that_states_it_is_not_shown(load: Loader) -> None:
+    """v9 (QA point 3): in the original conflict_5200 the manual section never states 260 N·m.
+    The refusal is still a conflict refusal, but it states no value and cites both sections."""
+    answer = run(make_request(), load("conflict_5200"))
+    assert answer.refusal == "conflicting_sources"
+    assert "245 N·m" not in answer.text and "260 N·m" not in answer.text
+    assert {c.section_id for c in answer.citations} == {
+        "service-bulletin-px210#swing-bolts",
+        "service-manual-px210#swing-seal",
+    }
 
 
 def test_refused_answers_are_valid_contract_objects(load: Loader) -> None:

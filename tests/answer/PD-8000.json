@@ -1,0 +1,124 @@
+{
+  "route": "lookup",
+  "machine": {
+    "model": "PD-90",
+    "serial": 8000
+  },
+  "sections": [
+    {
+      "section_id": "service-manual-pd90-systems#sprocket-late",
+      "body": "The PD-90 late-series sprocket uses a revised retaining nut. For serial 8000 and later the sprocket nut torque is 585 N·m.",
+      "heading": "PD-90 sprocket nut torque from serial 8000",
+      "score": 1,
+      "found_by": [
+        "graph"
+      ]
+    },
+    {
+      "section_id": "service-manual-pd90-systems#sprocket",
+      "body": "Unusual noise at the PD-90 final drive may point to a worn sprocket. Before serial 8000, the sprocket nut torque is 560 N·m. From serial 8000, see the separate late-series section.",
+      "heading": "PD-90 sprocket nut torque",
+      "score": 1,
+      "found_by": [
+        "graph"
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "steps": [
+        {
+          "edge_id": 155,
+          "model": "PD-90",
+          "serial_from": 8000,
+          "serial_to": null,
+          "src": "procedure:replace-sprocket",
+          "dst": "spec:pd90-sprocket-late",
+          "rel": "HAS_SPEC",
+          "section_id": "service-manual-pd90-systems#sprocket-late"
+        }
+      ],
+      "ends_at": "spec:pd90-sprocket-late"
+    },
+    {
+      "steps": [
+        {
+          "edge_id": 157,
+          "model": "PD-90",
+          "serial_from": 1,
+          "serial_to": null,
+          "src": "procedure:replace-sprocket",
+          "dst": "safety:hydraulic-lockout",
+          "rel": "REQUIRES_SAFETY",
+          "section_id": "service-manual-pd90-systems#sprocket"
+        }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+    },
+    {
+      "steps": [
+        {
+          "edge_id": 159,
+          "model": "PD-90",
+          "serial_from": 1,
+          "serial_to": null,
+          "src": "procedure:replace-sprocket",
+          "dst": "tool:sprocket-puller",
+          "rel": "REQUIRES_TOOL",
+          "section_id": "service-manual-pd90-systems#sprocket"
+        }
+      ],
+      "ends_at": "tool:sprocket-puller"
+    },
+    {
+      "steps": [
+        {
+          "edge_id": 161,
+          "model": "PD-90",
+          "serial_from": 1,
+          "serial_to": null,
+          "src": "procedure:replace-sprocket",
+          "dst": "part:PD-1015",
+          "rel": "USES_PART",
+          "section_id": "service-manual-pd90-systems#sprocket"
+        }
+      ],
+      "ends_at": "part:PD-1015"
+    }
+  ],
+  "facts": [
+    {
+      "node_id": "spec:pd90-sprocket-late",
+      "kind": "spec",
+      "name": "PD-90 late-series sprocket nut torque",
+      "value": 585,
+      "unit": "N·m",
+      "section_id": "service-manual-pd90-systems#sprocket-late"
+    },
+    {
+      "node_id": "safety:hydraulic-lockout",
+      "kind": "safety",
+      "name": "Hydraulic lockout",
+      "value": null,
+      "unit": null,
+      "section_id": "service-manual-pd90-systems#sprocket"
+    },
+    {
+      "node_id": "tool:sprocket-puller",
+      "kind": "tool",
+      "name": "Sprocket puller",
+      "value": null,
+      "unit": null,
+      "section_id": "service-manual-pd90-systems#sprocket"
+    },
+    {
+      "node_id": "part:PD-1015",
+      "kind": "part",
+      "name": "Sprocket",
+      "value": null,
+      "unit": null,
+      "section_id": "service-manual-pd90-systems#sprocket"
+    }
+  ],
+  "truncated": false
+}

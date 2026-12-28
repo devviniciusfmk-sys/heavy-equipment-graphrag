@@ -41,6 +41,8 @@ src = ["src", "tests"]
 [tool.ruff.lint.per-file-ignores]
 # Frozen file. Do not reformat it to satisfy the linter.
 "src/equip/schemas.py" = ["I001"]
+# Independent reviewer tests, kept byte for byte as delivered by QA Astra.
+"tests/answer/test_revisao_qa.py" = ["I001", "RUF059", "E401", "E701", "E702", "E741", "SIM", "B", "RUF"]
 
 [tool.mypy]
 strict = true
@@ -48,6 +50,11 @@ python_version = "3.13"
 mypy_path = "src"
 files = ["src", "tests"]
 plugins = ["pydantic.mypy"]
+
+# QA Astra's file is kept byte for byte, so it is not typed.
+[[tool.mypy.overrides]]
+module = "tests.answer.test_revisao_qa"
+ignore_errors = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
