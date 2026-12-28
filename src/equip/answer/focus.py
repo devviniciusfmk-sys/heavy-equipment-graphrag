@@ -317,6 +317,27 @@ def _narrow_by_procedure(
     ]
 
 
+def _names_spec(
+    question: str, model: str, evidence: Evidence, paths: list[GraphPath], members: set[str]
+) -> bool:
+    """A question with a part code whose other words all name the procedure that uses the part
+    or its specification ("track tension for PD-1507") asks for the value of that
+    specification, even without the word torque or pressure."""
+    words = _question_words(PART_CODE_RE.sub(" ", question), {model})
+    if not words:
+        return False
+    for procedure in _part_procedures(paths, members):
+        own = {procedure} | {
+            s.dst for s in steps(evidence.paths) if s.rel == "HAS_SPEC" and s.src == procedure
+        }
+        names: set[str] = set()
+        for node in own:
+            names |= _words(code_of(node).replace("-", " ").replace("_", " "))
+        if words <= names:
+            return True
+    return False
+
+
 def focus(request: AskRequest, evidence: Evidence) -> Focus:
     """The Evidence the answer is built from. Text-only Evidence (no path) is left alone."""
     if not evidence.paths:
@@ -337,6 +358,8 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
             paths = _narrow_by_procedure(paths, evidence, touching, q, request.machine.model or "")
             # A value asked together with a part: the specifications of the procedures that use
             # the part stay, so the conflict between them is still checked.
+            paths = _with_specs(paths, list(evidence.paths), touching)
+        elif _names_spec(q, request.machine.model or "", evidence, paths, touching):
             paths = _with_specs(paths, list(evidence.paths), touching)
         reason = "part_chain"
     if not starts and not members:

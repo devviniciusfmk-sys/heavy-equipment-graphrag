@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from itertools import pairwise
 
-from equip.answer import refusal
+from equip.answer import refusal, scope
 from equip.answer._graph import (
     Analysis,
     analyze,
@@ -36,6 +36,7 @@ from equip.answer.verify import (
     Violation,
     enforce,
     failed,
+    has_content,
     listed_values,
     proven_safety,
     scope_violations,
@@ -290,6 +291,11 @@ class TemplateComposer:
         request = refusal.normalized(request)
         full = evidence
         early = refusal.early(request, self.known_models)
+        if request.machine.serial is not None and (early is None or early.reason == "out_of_scope"):
+            # Level 1 also names a bare code ("E08?") that the early check calls out of scope.
+            unknown = scope.identifier_decision(request, full)
+            if unknown is not None:
+                return refusal.from_decision(unknown, _ms(t0))
         if early is not None:
             return refusal.from_decision(early, _ms(t0))
         fc = focus(request, full)
@@ -303,7 +309,45 @@ class TemplateComposer:
             return refusal.from_decision(decision, _ms(t0))
         answer = self._build(request, evidence, _ms(t0), full)
         answer = answer.model_copy(update={"latency_ms": _ms(t0)})
+        # What the answer was before level 2 keeps its outcome: a check that failed still fails.
+        if (
+            answer.status == "answered"
+            and has_content(answer)
+            and verify(request, evidence, answer, full, words=False).ok
+        ):
+            answer = self._scoped(request, evidence, answer, full)
         return enforce(request, evidence, answer, full)
+
+    def _scoped(
+        self, request: AskRequest, evidence: Evidence, answer: Answer, full: Evidence
+    ) -> Answer:
+        """Level 2 of the scope rule: a content word of the question that no cited section,
+        procedure or shown specification holds. The answer keeps no value, has confidence `low`
+        and says, per word, that the cited sections do not mention it."""
+        if answer.status != "answered" or not scope.unmatched_words(request, answer, full):
+            return answer
+        model, serial = request.machine.model, request.machine.serial
+        head = f"{model}, serial {serial}." if serial is not None else f"{model}."
+        first = [c.section_id for c in answer.citations]
+        low = self._text_only(
+            request,
+            evidence,
+            head,
+            [*answer.confidence_reasons, "A word of the question is in none of the cited sections."],
+            answer.latency_ms,
+            first=first,
+            message=(
+                "I found related sections, but they do not cover everything you asked. "
+                "I will not state a torque, pressure or part number from them. "
+                "Read the cited sections."
+            ),
+        )
+        if low.status != "answered":
+            return low
+        words = scope.unmatched_words(request, low, full)
+        words += [w for w in scope.unmatched_words(request, answer, full) if w not in words]
+        lines = scope.warning_lines(words[: scope.MAX_WORDS])
+        return low.model_copy(update={"text": low.text + "\n" + "\n".join(lines)})
 
     def _conflict(
         self,
@@ -437,16 +481,18 @@ class TemplateComposer:
         head: str,
         reasons: list[str],
         latency_ms: int,
+        first: list[str] | None = None,
+        message: str = (
+            "I found related sections, but no complete graph path for this machine. "
+            "I will not state a torque, pressure or part number from text alone. "
+            "Read the cited sections."
+        ),
     ) -> Answer:
-        ids = [s.section_id for s in evidence.sections]
+        ids = _unique(first or [s.section_id for s in evidence.sections])
         citations = _citations(request, evidence, ids, [], limit=3)
         if not citations:
             return refusal.refused("no_evidence", latency_ms=latency_ms)
-        text = (
-            f"{head}\nI found related sections, but no complete graph path for this machine. "
-            "I will not state a torque, pressure or part number from text alone. "
-            "Read the cited sections."
-        )
+        text = f"{head}\n{message}"
         return Answer(
             status="answered",
             text=text,
