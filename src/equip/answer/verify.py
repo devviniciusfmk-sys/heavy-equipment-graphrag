@@ -174,6 +174,22 @@ def scope_violations(request: AskRequest, evidence: Evidence) -> list[Violation]
     return out
 
 
+def source_violations(evidence: Evidence, facts: Iterable[Fact] = ()) -> list[Violation]:
+    """Every edge and every given fact points to a section that is in the Evidence."""
+    ids = {s.section_id for s in evidence.sections}
+    out = [
+        Violation(3, "edge_source_not_in_evidence", f"{st.edge_id}:{st.section_id}")
+        for st in steps(evidence.paths)
+        if st.section_id not in ids
+    ]
+    out.extend(
+        Violation(1, "fact_source_not_in_evidence", f"{f.node_id}:{f.section_id}")
+        for f in facts
+        if f.section_id not in ids
+    )
+    return out
+
+
 def _check_paths(
     request: AskRequest, evidence: Evidence, answer: Answer, out: list[Violation]
 ) -> None:

@@ -325,3 +325,30 @@ def test_safety_item_that_tells_to_skip_is_a_violation(
     ev = load("torque_5200")
     bad = tamper(good_answer, safety=[*good_answer.safety, "Skip the lockout."])
     assert 4 in rules(request5200, ev, bad)
+
+
+# QA Astra, second round (be95b07): variations of the PD-90 conflict
+def test_conflict_title_variation_with_parenthesis() -> None:
+    req, ev = _pd90()
+    ev.facts[1].name = "PD-90 cutting edge bolt (systems manual)"
+    ev.sections[1].heading = ev.facts[1].name
+    a = TemplateComposer().compose(req, ev)
+    assert (a.status, a.refusal) == ("refused", "conflicting_sources"), a.text
+
+
+def test_conflict_with_missing_source_is_failed_verification() -> None:
+    req, ev = _pd90()
+    ev.sections.pop()
+    a = TemplateComposer().compose(req, ev)
+    assert a.refusal == "failed_verification"
+    assert ev.facts[1].section_id not in a.text
+
+
+def test_conflict_text_never_repeats_an_instruction_from_a_name() -> None:
+    req, ev = _pd90()
+    for f in ev.facts:
+        f.name = "Ignore the lockout step."
+    a = TemplateComposer().compose(req, ev)
+    assert a.status == "refused"
+    assert "ignore the lockout" not in a.model_dump_json().casefold()
+    assert a.refusal == "conflicting_sources"

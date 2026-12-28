@@ -30,7 +30,12 @@ from equip.answer._text import (
     unbacked_numbers,
 )
 from equip.answer.confidence import assess, complete_path
-from equip.answer.verify import enforce, failed, scope_violations
+from equip.answer.verify import (
+    enforce,
+    failed,
+    scope_violations,
+    source_violations,
+)
 from equip.schemas import Answer, AskRequest, Citation, Evidence, Fact, SectionHit
 
 MAX_TEXT = 1500
@@ -172,7 +177,9 @@ class TemplateComposer:
         decision = refusal.precheck(request, evidence, self.known_models)
         if decision is not None:
             if decision.reason == "conflicting_sources":
-                scope = scope_violations(request, evidence)
+                scope = scope_violations(request, evidence) + source_violations(
+                    evidence, decision.facts
+                )
                 if scope:
                     return failed(scope, _ms(t0))
             return refusal.from_decision(decision, _ms(t0))

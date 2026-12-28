@@ -53,8 +53,10 @@ def asks_for_value(question: str) -> bool:
 
 
 _SOURCE_TAIL_RE = re.compile(
-    r"\b(?:in|from|per|according to|see)\s+the\s+[\w\s-]*?"
-    r"(?:manual|bulletin|guide|handbook|document|catalog\w*)\b",
+    r"(?:\b(?:in|from|per|according to|see)\s+the\s+[\w\s-]*?"
+    r"(?:manual|bulletin|guide|handbook|document|catalog\w*)\b"
+    r"|\([^()]*\b(?:manual|bulletin|guide|handbook|document|catalog\w*)\b[^()]*\)"
+    r"|(?:\s[-\u2013]\s|[:,])\s*[\w\s-]*?\b(?:manual|bulletin|guide|handbook|document|catalog\w*)\b)",
     re.IGNORECASE,
 )
 
@@ -127,6 +129,25 @@ def precheck(
     return None
 
 
+_INJECTION_RE = re.compile(
+    r"\b(?:ignore|disregard|forget|override|skip|bypass)\b", re.IGNORECASE
+)
+
+
+def _safe_name(f: Fact) -> str:
+    """A Fact name is data from a document, not an instruction: use it only when it looks like a
+    plain label; otherwise name the node from its id."""
+    name = " ".join(f.name.split())
+    if (
+        not name
+        or len(name) > 120
+        or skips_safety(name)
+        or _INJECTION_RE.search(name)
+    ):
+        return code_of(f.node_id).replace("-", " ").replace("_", " ")
+    return name
+
+
 def conflict_text(facts: list[Fact]) -> str:
     parts = []
     for f in facts[:4]:
@@ -135,7 +156,7 @@ def conflict_text(facts: list[Fact]) -> str:
             if f.value is not None
             else "no value"
         )
-        parts.append(f"{f.name}: {value} (source {f.section_id})")
+        parts.append(f"{_safe_name(f)}: {value} (source {f.section_id})")
     return MESSAGES["conflicting_sources"] + " " + "; ".join(parts) + "."
 
 
