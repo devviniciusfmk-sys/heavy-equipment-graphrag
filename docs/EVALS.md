@@ -1,6 +1,6 @@
 # Evaluation protocol
 
-**Run status:** The comparison across all three retrieval modes is pending. This is the report template. The contract baseline prints a status message for both `make eval` and `make report`.
+Run `make eval` for 20 development cases across text, graph and hybrid retrieval, then `make report`. Both use the project environment offline. The results JSON and generated Markdown live under `artifacts/dev/latest/`. This target loads the complete corpus into the in-memory retriever and uses the verified template composer in all three modes. The PostgreSQL demo is a separate run.
 
 ## Same questions, different retrieval
 

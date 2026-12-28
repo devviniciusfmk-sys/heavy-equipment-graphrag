@@ -21,7 +21,7 @@ The later range starts at serial 5000. These are input records in the [seed scri
 
 | Comparison | Generated results |
 |---|---|
-| Text, graph and hybrid on the same cases | Comparison pending |
+| Text, graph and hybrid on the same cases | Run `make eval` and `make report` to generate the development comparison |
 
 I want to know when retrieval finds the right page but returns a value for the wrong machine. That error gets its own column. The template evaluation covers retrieval, verification and refusal. Language model evaluation is outside its scope. [Evaluation protocol](docs/EVALS.md)
 
@@ -31,7 +31,7 @@ I want to know when retrieval finds the right page but returns a value for the w
 make demo
 ```
 
-On this contract baseline the target prints a status message. The same is true of `make eval` and `make report`. With the project dependencies installed, `make test` runs the contract tests and `make lint` checks style and types.
+Install uv, Python 3.13, Make and Docker Compose v2. On the first run, `make demo` can fetch the database image and locked Python dependencies. The demo creates a temporary PostgreSQL database, loads the manuals, asks the same question twice and removes its database on exit. For the 20 development cases, run `make eval` then `make report`. The full-corpus in-memory retriever and the verified composer run offline; the report is saved at `artifacts/dev/latest/report.md`.
 
 ## Architecture
 
@@ -39,7 +39,7 @@ The design combines keyword and vector search for passages with a PostgreSQL gra
 
 ## Limits
 
-This branch contains the contract, schema, fixture and documentation. The example covers structured text. Photos, video and scanned documents are outside this phase. Cloud deployment is a [plan](docs/DEPLOY.md).
+The demo uses structured synthetic manuals. The example covers structured text. Photos, video and scanned documents are outside this phase. Cloud deployment is a [plan](docs/DEPLOY.md).
 
 ## How I built it
 

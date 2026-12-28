@@ -21,7 +21,7 @@ A segunda faixa começa na série 5000. Os valores vêm do [script SQL de exempl
 
 | Comparação | Resultado gerado |
 |---|---|
-| Texto, grafo e híbrido nos mesmos casos | Comparação pendente |
+| Texto, grafo e híbrido nos mesmos casos | Rode `make eval` e `make report` para gerar a comparação em desenvolvimento |
 
 A avaliação separa o erro em que a resposta traz um valor de outra máquina. Com o texto montado por um modelo fixo de resposta, ela mede a busca, a verificação e a recusa. A fase atual dispensa modelos de linguagem. [Protocolo de avaliação](docs/EVALS.md)
 
@@ -31,7 +31,7 @@ A avaliação separa o erro em que a resposta traz um valor de outra máquina. C
 make demo
 ```
 
-Nesta base, esse alvo, `make eval` e `make report` imprimem avisos de integração pendente. Com as dependências instaladas, `make test` executa os testes de contrato e `make lint` verifica o estilo e os tipos.
+Instale uv, Python 3.13, Make e Docker Compose v2. Na primeira execução, `make demo` pode baixar a imagem do banco e as dependências Python nas versões do projeto. A demo cria um PostgreSQL temporário, carrega os manuais, faz a mesma pergunta para as duas séries e remove o banco ao sair. Rode `make eval` e depois `make report` para avaliar os 20 casos de desenvolvimento. A busca em memória usa o acervo completo e o compositor verificado funciona offline. Abra o relatório em `artifacts/dev/latest/report.md`.
 
 ## Arquitetura
 
@@ -39,7 +39,7 @@ A busca por palavras e vetores localiza as seções candidatas. No PostgreSQL, c
 
 ## Limites
 
-Este branch reúne contrato, esquema, exemplo e documentação. A fase atual cobre texto estruturado. Fotos, vídeos e documentos escaneados ficam para outra fase. A hospedagem está no [plano de implantação](docs/DEPLOY.md).
+A demo usa manuais sintéticos estruturados. A fase atual cobre texto estruturado. Fotos, vídeos e documentos escaneados ficam para outra fase. A hospedagem está no [plano de implantação](docs/DEPLOY.md).
 
 ## Como construí
 

@@ -1,17 +1,17 @@
 .PHONY: demo test lint eval report
 
 demo:
-	@echo "Block 0 skeleton: the demo arrives with blocks B and C."
+	bash scripts/demo.sh
 
 test:
-	uv run pytest
+	uv run --frozen pytest --strict-markers tests evals/test_grading.py
 
 lint:
-	uv run ruff check .
-	uv run mypy
+	uv run --frozen ruff check .
+	uv run --frozen mypy
 
 eval:
-	@echo "Block 0 skeleton: evals arrive with block D."
+	bash scripts/dev_eval.sh
 
 report:
-	@echo "Block 0 skeleton: the report arrives with block D."
+	uv run --offline --frozen python -m scripts.dev_report
