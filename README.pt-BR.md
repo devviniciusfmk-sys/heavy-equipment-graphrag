@@ -62,6 +62,8 @@ flowchart TD
 
 ## Limites e planos para a v2
 
+A primeira versão entende perguntas curtas e diretas. Se a pergunta for longa e em tom de conversa, o sistema pode se recusar a responder mesmo quando o manual traz a resposta.
+
 Esta versão lê texto estruturado. Fotos, vídeos e páginas escaneadas ficam fora do escopo atual. A demo roda localmente. [Plano de implantação](docs/DEPLOY.md)
 
 - Medir a busca por palavras-chave com e sem vetores nos mesmos casos.
