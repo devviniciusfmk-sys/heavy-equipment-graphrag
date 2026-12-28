@@ -1,6 +1,6 @@
 # Evaluation protocol
 
-**Run status:** a medir pelo bloco D. This is the report template. The contract baseline prints a status message for both `make eval` and `make report`.
+**Run status:** The comparison across all three retrieval modes is pending. This is the report template. The contract baseline prints a status message for both `make eval` and `make report`.
 
 ## Same questions, different retrieval
 
@@ -28,7 +28,7 @@ The case author works from the source documents and the contract. Tune on the de
 | Correct / incorrect within each confidence level | Pending | Pending | Pending |
 | Request latency, median and 95th percentile | Pending | Pending | Pending |
 
-Each pending cell means **a medir pelo bloco D**. Populate from the evaluation script and versioned output, including date, commit, machine, dataset revision, split and sample size. For groups smaller than thirty, give the numerator and denominator. Report ties and losses. Confidence labels describe evidence quality and must be checked against observed correctness.
+A pending cell has no recorded result yet. Fill it from the versioned evaluation output and include date, commit, machine, dataset revision, split and sample size. For groups smaller than thirty, give the numerator and denominator. Report ties and losses. Confidence labels describe evidence quality and must be checked against observed correctness.
 
 Release requires zero wrong-machine values in the hybrid test campaign across the agreed suite. Keep any failing cases visible. The latency protocol calls for two hundred requests with hardware recorded alongside the timings.
 

@@ -21,7 +21,7 @@ The later range starts at serial 5000. These are input records in the [seed scri
 
 | Comparison | Generated results |
 |---|---|
-| Text, graph and hybrid on the same cases | Pending measurement by Block D (a medir pelo bloco D) |
+| Text, graph and hybrid on the same cases | Comparison pending |
 
 I want to know when retrieval finds the right page but returns a value for the wrong machine. That error gets its own column. The template evaluation covers retrieval, verification and refusal. Language model evaluation is outside its scope. [Evaluation protocol](docs/EVALS.md)
 

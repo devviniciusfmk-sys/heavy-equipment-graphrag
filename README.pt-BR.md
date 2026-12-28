@@ -21,7 +21,7 @@ A segunda faixa começa na série 5000. Os valores vêm do [script SQL de exempl
 
 | Comparação | Resultado gerado |
 |---|---|
-| Texto, grafo e híbrido nos mesmos casos | A medir pelo bloco D |
+| Texto, grafo e híbrido nos mesmos casos | Comparação pendente |
 
 A avaliação separa o erro em que a resposta traz um valor de outra máquina. Com o texto montado por um modelo fixo de resposta, ela mede a busca, a verificação e a recusa. A fase atual dispensa modelos de linguagem. [Protocolo de avaliação](docs/EVALS.md)
 
