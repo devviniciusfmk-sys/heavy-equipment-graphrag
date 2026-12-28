@@ -62,7 +62,7 @@ def ask(
         typer.echo(answer.model_dump_json())
         return
     for warning in answer.safety:
-        typer.echo(f"Safety: {warning}")
+        typer.echo(warning if warning.startswith("Safety:") else f"Safety: {warning}")
     typer.echo(answer.text)
     if answer.refusal:
         typer.echo(f"Refusal: {answer.refusal}")
