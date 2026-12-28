@@ -1,46 +1,55 @@
 # Heavy Equipment GraphRAG
 
-I built this demo to answer a workshop question: which specification belongs to this machine? Pampa Ironworks is fictional. Its service documents are synthetic and contain no customer data. **Do not use these values on a real machine.**
+I built this local demo to answer a workshop question. When a manual lists two specifications on the same page, which one applies to the machine in front of you? Pampa Ironworks is fictional. Its service manuals are synthetic and contain no customer data. **Do not use these values on a real machine.**
 
-[Português do Brasil](README.pt-BR.md) · [Field report](docs/site/index.html)
+[Português do Brasil](README.pt-BR.md) · [Illustrated field report](docs/site/index.html)
 
-## Follow a question back to the manual
+## Same fault, different serial
 
-“What torque does the PX-210 manual list for the swing seal?” The fixture links fault E42 to a worn seal, the seal to a replacement procedure, and the procedure to a specification. Both specifications cite the same paragraph. Finding that paragraph alone leaves the question unresolved.
+“For fault E42, what torque applies to the swing motor seal?” The PX-210 specification changes at serial 5000. The graph follows E42 to the worn seal, the replacement procedure and the specification for the requested serial. The answer cites the section that supports the value.
 
-A terminal capture of the answer, quote and graph path is pending the integrated demo. The [recording guide](docs/DEMO.md) identifies what to capture.
-
-| Same question, same model | Torque recorded in the synthetic SQL fixture |
+| PX-210 serial | Expected answer in the synthetic manuals |
 |---|---|
-| PX-210, serial 4200 | 210 N·m |
-| PX-210, serial 5200 | 245 N·m |
+| 4200 | 210 N·m |
+| 5200 | 245 N·m |
 
-The later range starts at serial 5000. These are input records in the [seed script](tests/fixtures/mini.sql).
+The [demo script](scripts/demo.py) asks both questions, checks the units and the cited path, and fails if either answer includes the other serial’s torque.
 
 ## Evaluation
 
-| Comparison | Generated results |
-|---|---|
-| Text, graph and hybrid on the same cases | Run `make eval` and `make report` to generate the development comparison |
+The comparison uses the same questions, access rules and answer template throughout. In this measurement, `text` searches by keyword, `graph` follows model- and serial-specific links, and `hybrid` combines the two. PostgreSQL vector search is implemented. Its contribution has yet to be measured.
 
-I want to know when retrieval finds the right page but returns a value for the wrong machine. That error gets its own column. The template evaluation covers retrieval, verification and refusal. Language model evaluation is outside its scope. [Evaluation protocol](docs/EVALS.md)
+<!-- eval-results:start -->
+Run `make report` with an integrated results JSON to populate this table.
+<!-- eval-results:end -->
+
+A passage can mention the right part and still give the wrong value for a serial. The [evaluation protocol](docs/EVALS.md) counts that error separately and tracks when the system correctly declines to answer.
 
 ## Run locally
+
+With Python 3.13, uv, Make and Docker Compose v2 installed, run:
 
 ```sh
 make demo
 ```
 
-Install uv, Python 3.13, Make and Docker Compose v2. On the first run, `make demo` can fetch the database image and locked Python dependencies. The demo creates a temporary PostgreSQL database, loads the manuals, asks the same question twice and removes its database on exit. For the 20 development cases, run `make eval` then `make report`. With DATABASE_URL unset, the full-corpus in-memory retriever and the verified composer run offline; the report is saved at `artifacts/dev/latest/report.md`.
+The first run can download the database image and locked Python packages. The demo creates a temporary PostgreSQL database, loads the manuals and prints each answer with its quotation and graph path. It removes its database on exit.
 
-## Architecture
+For development measurements, run `make eval` and then `make report`. By default, evaluation loads the full corpus in memory. To use PostgreSQL, point `DATABASE_URL` at a database already populated with the corpus. Results are written to `artifacts/dev/latest/results.json`. To render an existing integrated run, use `make report REPORT_JSON=path/to/results.json`. The detailed report is saved beside the JSON as `report.md`.
 
-The design combines keyword and vector search for passages with a PostgreSQL graph for applicability. Each edge carries a source, a model and a serial range. A template composes a candidate from the evidence. The verifier checks its quotes, units, path and required safety notices before returning an answer. A missing serial or a conflict between current sources calls for a refusal with a reason. [Design decisions](docs/DECISIONS.md)
+## How answers are built
 
-## Limits
+The importer turns structured manual sections into passages, facts and links. Each link records its source and applicability. A fixed template assembles the answer from retrieved evidence. The verifier checks quotations, units, the supporting path and required safety notices. If a specification depends on a missing serial, or applicable sources disagree, the system gives the reason for refusing. [Design decisions](docs/DECISIONS.md)
 
-The demo uses structured synthetic manuals. The example covers structured text. Photos, video and scanned documents are outside this phase. Cloud deployment is a [plan](docs/DEPLOY.md).
+## Limits and v2 roadmap
+
+This version handles structured text. Photos, video and scanned pages are outside its scope. The demo runs locally. [Deployment plan](docs/DEPLOY.md)
+
+- Measure keyword retrieval with and without vectors on the same cases.
+- Compare a language-model composer with the verified template.
+- Test an agent that asks for a missing serial before looking up the specification.
+- Extract tables from scanned manuals and compare human-reviewed cells with reference values.
 
 ## How I built it
 
-I started in December 2026 with a synthetic manual and a case where both answers appear on the same page. I used coding agents to develop separate blocks against a shared contract. The next evidence for this demo is a reproducible run on the integrated commit.
+I started in December 2026 with a synthetic manual where a single paragraph contains both torque values. I used coding agents to build the importer, retriever, verifier and evaluator against a shared contract. The two-serial demo keeps the original workshop question reproducible.
