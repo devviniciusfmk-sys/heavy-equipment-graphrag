@@ -4,6 +4,7 @@ import hashlib
 import importlib
 import itertools
 import json
+import os
 import platform
 import subprocess
 from datetime import UTC, datetime
@@ -52,6 +53,17 @@ def reserve_round(directory: Path, number: int, split: str, commit: str, timesta
         json.dump({"round": number, "split": split, "commit": commit, "started": timestamp}, handle)
 
 
+def machine_description() -> str:
+    cpu = platform.processor() or platform.machine()
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.is_file():
+        for line in cpuinfo.read_text().splitlines():
+            if line.partition(":")[0].strip() in {"model name", "Hardware"}:
+                cpu = line.partition(":")[2].strip()
+                break
+    return f"{platform.system()} {platform.release()} {platform.machine()}, {cpu}, {os.cpu_count()} logical CPUs"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--factory", help="local module:function returning (Retriever, verified Composer)")
@@ -86,7 +98,7 @@ def main() -> None:
     encoded = json.dumps([c.model_dump() for c in cases], sort_keys=True).encode()
     run = Run(backend="integrated" if args.factory else "fixture", split=args.split,
               timestamp=now, commit=commit, cases_sha256=hashlib.sha256(encoded).hexdigest(),
-              round=args.round, machine=f"{platform.system()} {platform.release()} {platform.machine()}",
+              round=args.round, machine=machine_description(),
               observations=[ask(case, mode, retriever, composer) for case in cases for mode in MODES])
     if args.benchmark:
         run.latency_ms = benchmark(load_cases("dev", args.cases), retriever, composer)

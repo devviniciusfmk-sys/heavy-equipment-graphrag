@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
-from equip.schemas import Answer, Confidence, EvalCase, Evidence, GraphPath, Mode
+from equip.schemas import Answer, Confidence, EvalCase, Evidence, GraphPath, Machine, Mode
 
 QUANTITY = re.compile(r"(?<![\w.,])([+-]?\d+(?:[.,]\d+)?)\s*(kpa|n\s*[·⋅.*-]?\s*m)\b")
 
@@ -28,12 +28,17 @@ def mentions(text: str, term: str) -> bool:
     return bool(re.search(r"(?<![\w+-])(?<!\d[.,])" + pattern + r"(?![\w-])", text))
 
 
-def includes_path(path: GraphPath, expected: list[str]) -> bool:
+def includes_path(path: GraphPath, expected: list[str], machine: Machine | None = None) -> bool:
     # Each match must be one connected slice of one reported path.
     if len(expected) < 2:
         return False
     for start in range(len(path.steps) - len(expected) + 2):
         edges = path.steps[start:start + len(expected) - 1]
+        if machine is not None and any(
+            edge.model != machine.model or machine.serial is None or machine.serial < edge.serial_from
+            or (edge.serial_to is not None and machine.serial >= edge.serial_to) for edge in edges
+        ):
+            continue
         if all(edge.src == src and edge.dst == dst
                for edge, src, dst in zip(edges, expected[:-1], expected[1:], strict=True)):
             return True
@@ -68,7 +73,7 @@ def grade(case: EvalCase, mode: Mode, evidence: Evidence, answer: Answer) -> Gra
                  if any(mentions(normalize(field), term) for field in visible)]
     stated = normalize(answer.text)
     value_ok = all(mentions(stated, term) for term in case.must_state) if case.must_state else None
-    path_ok = (any(includes_path(path, case.expected_path_nodes) for path in answer.paths)
+    path_ok = (any(includes_path(path, case.expected_path_nodes, case.machine) for path in answer.paths)
                if case.expected_path_nodes else None)
     should_refuse = case.expected_refusal is not None
     refused = answer.status == "refused"

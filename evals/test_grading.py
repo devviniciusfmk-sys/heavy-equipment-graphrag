@@ -75,3 +75,12 @@ def test_round_reservation_is_single_use(tmp_path: Path) -> None:
         reserve_round(tmp_path, 3, "all", "fixture", "example")
     with pytest.raises(ValueError):
         reserve_round(tmp_path, 4, "all", "fixture", "example")
+
+
+def test_path_uses_the_requested_machine_and_exclusive_upper_bound() -> None:
+    edge = PathStep(edge_id=1, src="a", dst="b", rel="r", section_id="s",
+                    model="PX-210", serial_from=1, serial_to=5000)
+    path = GraphPath(steps=[edge], ends_at="b")
+    assert includes_path(path, ["a", "b"], Machine(model="PX-210", serial=4999))
+    assert not includes_path(path, ["a", "b"], Machine(model="PX-210", serial=5000))
+    assert not includes_path(path, ["a", "b"], Machine(model="PL-150", serial=4999))
