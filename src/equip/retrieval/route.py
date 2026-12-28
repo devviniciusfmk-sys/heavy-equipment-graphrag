@@ -6,16 +6,22 @@ def route(question: str, kinds: set[str]) -> Route:
     tokens = set(words(question))
     if tokens & {"part", "parts", "superseded", "supersedes", "replacement"} or "part" in kinds:
         return "parts"
-    if kinds & {"fault_code", "cause", "symptom", "procedure"} or tokens & {
-        "fault",
-        "why",
-        "diagnose",
-        "repair",
-        "torque",
-        "pressure",
-        "bent",
-        "tool",
-        "safety",
-    }:
+    # Track tension names a specification. Other questions still fall through to lookup.
+    if (
+        {"track", "tension"} <= tokens
+        or kinds & {"fault_code", "cause", "symptom", "procedure"}
+        or tokens
+        & {
+            "fault",
+            "why",
+            "diagnose",
+            "repair",
+            "torque",
+            "pressure",
+            "bent",
+            "tool",
+            "safety",
+        }
+    ):
         return "diagnose"
     return "lookup"
