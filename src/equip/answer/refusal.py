@@ -206,7 +206,7 @@ def _ranges() -> tuple[tuple[re.Pattern[str], str], ...]:
     # between A and B, from A to B, A-B, A to B
     between = (
         rf"(?:between\s+|from\s+)?{_AFTER_MARK}(?:between\s+|from\s+)?{_NUM_DASH}\s*"
-        rf"(?:to|through|thru|-|and|until|till)\s*(?:{_MARK}\s*)?{_NUM}"
+        rf"(?:to|through|thru|-|and|until|till|up\s+to)\s*(?:{_MARK}\s*)?{_NUM}"
     )
     out.append((between, "between"))
     # operator then marker then number, and marker then operator then number
@@ -429,8 +429,8 @@ def from_decision(
 __all__ = [
     "DEFAULT_KNOWN_MODELS",
     "Decision",
-    "code_of",
     "asks_for_spec",
+    "code_of",
     "early",
     "from_decision",
     "normalize_question",

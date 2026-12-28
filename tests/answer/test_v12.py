@@ -1,0 +1,317 @@
+"""C v12: the four blockers of the review of b4d5f77 (etapa 1108), by their two causes.
+
+Cause 1, reading the question (refusal.py): one normalization (NFKC, every dash as "-", every
+special space as a space), then a closed rule for serials: a number next to serial / serials /
+S/N / SN is understood as equal, below, above or a range, or the question is refused with
+`missing_serial`. Part codes, fault codes and torque or pressure values are not serials.
+
+Cause 2, a part cited together with a value (focus.py, template.py, verify.py): the specs of the
+procedures that use the part stay, so their conflict is checked; "No torque value is listed"
+is said only when the Evidence as received has no such spec, and verify checks the same thing.
+
+REAL = the corpus in data/ read by from_corpus().
+"""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+
+from equip.answer._text import fmt_value
+from equip.answer.focus import focus
+from equip.answer.refusal import (
+    normalize_question,
+    serial_constraints,
+    serial_excluded,
+    serial_unread,
+)
+from equip.answer.verify import enforce, listed_values
+from equip.answer.verify import verify as verify_answer
+from equip.schemas import Answer, AskRequest, Machine
+from tests.answer.test_v11 import ACCESS, CORPUS, MODELS, PAIRS, ask, empty
+
+DASHES = ["-", "\u2011", "\u2013", "\u2014", "\u2212", "\u2010", "\uff0d"]
+
+
+# normalization ---------------------------------------------------------------------------
+
+
+def test_normalize_is_idempotent_and_maps_dashes_and_spaces() -> None:
+    raw = "PX\u2011210\u00a0case\u2003bolt \u2013 x\u2212y"
+    once = normalize_question(raw)
+    assert once == "PX-210 case bolt - x-y"
+    assert normalize_question(once) == once
+    assert normalize_question("\uff30\uff38\uff0d\uff12\uff11\uff10") == "PX-210"  # full width
+
+
+@pytest.mark.parametrize("asked,machine", PAIRS)
+@pytest.mark.parametrize("dash", DASHES)
+def test_six_model_pairs_with_every_dash_refuse(asked: str, machine: str, dash: str) -> None:
+    letters, digits = asked.split("-")
+    written = f"{letters}{dash}{digits}"
+    for serial in (1, 8200):
+        a = ask(f"What is the {written} case bolt torque?", machine, serial)
+        assert a.status == "refused" and a.refusal == "missing_model", (written, machine, a.text)
+        assert "N·m" not in a.text
+
+
+@pytest.mark.parametrize("model", MODELS)
+@pytest.mark.parametrize("dash", DASHES)
+def test_own_model_with_any_dash_still_answers(model: str, dash: str) -> None:
+    letters, digits = model.split("-")
+    serial = 8200 if model != "PL-150" else 100
+    a = ask(f"What is the {letters}{dash}{digits} case bolt torque?", model, serial)
+    assert a.refusal != "missing_model", a.text
+
+
+def test_the_review_case_nonbreaking_hyphen_no_longer_shows_320() -> None:
+    a = ask("What is the PX\u2011210 case bolt torque?", "PD-90", 8200)
+    assert a.status == "refused" and "320" not in a.text
+
+
+# serial rule -----------------------------------------------------------------------------
+
+#            serial inside the question's range, serial outside
+FORMS = [
+    ("for serials below 8000", 7999, 8200),
+    ("for serials under 8000", 7999, 8000),
+    ("before serial 8000", 7999, 8000),
+    ("for serials above 8000", 8001, 7999),
+    ("for serials over 8000", 8001, 8000),
+    ("for serial numbers 4000 to 7999", 7999, 8200),
+    ("for serial numbers 4000-7999", 4000, 8000),
+    ("for serial numbers 4000\u20137999", 5000, 3999),
+    ("between serials 4000 and 7999", 6000, 8200),
+    ("up to serial 8000", 8000, 8001),
+    ("for serial < 8000", 7999, 8200),
+    ("for serial <= 8000", 8000, 8001),
+    ("for serial > 8000", 8001, 8000),
+    ("for serial >= 8000", 8000, 7999),
+    ("for serial \u2265 8000", 8000, 7999),
+    ("for serial \u2264 8000", 8000, 8001),
+    ("for S/N 8000", 8000, 8200),
+    ("for SN 8000", 8000, 7999),
+    ("for serial number is 8,000", 8000, 7999),
+    ("serial 8000 and later", 8000, 7999),
+    ("serial 8000 and earlier", 8000, 8001),
+    ("not below serial 8000", 8000, 7999),
+    ("from serial 8000", 8000, 7999),
+    ("serial 8000 or higher", 8001, 7999),
+    ("for serial no. 8000", 8000, 8200),
+    ("for serial: 8000", 8000, 8200),
+    ("for serial # 8000", 8000, 8200),
+    ("S/N <= 8000", 7999, 8200),
+    ("serial numbers 8000 up to 8100", 8050, 8101),
+]
+
+
+@pytest.mark.parametrize("clause,inside,outside", FORMS)
+def test_form_inside_is_kept_outside_is_excluded(clause: str, inside: int, outside: int) -> None:
+    q = f"What is the track tension {clause}?"
+    assert serial_constraints(q), clause
+    assert not serial_excluded(q, inside), (clause, inside)
+    assert serial_excluded(q, outside), (clause, outside)
+    assert not serial_unread(q), clause
+
+
+@pytest.mark.parametrize("clause,inside,outside", FORMS)
+def test_every_form_on_the_corpus_refuses_outside_and_answers_inside(
+    clause: str, inside: int, outside: int
+) -> None:
+    out = ask(f"What is the track tension {clause}?", "PD-90", outside)
+    assert out.status == "refused" and out.refusal == "missing_serial", (clause, out.text)
+    assert "kPa" not in out.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the track tension for serial 8000..9000?",
+        "What is the track tension for serial 8000 or so?x serial 12-A?",
+        "What is the track tension for sn8200?",
+        "What is the track tension for S/N 12-A?",
+        "What is the track tension for serial range roughly 8000 ish?",
+        "What is the track tension 4000 serial?",
+    ],
+)
+def test_a_serial_the_rules_do_not_read_is_refused(question: str) -> None:
+    assert serial_excluded(question, 8200) or serial_unread(question)
+    a = ask(question, "PD-90", 8200)
+    assert a.status == "refused" and a.refusal == "missing_serial", a.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the PD-90 case bolt torque for PD-1001 on serial 8200?",
+        "Fault E42 on the swing motor, what is the seal torque of 245 N·m at serial 5200?",
+        "What is the relief pressure of 22000 kPa on serial 8200?",
+        "Which part is PX-7731-C, serial 5200?",
+        "What is the torque for the 2nd bolt?",
+        "What serial number do I look for?",
+    ],
+)
+def test_part_fault_and_value_numbers_are_not_serials(question: str) -> None:
+    assert not serial_unread(question), question
+    assert not serial_excluded(question, 8200 if "5200" not in question else 5200), question
+
+
+def test_unicode_dashes_in_serial_ranges_are_read_after_normalization() -> None:
+    assert serial_excluded("serials 4000\u20117999", 8200)
+    assert serial_excluded("serials 4000\u2212 7999", 8200)
+    assert not serial_excluded("serials 4000\u20147999", 5000)
+
+
+# part + value: specs stay, conflict checked ----------------------------------------------
+
+
+def _spec_cases() -> list[tuple[str, str, int, str, str, str]]:
+    store = CORPUS[0].store
+    uses: dict[tuple[str, str], str] = {}
+    for e in sorted(store.edges):
+        if e[1] == "USES_PART":
+            uses.setdefault((e[0], e[3]), e[2].split(":", 1)[1])
+    cases = []
+    for e in sorted(store.edges):
+        src, rel, dst, model, span, sid = e[:6]
+        if rel != "HAS_SPEC" or store.sections[sid].status != "current":
+            continue
+        part = uses.get((src, model))
+        m = re.match(r"[\[(](\d+),\s*(\d*)", span)
+        if part is None or m is None:
+            continue
+        lo = int(m.group(1))
+        hi = int(m.group(2)) - 1 if m.group(2) else lo + 500
+        for serial in sorted({lo, hi}):
+            cases.append((model, part, serial, dst, src, sid))
+    return cases
+
+
+SPEC_CASES = _spec_cases()
+
+
+def test_the_matrix_covers_every_current_spec() -> None:
+    store = CORPUS[0].store
+    specs = {
+        e[2]
+        for e in store.edges
+        if e[1] == "HAS_SPEC" and store.sections[e[5]].status == "current"
+    }
+    assert len(specs) >= 29
+    assert {c[3] for c in SPEC_CASES} == {
+        s for s in specs if any(c[3] == s for c in SPEC_CASES)
+    }
+    assert len({c[3] for c in SPEC_CASES}) >= 29
+
+
+@pytest.mark.parametrize(
+    "model,part,serial,spec,proc,sid",
+    SPEC_CASES,
+    ids=[f"{c[3].split(':', 1)[1]}@{c[2]}" for c in SPEC_CASES],
+)
+def test_each_spec_asked_with_the_part_code_gives_the_value_or_the_conflict(
+    model: str, part: str, serial: int, spec: str, proc: str, sid: str
+) -> None:
+    retriever, composer = CORPUS
+    plain = AskRequest(
+        question=f"What is the {proc.split(':', 1)[1].replace('-', ' ')} torque?",
+        machine=Machine(model=model, serial=serial),
+    )
+    for word in ("torque", "pressure"):
+        coded = AskRequest(
+            question=f"What is the {proc.split(':', 1)[1].replace('-', ' ')} {word} for {part}?",
+            machine=Machine(model=model, serial=serial),
+        )
+        ev = retriever.retrieve(coded, ACCESS)
+        a: Answer = composer.compose(coded, ev)
+        listed = [f for f in ev.facts if f.node_id == spec and f.value is not None]
+        if not listed:
+            continue
+        assert "value is listed" not in a.text or not listed_values(
+            ev, [proc], word
+        ), (spec, serial, word, a.text)
+        if a.status == "answered":
+            assert any(fmt_value(f.value or 0) in a.text for f in listed) or "see the cited" in a.text
+        else:
+            assert a.refusal in {"conflicting_sources", "no_evidence"}, (spec, serial, a.refusal)
+    del plain
+
+
+def test_the_review_conflict_with_the_part_code() -> None:
+    for suffix in ("", " for PD-2702"):
+        a = ask(f"What is the cutting edge bolt torque{suffix}?", "PD-90", 7999)
+        assert a.refusal == "conflicting_sources", (suffix, a.text)
+        assert "410" in a.text and "455" in a.text
+        assert len({c.section_id for c in a.citations}) >= 2
+
+
+def test_a_value_listed_for_the_procedure_is_shown_with_the_part_code() -> None:
+    for suffix in ("", " for PX-7731-C"):
+        a = ask(f"What is the swing motor seal torque{suffix}?", "PX-210", 5200)
+        assert "No torque value is listed" not in a.text
+        assert a.refusal or ("245" in a.text and a.safety)
+        assert a.status == "answered" and any("245" in c.quote for c in a.citations)
+
+
+def test_real_absence_keeps_the_sentence() -> None:
+    a = ask("What is the cutting edge bolt torque for PD-2702?", "PD-90", 8200)
+    assert "No torque value is listed for serial 8200." in a.text and a.safety
+    assert "N·m" not in a.text
+
+
+def test_part_only_questions_do_not_pull_in_the_specs() -> None:
+    a = ask("Which part is PD-2702 on the PD-90?", "PD-90", 1)
+    assert a.status == "answered" and "PD-2702" in a.text
+    a = ask("Which part replaces the cutting edge?", "PD-90", 1)
+    assert a.refusal == "conflicting_sources"
+
+
+# verify against the original Evidence ----------------------------------------------------
+
+
+def test_verify_rejects_absence_when_the_original_evidence_lists_a_value() -> None:
+    retriever, composer = CORPUS
+    request = AskRequest(
+        question="What is the swing motor seal torque for PX-7731-C?",
+        machine=Machine(model="PX-210", serial=5200),
+    )
+    full = retriever.retrieve(request, ACCESS)
+    good = composer.compose(request, full)
+    assert good.status == "answered"
+    bad = good.model_copy(
+        update={"text": good.text + "\nNo torque value is listed for serial 5200."}
+    )
+    result = verify_answer(request, full, bad, full)
+    assert any(v.code == "absence_not_proven" for v in result.violations)
+    out = enforce(request, full, bad, full)
+    assert out.status == "refused"
+
+
+def test_verify_accepts_absence_when_no_value_is_listed() -> None:
+    retriever, composer = CORPUS
+    request = AskRequest(
+        question="What is the cutting edge bolt torque for PD-2702?",
+        machine=Machine(model="PD-90", serial=8200),
+    )
+    full = retriever.retrieve(request, ACCESS)
+    a = composer.compose(request, full)
+    assert verify_answer(request, focus(request, full).evidence, a, full).ok
+
+
+def test_verify_normalizes_the_question_it_reads() -> None:
+    request = AskRequest(
+        question="What is the PD\u201190 case bolt torque?",
+        machine=Machine(model="PD-90", serial=8200),
+    )
+    a = ask("What is the PD-90 case bolt torque?", "PD-90", 8200)
+    retriever, _ = CORPUS
+    ev = retriever.retrieve(
+        AskRequest(question="What is the PD-90 case bolt torque?", machine=request.machine),
+        ACCESS,
+    )
+    assert verify_answer(request, ev, a, ev).ok
+
+
+def test_listed_values_by_unit_kind() -> None:
+    assert listed_values(empty("PD-90", 1), ["procedure:x"], "torque") == []

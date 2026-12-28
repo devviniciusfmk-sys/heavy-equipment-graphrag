@@ -42,6 +42,7 @@ src = ["src", "tests"]
 # Frozen file. Do not reformat it to satisfy the linter.
 "src/equip/schemas.py" = ["I001"]
 # Independent reviewer tests, kept byte for byte as delivered by QA Astra.
+"tests/answer/test_revisao_qa_1108.py" = ["I001", "RUF059", "E401", "E701", "E702", "E741", "SIM", "B", "RUF"]
 "tests/answer/test_revisao_qa.py" = ["I001", "RUF059", "E401", "E701", "E702", "E741", "SIM", "B", "RUF"]
 
 [tool.mypy]
@@ -53,7 +54,7 @@ plugins = ["pydantic.mypy"]
 
 # QA Astra's file is kept byte for byte, so it is not typed.
 [[tool.mypy.overrides]]
-module = "tests.answer.test_revisao_qa"
+module = ["tests.answer.test_revisao_qa", "tests.answer.test_revisao_qa_1108"]
 ignore_errors = true
 
 [tool.pytest.ini_options]
