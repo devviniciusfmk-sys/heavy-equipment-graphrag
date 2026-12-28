@@ -1,0 +1,43 @@
+"""Build a path step from one edge, including its model and serial range."""
+
+from equip.schemas import PathStep
+
+
+def serial_bounds(serials: str) -> tuple[int, int | None]:
+    """Read a Postgres int4range. Lower bound becomes inclusive. Upper stays exclusive."""
+    text = serials.strip()
+    if len(text) < 3 or text[0] not in "[(" or text[-1] not in "])" or "," not in text:
+        raise ValueError(f"not an int4range: {serials}")
+    lower_text, upper_text = text[1:-1].split(",", 1)
+    if lower_text == "":
+        raise ValueError(f"serial range needs a start: {serials}")
+    lower = int(lower_text)
+    serial_from = lower if text[0] == "[" else lower + 1
+    if upper_text == "":
+        return serial_from, None
+    upper = int(upper_text)
+    serial_to = upper if text[-1] == ")" else upper + 1
+    return serial_from, serial_to
+
+
+def path_step_from_edge(
+    *,
+    edge_id: int,
+    src: str,
+    rel: str,
+    dst: str,
+    section_id: str,
+    model: str,
+    serials: str,
+) -> PathStep:
+    serial_from, serial_to = serial_bounds(serials)
+    return PathStep(
+        edge_id=edge_id,
+        src=src,
+        rel=rel,
+        dst=dst,
+        section_id=section_id,
+        model=model,
+        serial_from=serial_from,
+        serial_to=serial_to,
+    )
