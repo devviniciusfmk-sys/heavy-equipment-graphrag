@@ -3,7 +3,16 @@ from pathlib import Path
 
 import pytest
 
-from equip.schemas import Answer, AskRequest, Citation, GraphPath, Machine, PathStep, SectionHit
+from equip.schemas import (
+    Answer,
+    AskRequest,
+    Citation,
+    EvalCase,
+    GraphPath,
+    Machine,
+    PathStep,
+    SectionHit,
+)
 
 from .caseset import load_cases
 from .fixture import EmptyRetriever
@@ -84,3 +93,52 @@ def test_path_uses_the_requested_machine_and_exclusive_upper_bound() -> None:
     assert includes_path(path, ["a", "b"], Machine(model="PX-210", serial=4999))
     assert not includes_path(path, ["a", "b"], Machine(model="PX-210", serial=5000))
     assert not includes_path(path, ["a", "b"], Machine(model="PL-150", serial=4999))
+
+
+@pytest.mark.parametrize(("value", "quotes", "ok"), [
+    pytest.param("210 N·m", ["Before serial 5000 the seal torque is 210 N·m."], True,
+                 id="210-with-serial-bound"),
+    pytest.param("585 N·m", ["Late-series torque is 585.0 Nm."], True, id="585-normalized"),
+    pytest.param("210 N·m", ["Before serial 5000 use the seal procedure."], False,
+                 id="210-absent"),
+    pytest.param("585 N·m", ["Use the late-series sprocket procedure."], False,
+                 id="585-absent"),
+    pytest.param("585 N·m", ["The rating is 585 kPa."], False, id="wrong-unit"),
+    pytest.param("585 N·m", ["The rating is 0.585 N·m."], False, id="decimal-fragment"),
+    pytest.param("585 N·m", ["The rate is 585 N·m/s."], False, id="compound-unit"),
+    pytest.param("210 N·m and 2 MPa", ["Torque is 210 N·m, pressure is 2 mPa."], False,
+                 id="different-pressure-prefixes"),
+    pytest.param("210 N·m", ["Serial 210 uses a 585 N·m limit."], False, id="wrong-pair"),
+    pytest.param("585 N·m", ["The value is 585", "N·m is the unit."], False, id="split-quotes"),
+    pytest.param("210 N·m", ["The rating is -210 N·m."], False, id="signed-number"),
+    pytest.param("210 N·m", ["The rating is 1 210 N·m."], False, id="larger-number"),
+    pytest.param("210 N·m and 585 kPa", ["The torque is 210 N·m."], False,
+                 id="uncited-extra-pressure"),
+    pytest.param("210 N·m and 585 kPa", ["The torque is 210 N·m.", "Pressure is 585 kPa."],
+                 True, id="different-quotes"),
+])
+def test_citations_cover_each_measurement(value: str, quotes: list[str], ok: bool) -> None:
+    machine = Machine(model="PX-210", serial=4200)
+    case = EvalCase(id="citation", split="dev", group="single_hop", question="What is the rating?",
+                    machine=machine, expected_sections=["manual#rating"],
+                    must_state=[value.split(" and ")[0]])
+    evidence = EmptyRetriever().retrieve(AskRequest(question=case.question, machine=machine), [])
+    answer = Answer(status="answered", text=value, composer="template", latency_ms=0,
+                    citations=[Citation(section_id="manual#rating", quote=q) for q in quotes])
+    result = grade(case, "hybrid", evidence, answer)
+    assert result.value_ok
+    assert result.citations_ok is ok
+    assert result.correct is ok
+
+
+@pytest.mark.parametrize("field", ["safety", "confidence_reasons"])
+def test_uncited_measurement_in_explanations_fails(field: str) -> None:
+    case = next(row for row in load_cases("dev") if row.expected_refusal == "missing_serial")
+    request = AskRequest(question=case.question, machine=case.machine)
+    answer = Answer(status="refused", text="Serial required.", composer="template", latency_ms=0,
+                    refusal="missing_serial")
+    getattr(answer, field).append("The pressure is 120 kPa.")
+    result = grade(case, "hybrid", EmptyRetriever().retrieve(request, []), answer)
+    assert result.refusal_ok
+    assert not result.citations_ok
+    assert not result.correct
