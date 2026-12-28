@@ -1,5 +1,5 @@
 -- Contrato congelado. Mudou? Avise todos os executores e suba CONTRACT_VERSION.
--- O caminho pelo grafo (expand_graph) foi rodado pelo Claude em PostgreSQL 16 sem as colunas de vetor.
+-- The expand_graph query was tested on PostgreSQL 16 without vector columns.
 CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE documents (

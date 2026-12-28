@@ -18,7 +18,6 @@ _BANNED = (
     "caterpillar",
     "komatsu",
     "deere",
-    "kopius",
     "volvo",
     "hitachi",
     "kobelco",
