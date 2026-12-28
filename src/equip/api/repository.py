@@ -82,8 +82,15 @@ class PostgresRepository:
                    WHERE s.id = %s AND s.kind IN ('symptom','fault_code')
                        AND c.id = %s AND c.kind = 'cause' AND p.id = %s AND p.kind = 'procedure'
                    RETURNING id, status, reviewed_by, reviewed_at""",
-                (report.model, report.serial, report.fixed, report.note, report.symptom_id,
-                 report.cause_id, report.procedure_id),
+                (
+                    report.model,
+                    report.serial,
+                    report.fixed,
+                    report.note,
+                    report.symptom_id,
+                    report.cause_id,
+                    report.procedure_id,
+                ),
             ).fetchone()
             if row is None:
                 raise InvalidReference

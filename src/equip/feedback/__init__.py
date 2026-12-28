@@ -7,8 +7,12 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 Decision = Literal["verified", "rejected"]
-Identifier = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=250,
-                                              pattern=r"^[^\x00-\x1f\x7f]+$")]
+Identifier = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=250, pattern=r"^[^\x00-\x1f\x7f]+$"
+    ),
+]
 
 
 class Submission(BaseModel):
@@ -47,10 +51,16 @@ class TrainingCard(BaseModel):
 
     def markdown(self) -> str:
         # Indented blocks keep source labels and machine identifiers literal in Markdown.
-        fields = [("Machine", f"{self.model} / {self.serial}"), ("Symptom", self.symptom_id),
-                  ("Cause", self.cause_id), ("Procedure", self.procedure_id),
-                  ("Source sections", "\n".join(self.sources))]
+        fields = [
+            ("Machine", f"{self.model} / {self.serial}"),
+            ("Symptom", self.symptom_id),
+            ("Cause", self.cause_id),
+            ("Procedure", self.procedure_id),
+            ("Source sections", "\n".join(self.sources)),
+        ]
         parts = [f"# Verified repair {self.id}"]
         for label, value in fields:
-            parts.append(f"## {label}\n\n" + "\n".join("    " + line for line in value.splitlines()))
+            parts.append(
+                f"## {label}\n\n" + "\n".join("    " + line for line in value.splitlines())
+            )
         return "\n\n".join(parts) + "\n"
