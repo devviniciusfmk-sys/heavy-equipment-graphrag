@@ -43,7 +43,7 @@ _NOT_A_CODE_RE = re.compile(
 _THREAD_RE = re.compile(r"m\d{1,2}", re.IGNORECASE)  # M10: a thread size, not a code
 _SERIAL_TOKEN_RE = re.compile(r"(?:sn|ser|s)-?\d+", re.IGNORECASE)
 _MODEL_LIKE_RE = re.compile(r"[A-Za-z]{2,3}[- ]?\d{2,3}[A-Za-z]?")
-_BULLETIN_RE = re.compile(r"(?:sb|tsb|tb|sib|bul)-?\d+[a-z]?", re.IGNORECASE)
+_BULLETIN_RE = re.compile(r"(?:sb|tsb|tb|sib|bul)[- ]?\d+[a-z]?", re.IGNORECASE)
 _BULLETIN_BEFORE_RE = re.compile(r"bulletins?\s*(?:no\.?|number|#)?\s*$", re.IGNORECASE)
 _ID_TOKEN_RE = re.compile(r"[a-z]+\d+[a-z]*")
 

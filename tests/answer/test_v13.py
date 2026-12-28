@@ -263,3 +263,28 @@ def test_verify_does_not_take_coverage_from_the_answer_text(appended: str) -> No
     good = ask("What is the case bolt torque?", "PD-90", 8200)
     tampered = good.model_copy(update={"text": f"{good.text}\n{appended}"})
     assert not verify_answer(request, original, tampered, original).ok
+
+
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize(
+    ("code", "reason"),
+    [
+        ("PX 1001 and PD-1001", "no_evidence"),
+        ("PD-1001 and PX 1001", "no_evidence"),
+        ("PL 1001", "no_evidence"),
+        ("E 99", "no_evidence"),
+        ("SB 99", "no_evidence"),
+        ("SB-99", "no_evidence"),
+        ("PX 310", "missing_model"),
+    ],
+)
+def test_codes_with_spaces_are_refused_for_the_right_reason(code: str, reason: str, mode: str) -> None:
+    _, _, answer = _ask(f"What is the case bolt torque for {code}?", "PD-90", 8200, mode)
+    assert answer.status == "refused" and answer.refusal == reason, answer.text
+    assert "320" not in answer.text
+
+
+@pytest.mark.parametrize("code", ["PD 1001", "PD-1001", "pd1001"])
+def test_a_part_of_the_machine_written_with_a_space_still_answers(code: str) -> None:
+    _, _, answer = _ask(f"What is the case bolt torque for {code}?", "PD-90", 8200, "hybrid")
+    assert answer.status == "answered" and "320 N·m" in answer.text, answer.text
