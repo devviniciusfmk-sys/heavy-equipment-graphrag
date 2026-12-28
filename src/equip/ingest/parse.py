@@ -71,6 +71,7 @@ _REPORT_KEYS = (
     "reviewed_by",
     "reviewed_at",
 )
+SYNTHETIC_NOTICE = "> Synthetic Pampa Ironworks data. Do not use these values on a real machine."
 _CATALOG_HEADER = "part_id,name,superseded_by,model"
 
 
@@ -202,7 +203,12 @@ def _parse_manual(path: Path, label: str) -> ManualDraft:
     close = _find_close(rows, label)
     document = _front_matter(rows[1:close], label)
     draft = ManualDraft(document=document)
-    _parse_sections(rows, close + 1, label, document.id, draft)
+    start = close + 1
+    while start < len(rows) and not rows[start]:
+        start += 1
+    if start < len(rows) and rows[start] == SYNTHETIC_NOTICE:
+        start += 1
+    _parse_sections(rows, start, label, document.id, draft)
     if not draft.sections:
         raise ParseError(label, close + 1, "document has no section")
     return draft
@@ -552,8 +558,8 @@ def _parse_catalog(text: str, label: str) -> list[PartRow]:
         if part_id in seen:
             raise ParseError(label, offset, "part is repeated")
         seen.add(part_id)
-        if model not in MODELS:
-            raise ParseError(label, offset, "line does not match: model")
+        if model not in MODELS or part_id[5:7] != model[:2]:
+            raise ParseError(label, offset, "part id prefix does not match the catalog model")
         parsed.append(
             PartRow(
                 id=part_id,

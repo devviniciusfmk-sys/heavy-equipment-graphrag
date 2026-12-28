@@ -7,6 +7,8 @@ effective: 2024-03-01
 access: dealer
 ---
 
+> Synthetic Pampa Ironworks data. Do not use these values on a real machine.
+
 ## Superseded PD-90 case bolt torque
 
 :::meta
@@ -15,7 +17,7 @@ status: superseded
 models: PD-90
 :::
 
-This crawler tractor section is superseded and is not a current repair. The old torque was 300 N·m on the PD-90 for serials 1 and above. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This crawler tractor section is superseded and is not a current repair. The old torque was 300 N·m on the PD-90 for serials 1 and above.
 
 :::applies
 PD-90 [1,)
@@ -34,7 +36,7 @@ status: superseded
 models: PD-90
 :::
 
-This crawler tractor section is superseded and is not a current repair. The old pressure was 2500 kPa on the PD-90 for serials 1 and above. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This crawler tractor section is superseded and is not a current repair. The old pressure was 2500 kPa on the PD-90 for serials 1 and above.
 
 :::applies
 PD-90 [1,)
@@ -43,61 +45,4 @@ PD-90 [1,)
 :::pressure
 | id | name | quantity | value | unit | serials | procedure |
 | spec:pd90-track-old | Superseded PD-90 track tension | pressure | 2500 | kPa | [1,) | procedure:adjust-track-tension |
-:::
-
-## Daily walk-around
-
-:::meta
-id: service-manual-pd90-rev-a#walk-around
-status: superseded
-models: PD-90
-:::
-
-This superseded check is not a current repair. The crawler tractor daily walk-around is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
-
-:::applies
-PD-90 [1,)
-:::
-
-:::safety
-| id | name |
-| safety:hydraulic-lockout | Hydraulic lockout |
-:::
-
-## Serial plate and model
-
-:::meta
-id: service-manual-pd90-rev-a#serial-plate
-status: superseded
-models: PD-90
-:::
-
-This superseded check is not a current repair. The crawler tractor serial plate and model is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
-
-:::applies
-PD-90 [1,)
-:::
-
-:::safety
-| id | name |
-| safety:hydraulic-lockout | Hydraulic lockout |
-:::
-
-## Grease points
-
-:::meta
-id: service-manual-pd90-rev-a#grease-points
-status: superseded
-models: PD-90
-:::
-
-This superseded check is not a current repair. The crawler tractor grease points is for the PD-90. It does not set a torque or a pressure. Lock out the hydraulic circuit before you work. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
-
-:::applies
-PD-90 [1,)
-:::
-
-:::safety
-| id | name |
-| safety:hydraulic-lockout | Hydraulic lockout |
 :::
