@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from itertools import pairwise
 
@@ -189,6 +190,27 @@ def _part_lines(node: str, an: Analysis, facts: dict[str, Fact]) -> list[str]:
     return [f"Current part: {current}.", f"Replacement chain: {steps_txt}."]
 
 
+_VALUE_KIND_RE = re.compile(r"\b(?:(torque|tighten\w*)|(pressure))\b", re.IGNORECASE)
+
+
+def _no_value_note(
+    request: AskRequest, an: Analysis, facts: dict[str, Fact]
+) -> str | None:
+    """The question asks for a torque or a pressure, a procedure is shown, and no specification
+    of it applies to this serial: say so in one short sentence, so the tools, the part and
+    the warnings below do not read as the missing value."""
+    m = _VALUE_KIND_RE.search(request.question)
+    if m is None:
+        return None
+    blocks = [b for b in an.blocks.values() if kind_of(b.node) == "procedure"]
+    if not blocks or any(spec in facts for b in an.blocks.values() for spec in b.specs):
+        return None
+    what = "torque" if m.group(1) else "pressure"
+    serial = request.machine.serial
+    where = f"serial {serial}" if serial is not None else "this machine"
+    return f"No {what} value is listed for {where}."
+
+
 def _asked_chain(
     request: AskRequest, evidence: Evidence, an: Analysis, lines: list[str]
 ) -> tuple[list[str], list[str]]:
@@ -266,6 +288,9 @@ class TemplateComposer:
     def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
         t0 = time.perf_counter()
         full = evidence
+        early = refusal.early(request, self.known_models)
+        if early is not None:
+            return refusal.from_decision(early, _ms(t0))
         fc = focus(request, full)
         evidence = fc.evidence
         decision = refusal.precheck(request, evidence, self.known_models)
@@ -369,6 +394,9 @@ class TemplateComposer:
         lines, safety, stated = _body_lines(
             an, facts, proven_safety(request, full), hide, required
         )
+        note = _no_value_note(request, an, facts)
+        if note is not None:
+            lines.append(note)
         chain_lines, chain_sections = _asked_chain(request, evidence, an, lines)
         lines.extend(chain_lines)
         stated.extend(chain_sections)

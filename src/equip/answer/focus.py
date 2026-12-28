@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 from equip.answer._graph import chain, code_of, kind_of, steps, supersede_map
 from equip.answer._text import PART_CODE_RE
-from equip.answer.refusal import DEFAULT_KNOWN_MODELS
+from equip.answer.refusal import model_re as _model_re
 from equip.schemas import AskRequest, Evidence, GraphPath
 
 _STOP = frozenset(
@@ -62,20 +62,6 @@ def _words(text: str) -> set[str]:
 _SERIAL_PHRASE_RE = re.compile(
     r"\bserials?(?:\s+(?:number|no\.?|#))?\s*[:#]?\s*\d+\b", re.IGNORECASE
 )
-
-
-def _model_re(models: Iterable[str]) -> re.Pattern[str] | None:
-    """Each model as written with or without a hyphen or space: PD-90, PD90, pd 90.
-    The whole token only: PD-90 never eats the start of the part code PD-9001."""
-    forms = []
-    for model in sorted({m for m in models if m}, key=len, reverse=True):
-        m = re.fullmatch(r"([A-Za-z]+)[\s-]*(\d+)", model.strip())
-        forms.append(
-            rf"{re.escape(m.group(1))}[\s-]?{re.escape(m.group(2))}" if m else re.escape(model)
-        )
-    if not forms:
-        return None
-    return re.compile(rf"(?<![\w-])(?:{'|'.join(forms)})(?![\w-])", re.IGNORECASE)
 
 
 # The name of the source a question points at ("in the service manual", "per the systems
@@ -223,8 +209,9 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
         paths = [p for p in paths if any(s.src in touching or s.dst in touching for s in p.steps)]
         reason = "part_chain"
     if not starts and not members:
-        known = {*DEFAULT_KNOWN_MODELS, request.machine.model or "", evidence.machine.model or ""}
-        qwords = _question_words(q, known)
+        # Only the model of the request leaves the count. Another model in the question is
+        # refused before the focus (refusal.early), never cleaned away.
+        qwords = _question_words(q, {request.machine.model or ""})
         scores = _procedure_scores(evidence, qwords)
         if scores:
             best = max(scores.values())

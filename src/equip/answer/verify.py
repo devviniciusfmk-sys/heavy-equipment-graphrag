@@ -391,6 +391,8 @@ def verify(
     if answer.status == "refused":
         _check_refusal(answer, evidence, out)
         return Verification(tuple(out))
+    if not has_content(answer):
+        out.append(Violation(1, "no_content", ""))
     if answer.confidence is None:
         out.append(Violation(7, "missing_confidence", ""))
     if not answer.citations:
@@ -418,6 +420,18 @@ def verify(
     return Verification(tuple(out))
 
 
+_HEADER_RE = re.compile(r"[\w-]+(?:,\s*serial\s+\d+)?\.?", re.IGNORECASE)
+
+
+def has_content(answer: Answer) -> bool:
+    """An answered text says something besides the machine header ("PD-90, serial 1."):
+    a line of content or a warning. A header alone is not an answer."""
+    if answer.safety:
+        return True
+    lines = [ln.strip() for ln in answer.text.splitlines() if ln.strip()]
+    return any(_HEADER_RE.fullmatch(ln) is None for ln in lines)
+
+
 def failed(violations: Iterable[Violation], latency_ms: int = 0) -> Answer:
     rules = ", ".join(sorted({f"rule {v.rule}" for v in violations}))
     text = f"{refusal.MESSAGES['failed_verification']} ({rules})"
@@ -430,7 +444,10 @@ def enforce(
     answer: Answer,
     full: Evidence | None = None,
 ) -> Answer:
-    """Return the answer when it passes; otherwise a `failed_verification` refusal."""
+    """Return the answer when it passes; otherwise a `failed_verification` refusal. An answer
+    with no content at all (only the machine header) is `no_evidence`: nothing answers it."""
+    if answer.status == "answered" and not has_content(answer):
+        return refusal.refused("no_evidence", latency_ms=answer.latency_ms)
     result = verify(request, evidence, answer, full)
     if result.ok:
         return answer
