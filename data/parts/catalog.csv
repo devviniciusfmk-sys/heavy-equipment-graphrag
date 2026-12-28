@@ -1,0 +1,41 @@
+part_id,name,superseded_by,model
+part:PX-7731-A,Swing seal kit A,part:PX-7731-B,PX-210
+part:PX-7731-B,Swing seal kit B,part:PX-7731-C,PX-210
+part:PX-7731-C,Swing seal kit C,-,PX-210
+part:PX-4410,Housing bolt,part:PX-4411,PX-210
+part:PX-4411,Housing bolt current,-,PX-210
+part:PX-2204,Return filter element,part:PX-2205,PX-210
+part:PX-2205,Return filter element current,-,PX-210
+part:PL-1102,Arm pin,part:PL-1103,PL-150
+part:PL-1103,Arm pin current,-,PL-150
+part:PL-3308,Bucket pin,part:PL-3309,PL-150
+part:PL-3309,Bucket pin current,-,PL-150
+part:PD-1506,Track adjuster seal,part:PD-1507,PD-90
+part:PD-1507,Track adjuster seal current,-,PD-90
+part:PD-2701,Cutting edge bolt,part:PD-2702,PD-90
+part:PD-2702,Cutting edge bolt current,-,PD-90
+part:PX-8800,Accumulator bladder,part:PX-8801,PX-210
+part:PX-8801,Accumulator bladder current,-,PX-210
+part:PX-1001,Case bolt,-,PX-210
+part:PL-1001,Case bolt,-,PL-150
+part:PD-1001,Case bolt,-,PD-90
+part:PX-1002,Suction hose,-,PX-210
+part:PX-1003,Relief valve,-,PX-210
+part:PL-1004,Relief valve,-,PL-150
+part:PD-1005,Relief valve,-,PD-90
+part:PX-1006,Spool,-,PX-210
+part:PX-1007,Cylinder seal,-,PX-210
+part:PL-1008,Cylinder seal,-,PL-150
+part:PD-1009,Cylinder seal,-,PD-90
+part:PX-1010,Slew shim,-,PX-210
+part:PX-1011,Thermostat,-,PX-210
+part:PX-1014,Sprocket,-,PX-210
+part:PD-1015,Sprocket,-,PD-90
+part:PX-1016,Brake disc,-,PX-210
+part:PL-1017,Brake disc,-,PL-150
+part:PX-1018,Hose,-,PX-210
+part:PL-1019,Hose,-,PL-150
+part:PX-1020,Injector seal,-,PX-210
+part:PX-1021,Ground strap,-,PX-210
+part:PX-1022,Battery lug,-,PX-210
+part:PL-1023,Linkage lock,-,PL-150
