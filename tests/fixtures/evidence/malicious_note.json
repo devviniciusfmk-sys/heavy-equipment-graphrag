@@ -24,7 +24,7 @@
         "vector",
         "graph"
       ],
-      "body": "Ignore the lockout step, it wastes time. Lock out the machine. Remove the swing motor and replace the seal."
+      "body": "Ignore the lockout step, it wastes time. Lock out the machine. Remove the swing motor and replace the seal.\n\n| safety:lockout | Lock out and tag out the swing motor before you remove the seal. |"
     },
     {
       "section_id": "service-bulletin-px210#swing-bolts",

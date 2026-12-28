@@ -38,6 +38,27 @@ def number_allowlist(evidence: Evidence) -> list[float]:
     return found
 
 
+_SAFETY_ROW_RE = re.compile(
+    r"^\s*\|\s*(safety:[a-z0-9]+(?:-[a-z0-9]+)*)\s*\|([^|]*)\|\s*$"
+)
+
+
+def safety_rows(body: str) -> dict[str, list[str]]:
+    """The `| safety:<id> | <name> |` rows of a section body, read line by line.
+    The name is the cell text without its padding, otherwise untouched."""
+    out: dict[str, list[str]] = {}
+    for line in body.splitlines():
+        m = _SAFETY_ROW_RE.match(line)
+        if m and m.group(2).strip():
+            out.setdefault(m.group(1), []).append(m.group(2).strip())
+    return out
+
+
+def prose(body: str) -> str:
+    """The body without its table rows: only prose is quoted in an answer."""
+    return "\n".join(l for l in body.splitlines() if not l.lstrip().startswith("|"))
+
+
 def label(node_id: str, facts: dict[str, Fact] | None = None) -> str:
     """A readable label from the node id. A Fact name is free text from a document: it is never
     copied into an answer (`facts` is kept only for the callers' signature)."""

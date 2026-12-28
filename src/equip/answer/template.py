@@ -15,13 +15,13 @@ from equip.answer._graph import (
     kind_of,
     label,
     number_allowlist,
+    prose,
     steps,
 )
 from equip.answer._text import (
     MIN_QUOTE,
     fmt_value,
     norm_unit,
-    norm_ws,
     part_codes,
     quantities,
     same_value,
@@ -33,6 +33,7 @@ from equip.answer.confidence import assess, complete_path
 from equip.answer.verify import (
     enforce,
     failed,
+    proven_safety,
     scope_violations,
     source_violations,
 )
@@ -61,7 +62,7 @@ def _pick_quote(
     ]
     codes = {code_of(f.node_id) for f in allowed if kind_of(f.node_id) == "part"}
     good = []
-    for s in sentences(section.body):
+    for s in sentences(prose(section.body)):
         if not MIN_QUOTE <= len(s) <= MAX_QUOTE or skips_safety(s):
             continue
         if any(
@@ -130,7 +131,7 @@ def _part_lines(node: str, an: Analysis, facts: dict[str, Fact]) -> list[str]:
 
 
 def _body_lines(
-    an: Analysis, facts: dict[str, Fact]
+    an: Analysis, facts: dict[str, Fact], proven: dict[tuple[str, str], str]
 ) -> tuple[list[str], list[str], list[str]]:
     lines: list[str] = []
     safety: list[str] = []
@@ -158,9 +159,9 @@ def _body_lines(
             if part in facts:
                 stated_sections.append(facts[part].section_id)
         for s in block.safety:
-            f = facts.get(s)
-            if f is not None and f.name.strip():
-                safety.append(norm_ws(f.name))
+            name = proven.get((block.node, s))
+            if name is not None:
+                safety.append(name)
     return lines, _unique(safety), _unique(stated_sections)
 
 
@@ -198,7 +199,7 @@ class TemplateComposer:
             return self._text_only(request, evidence, head, reasons, latency_ms)
         facts = facts_by_node(evidence)
         an = analyze(evidence)
-        lines, safety, stated = _body_lines(an, facts)
+        lines, safety, stated = _body_lines(an, facts, proven_safety(request, evidence))
         if evidence.truncated:
             lines.append(
                 "The graph search hit its limit, so this list may be incomplete."
