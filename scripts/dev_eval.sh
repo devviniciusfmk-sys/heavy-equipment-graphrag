@@ -5,7 +5,12 @@ set -euo pipefail
 mkdir -p artifacts/dev
 run=$(mktemp -d artifacts/dev/run-XXXXXXXX)
 ln -s "$(basename "$run")" "$run/latest-link"
-mv -Tf "$run/latest-link" artifacts/dev/latest
+python3 -c 'import os, sys; os.replace(sys.argv[1], "artifacts/dev/latest")' "$run/latest-link"
 echo "Development measurements: $run/results.json"
-uv run --offline --frozen python -m evals.run --factory equip.integration:from_corpus \
-    --split dev --out "$run/results.json"
+factory=equip.integration:from_corpus
+if [[ -n "${DATABASE_URL:-}" ]]; then
+    factory=equip.integration:from_postgres
+fi
+echo "Retriever factory: $factory"
+uv run --offline --frozen python -m evals.run --factory "$factory" \
+    --split dev --benchmark --out "$run/results.json"

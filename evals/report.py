@@ -75,6 +75,7 @@ def render(run: Run) -> str:
     lines = ["# Evaluation report", "", verdict, "",
              f"{run.timestamp} | Commit \x60{run.commit}\x60 | {run.machine}",
              f"Backend: {run.backend} | Split: {run.split} | Held-out round: {run.round or 'none'}",
+             f"Retriever/composer factory: `{run.factory or run.backend}`",
              "", ("All modes use the same verified template in integrated runs. These scores measure "
              "retrieval, rules and refusal. Section recall is the mean of per-case recall@5. "
              "Cases without expected sections have no recall score."), "",

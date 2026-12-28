@@ -98,7 +98,7 @@ def main() -> None:
     cases = load_cases(args.split, args.cases)
     encoded = json.dumps([c.model_dump() for c in cases], sort_keys=True).encode()
     run = Run(backend="integrated" if args.factory else "fixture", split=args.split,
-              timestamp=now, commit=commit, cases_sha256=hashlib.sha256(encoded).hexdigest(),
+              factory=args.factory, timestamp=now, commit=commit, cases_sha256=hashlib.sha256(encoded).hexdigest(),
               round=args.round, machine=machine_description(),
               observations=[ask(case, mode, retriever, composer) for case in cases for mode in MODES])
     if args.benchmark:

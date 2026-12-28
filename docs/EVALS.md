@@ -1,6 +1,6 @@
 # Evaluation protocol
 
-Run `make eval` for 20 development cases across text, graph and hybrid retrieval, then `make report`. Both use the project environment offline. The results JSON and generated Markdown live under `artifacts/dev/latest/`. This target loads the complete corpus into the in-memory retriever and uses the verified template composer in all three modes. The PostgreSQL demo is a separate run.
+Run `make eval` for 20 development cases across text, graph and hybrid retrieval, then `make report`. Both use the project environment offline. The results JSON and generated Markdown live under `artifacts/dev/latest/`. This target loads the complete corpus into the in-memory retriever and uses the verified template composer in all three modes. For a read-only PostgreSQL measurement instead, set DATABASE_URL to a database already populated with the full corpus. The JSON and report identify the factory used. Each run also times 200 dev requests per mode. The PostgreSQL demo creates a separate database.
 
 ## Same questions, different retrieval
 

@@ -31,7 +31,7 @@ I want to know when retrieval finds the right page but returns a value for the w
 make demo
 ```
 
-Install uv, Python 3.13, Make and Docker Compose v2. On the first run, `make demo` can fetch the database image and locked Python dependencies. The demo creates a temporary PostgreSQL database, loads the manuals, asks the same question twice and removes its database on exit. For the 20 development cases, run `make eval` then `make report`. The full-corpus in-memory retriever and the verified composer run offline; the report is saved at `artifacts/dev/latest/report.md`.
+Install uv, Python 3.13, Make and Docker Compose v2. On the first run, `make demo` can fetch the database image and locked Python dependencies. The demo creates a temporary PostgreSQL database, loads the manuals, asks the same question twice and removes its database on exit. For the 20 development cases, run `make eval` then `make report`. With DATABASE_URL unset, the full-corpus in-memory retriever and the verified composer run offline; the report is saved at `artifacts/dev/latest/report.md`.
 
 ## Architecture
 

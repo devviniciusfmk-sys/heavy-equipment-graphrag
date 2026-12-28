@@ -31,7 +31,7 @@ A avaliação separa o erro em que a resposta traz um valor de outra máquina. C
 make demo
 ```
 
-Instale uv, Python 3.13, Make e Docker Compose v2. Na primeira execução, `make demo` pode baixar a imagem do banco e as dependências Python nas versões do projeto. A demo cria um PostgreSQL temporário, carrega os manuais, faz a mesma pergunta para as duas séries e remove o banco ao sair. Rode `make eval` e depois `make report` para avaliar os 20 casos de desenvolvimento. A busca em memória usa o acervo completo e o compositor verificado funciona offline. Abra o relatório em `artifacts/dev/latest/report.md`.
+Instale uv, Python 3.13, Make e Docker Compose v2. Na primeira execução, `make demo` pode baixar a imagem do banco e as dependências Python nas versões do projeto. A demo cria um PostgreSQL temporário, carrega os manuais, faz a mesma pergunta para as duas séries e remove o banco ao sair. Rode `make eval` e depois `make report` para avaliar os 20 casos de desenvolvimento. Com DATABASE_URL ausente, a busca em memória usa o acervo completo e o compositor verificado funciona offline. Abra o relatório em `artifacts/dev/latest/report.md`.
 
 ## Arquitetura
 

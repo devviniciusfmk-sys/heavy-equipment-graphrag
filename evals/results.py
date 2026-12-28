@@ -20,6 +20,7 @@ class Observation(BaseModel):
 class Run(BaseModel):
     version: Literal[1] = 1
     backend: Literal["fixture", "integrated"]
+    factory: str | None = None
     split: Split
     timestamp: str
     commit: str
