@@ -1,6 +1,6 @@
 # Heavy Equipment GraphRAG
 
-Montei esta demonstração local para responder a uma pergunta de oficina. Quando o manual traz duas especificações na mesma página, qual vale para a máquina à sua frente? A Pampa Ironworks é fictícia. Os manuais são sintéticos e não contêm dados de clientes. **Não use esses valores em uma máquina real.**
+Montei esta demonstração local para responder a uma pergunta de oficina. Quando o manual remete a um boletim para as séries mais recentes, qual torque vale para a máquina à sua frente? A Pampa Ironworks é fictícia. Os manuais são sintéticos e não contêm dados de clientes. **Não use esses valores em uma máquina real.**
 
 [English](README.md) · [Relatório visual](docs/site/index.html)
 
@@ -8,10 +8,10 @@ Montei esta demonstração local para responder a uma pergunta de oficina. Quand
 
 “Para a falha E42, qual é o torque da vedação do motor de giro?” Na PX-210, a especificação muda a partir da série 5000. O grafo liga a E42 à vedação desgastada, ao procedimento de troca e à especificação da série consultada. A resposta cita a seção que sustenta o valor.
 
-| Série da PX-210 | Resposta esperada nos manuais sintéticos |
-|---|---|
-| 4200 | 210 N·m |
-| 5200 | 245 N·m |
+| Série da PX-210 | Torque esperado | Fonte usada pela demo |
+|---|---|---|
+| 4200 | 210 N·m | [Manual de serviço, revisão B](data/manuals/px210/service-b.md) |
+| 5200 | 245 N·m | [Boletim de serviço](data/manuals/px210/bulletin.md) |
 
 O [script da demo](scripts/demo.py) faz as duas consultas, confere as unidades e o caminho até a fonte e acusa falha se uma resposta contiver o torque da outra série.
 
@@ -39,17 +39,17 @@ Para medir os casos de desenvolvimento, rode `make eval` e depois `make report`.
 
 ## Como a resposta é construída
 
-A importação transforma seções estruturadas dos manuais em trechos, fatos e relações. Cada relação registra a fonte e as máquinas a que se aplica. Um modelo fixo de texto organiza as evidências. O verificador confere citações, unidades, caminho e avisos de segurança obrigatórios. Se a especificação depender de uma série ausente ou houver divergência entre fontes aplicáveis, o sistema explica a recusa. [Decisões de projeto](docs/DECISIONS.md)
+A importação transforma seções estruturadas dos manuais em trechos, fatos e relações. Cada relação registra a fonte e as máquinas a que se aplica. Um formato fixo de resposta organiza as evidências. O verificador confere citações, unidades, caminho e avisos de segurança obrigatórios. Se a especificação depender de uma série ausente ou houver divergência entre fontes aplicáveis, o sistema explica a recusa. [Decisões de projeto](docs/DECISIONS.md)
 
 ## Limites e planos para a v2
 
 Esta versão lê texto estruturado. Fotos, vídeos e páginas escaneadas ficam fora do escopo atual. A demo roda localmente. [Plano de implantação](docs/DEPLOY.md)
 
 - Medir a busca por palavras-chave com e sem vetores nos mesmos casos.
-- Comparar um modelo de linguagem com o modelo fixo de resposta.
+- Comparar as respostas de um modelo de linguagem com as produzidas pelo formato fixo.
 - Testar um agente que pede a série ausente antes de consultar a especificação.
 - Extrair tabelas de manuais escaneados e comparar as células revisadas por uma pessoa com os valores de referência.
 
 ## Como construí
 
-Comecei em dezembro de 2026 com um manual sintético que trazia os dois torques no mesmo parágrafo. Usei agentes de código para desenvolver a importação, a busca, a verificação e a avaliação a partir de um contrato comum. A demo com duas séries permite repetir a pergunta de oficina que deu origem ao projeto.
+Comecei em dezembro de 2026 com um [exemplo em SQL](tests/fixtures/mini.sql) que reunia os dois torques no mesmo parágrafo. Usei agentes de código para desenvolver a importação, a busca, a verificação e a avaliação a partir de um contrato comum. A demo com duas séries permite repetir a pergunta de oficina que deu origem ao projeto.

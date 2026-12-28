@@ -22,7 +22,7 @@ Use `make report` for the latest integrated development JSON, or `make report RE
 
 Read the per-group results as counts with their denominators. Recall@5 measures how many expected sections appeared among the first five. A complete path also needs the right links in order. Read required values alongside wrong-machine values, and correct refusals alongside undue refusals. The confidence breakdown counts correct and incorrect answers at each level. Latency percentiles describe the recorded machine and backend.
 
-The integrated factories use keyword search for text retrieval and combine keywords with graph traversal in hybrid mode. The PostgreSQL adapter supports vector retrieval with a supplied encoder and matching stored embeddings. The comparison above measures the keyword and graph configurations.
+The integrated factories use keyword search for text retrieval and combine keywords with graph traversal in hybrid mode. The PostgreSQL adapter supports vector retrieval with a supplied encoder and matching stored embeddings. The modes measured by `make eval` are keywords alone, graph alone and keywords with graph traversal.
 
 Release requires zero wrong-machine values in the hybrid test campaign across the agreed suite. Keep any failing cases visible. The latency protocol calls for two hundred requests with hardware recorded alongside the timings.
 

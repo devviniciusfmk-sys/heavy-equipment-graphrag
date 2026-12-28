@@ -1,6 +1,6 @@
 # Heavy Equipment GraphRAG
 
-I built this local demo to answer a workshop question. When a manual lists two specifications on the same page, which one applies to the machine in front of you? Pampa Ironworks is fictional. Its service manuals are synthetic and contain no customer data. **Do not use these values on a real machine.**
+I built this local demo to answer a workshop question. When a service manual refers you to a bulletin for later serials, which torque applies to the machine in front of you? Pampa Ironworks is fictional. Its service manuals are synthetic and contain no customer data. **Do not use these values on a real machine.**
 
 [Português do Brasil](README.pt-BR.md) · [Illustrated field report](docs/site/index.html)
 
@@ -8,10 +8,10 @@ I built this local demo to answer a workshop question. When a manual lists two s
 
 “For fault E42, what torque applies to the swing motor seal?” The PX-210 specification changes at serial 5000. The graph follows E42 to the worn seal, the replacement procedure and the specification for the requested serial. The answer cites the section that supports the value.
 
-| PX-210 serial | Expected answer in the synthetic manuals |
-|---|---|
-| 4200 | 210 N·m |
-| 5200 | 245 N·m |
+| PX-210 serial | Expected torque | Source used by the demo |
+|---|---|---|
+| 4200 | 210 N·m | [Service manual, revision B](data/manuals/px210/service-b.md) |
+| 5200 | 245 N·m | [Service bulletin](data/manuals/px210/bulletin.md) |
 
 The [demo script](scripts/demo.py) asks both questions, checks the units and the cited path, and fails if either answer includes the other serial’s torque.
 
@@ -52,4 +52,4 @@ This version handles structured text. Photos, video and scanned pages are outsid
 
 ## How I built it
 
-I started in December 2026 with a synthetic manual where a single paragraph contains both torque values. I used coding agents to build the importer, retriever, verifier and evaluator against a shared contract. The two-serial demo keeps the original workshop question reproducible.
+I started in December 2026 with a [small SQL example](tests/fixtures/mini.sql) that put both torque values in one paragraph. I used coding agents to build the importer, retriever, verifier and evaluator against a shared contract. The two-serial demo keeps the original workshop question reproducible.
