@@ -141,7 +141,7 @@ def model_re(models: Iterable[str]) -> re.Pattern[str] | None:
     for model in sorted({m for m in models if m}, key=len, reverse=True):
         m = re.fullmatch(r"([A-Za-z]+)[\s-]*(\d+)", model.strip())
         forms.append(
-            rf"{re.escape(m.group(1))}[\s-]?{re.escape(m.group(2))}" if m else re.escape(model)
+            rf"{re.escape(m.group(1))}\s*-?\s*{re.escape(m.group(2))}" if m else re.escape(model)
         )
     if not forms:
         return None
@@ -162,7 +162,8 @@ def other_models(question: str, model: str, known: Iterable[str]) -> list[str]:
 
 
 _DASHES = dict.fromkeys(
-    map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2043\u2212\u2e3a\u2e3b\ufe58\ufe63\uff0d\u00ad"), "-"
+    map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2043\u2212\u2e3a\u2e3b\ufe58\ufe63\uff0d\u00ad"
+    "\u058a\u05be\u1806\u2e17\u2e1a\u2e40\u301c\u3030\u30a0\ufe31\ufe32\u207b\u208b\u02d7"), "-"
 )
 _SPACES = re.compile(r"[\s\u00a0\u1680\u180e\u2000-\u200b\u202f\u205f\u2060\u3000\ufeff]+")
 
@@ -183,8 +184,8 @@ def normalized(request: AskRequest) -> AskRequest:
 # A serial is written after a marker: serial, serials, serial number(s), S/N, SN.
 _MARK = r"(?:serials?(?:\s+(?:numbers?|nos?\.?|#))?|s/n|sn)"
 _AFTER_MARK = rf"\b{_MARK}(?![\w-])\s*(?:[:#=]|is|are|of)?\s*"
-_NUM = r"(\d{1,3}(?:,\d{3})+|\d+)(?![\w-])"
-_NUM_DASH = r"(\d{1,3}(?:,\d{3})+|\d+)(?!\w)"  # may be followed by "-": 4000-7999
+_NUM = r"(\d{1,3}(?:,\d{3})+|\d+)(?![\w-]|[.,]\d)"
+_NUM_DASH = r"(\d{1,3}(?:,\d{3})+|\d+)(?!\w|[.,]\d)"  # may be followed by "-": 4000-7999
 _OPS: tuple[tuple[str, str], ...] = (
     ("lt", (r"up\s+to\s+but\s+not\s+including|before|below|under|prior\s+to|earlier\s+than|until|"
            r"preceding|less\s+than|lower\s+than|smaller\s+than|<")),
@@ -205,6 +206,11 @@ def _ranges() -> tuple[tuple[re.Pattern[str], str], ...]:
     out: list[tuple[str, str]] = []
     # An excluded serial: "not serial 3000", "except serial 3000", "serial is not 3000".
     neg = r"not|except|excluding|other\s+than|apart\s+from|besides|without|but\s+not"
+    flip = {"le": "gt", "ge": "lt", "lt": "ge", "gt": "le"}
+    for kind in ("le", "ge", "lt", "gt"):
+        rx = _op_re((kind,))
+        out.append((rf"\b(?:not|no)\s+(?:{rx})\s*{_AFTER_MARK}{_NUM}", flip[kind]))
+        out.append((rf"{_AFTER_MARK}(?:(?:is|are)\s+)?(?:not|no)\s+(?:{rx})\s*{_NUM}", flip[kind]))
     out.append((rf"(?:{neg})\s+(?:the\s+)?{_AFTER_MARK}{_NUM}", "ne"))
     out.append((rf"{_AFTER_MARK}(?:(?:is|are)\s+)?(?:not|isn't|aren't|!=|\u2260)\s*(?:{_MARK}\s*)?{_NUM}", "ne"))
     # between A and B, from A to B, A-B, A to B
@@ -234,6 +240,10 @@ _UNREAD_RES = (
 )
 
 
+_EXCLUSIVE_RE = re.compile(r"\b(?:exclusive|exclusively|excluded|not\s+included|non-inclusive)\b", re.IGNORECASE)
+_STRICT = {"eq": "ne", "ge": "gt", "le": "lt"}
+
+
 def _consume(question: str) -> tuple[list[tuple[str, int, int]], str]:
     text = normalize_question(question)
     found: list[tuple[str, int, int]] = []
@@ -247,6 +257,11 @@ def _consume(question: str) -> tuple[list[tuple[str, int, int]], str]:
             return " # "
 
         text = pattern.sub(take, text)
+    if _EXCLUSIVE_RE.search(text):
+        # "exclusive" or "excluded" next to a serial limit: the limit itself is out.
+        found = [
+            (("sbetween" if k == "between" else _STRICT.get(k, k)), a, b) for k, a, b in found
+        ]
     return found, text
 
 
@@ -289,6 +304,7 @@ def serial_excluded(question: str, serial: int | None) -> bool:
         "ge": lambda a, b: serial >= a,
         "gt": lambda a, b: serial > a,
         "between": lambda a, b: min(a, b) <= serial <= max(a, b),
+        "sbetween": lambda a, b: min(a, b) < serial < max(a, b),
     }
     if any(not checks[k](a, b) for k, a, b in serial_constraints(question)):
         return True

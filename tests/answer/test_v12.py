@@ -109,6 +109,15 @@ FORMS = [
     ("serial != 8000", 8001, 8000),
     ("excluding serial 8000", 8001, 8000),
     ("serial \u2265 3000 but not S/N 3000", 3001, 3000),
+    ("S/N 3000 exclusive", 3001 - 2, 3000),
+    ("serial between 2900 and 3000, exclusive of the endpoints", 2950, 3000),
+    ("S/N >= 3000 exclusive", 3001, 3000),
+    ("not at or above serial 3000", 2999, 3000),
+    ("not above serial 3000", 3000, 3001),
+    ("not before serial 3000", 3000, 2999),
+    ("no later than serial 3000", 3000, 3001),
+    ("no earlier than serial 3000", 3000, 2999),
+    ("except S/N 3000", 3001, 3000),
 ]
 
 
@@ -139,6 +148,9 @@ def test_every_form_on_the_corpus_refuses_outside_and_answers_inside(
         "What is the track tension for S/N 12-A?",
         "What is the track tension for serial range roughly 8000 ish?",
         "What is the track tension 4000 serial?",
+        "Arm pin torque, serial 3000.5?",
+        "Arm pin torque, S/N 2.999?",
+        "Arm pin torque, S/N 3000-AB?",
     ],
 )
 def test_a_serial_the_rules_do_not_read_is_refused(question: str) -> None:
@@ -330,3 +342,32 @@ def test_the_review_exclusion_case_on_the_corpus() -> None:
     assert "N·m" not in a.text
     b = ask(q.replace("not serial 3000", "not serial 2999"), "PL-150", 3000)
     assert b.refusal != "missing_serial"
+
+
+@pytest.mark.parametrize("dash", ["\u2e17", "\u058a", "\u2010", "\u2011", "\uff0d", "\u2212", "\u2009\u2011\u2009", " - "])
+def test_other_model_with_rare_dashes_and_spaces_around(dash: str) -> None:
+    a = ask(f"What return filter pressure does the PL{dash}150 use?", "PX-210", 3021)
+    assert a.status == "refused" and a.refusal == "missing_model", (ascii(dash), a.text)
+
+
+@pytest.mark.parametrize("dash", ["\u2e17", "\u2009\u2011\u2009", " \u2013 ", "\u058a"])
+def test_own_model_with_rare_dashes_still_answers(dash: str) -> None:
+    a = ask(f"What return filter pressure does the PL{dash}150 use?", "PL-150", 3021)
+    assert a.status == "answered" and "850 kPa" in a.text, (ascii(dash), a.text)
+
+
+@pytest.mark.parametrize(
+    "clause",
+    ["not serial 3000", "except S/N 3000", "S/N 3000 exclusive", "serial 3000.5",
+     "serial between 2900 and 3000, exclusive of the endpoints", "not at or above serial 3000"],
+)
+def test_review_exclusion_forms_on_the_corpus(clause: str) -> None:
+    a = ask(f"Arm pin PL-1103 torque, {clause}?", "PL-150", 3000)
+    assert a.status == "refused" and a.refusal == "missing_serial", (clause, a.text)
+    assert "N·m" not in a.text
+
+
+@pytest.mark.parametrize("clause", ["S/N 3000 only and no others", "not above serial 3000", "serial 3000"])
+def test_review_controls_still_answer(clause: str) -> None:
+    a = ask(f"Arm pin PL-1103 torque, {clause}?", "PL-150", 3000)
+    assert a.status == "answered" and "175 N·m" in a.text
