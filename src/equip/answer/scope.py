@@ -98,9 +98,34 @@ _SHORT_WORDS = frozenset(
 )
 
 
+# px:1001, Px (1001), px #1001: a short prefix in any case, a separator, a number. The prefix is
+# a code only when it is not an English word (_SHORT_WORDS), so "no: 12" is left alone.
+_SHORT_SEP_RE = re.compile(
+    r"(?<![\w/-])([A-Za-z]{2,3}|[Ee])[ \t\xa0]*[:#(\[/_][ \t\xa0]*[:#(\[]?[ \t\xa0]*(\d{2,12})(?![\w])"
+)
+# The two letters apart in one case: p x 1001, S b 99 (not "a b 12" or "m x 12").
+_LETTERS_APART_RE = re.compile(
+    r"(?<![\w/-])([A-Za-z])[ \t\xa0.-]([A-Za-z])[ \t\xa0.-](\d{2,12})(?![\w])"
+)
+_NOT_APART = frozenset(["a", "i", "m", "x"])
+
+
 def tidy_question(text: str) -> str:
     """The question with the codes typed apart or in lower case written as PX-1001."""
     text = _APART_RE.sub(lambda m: f"{m.group(1)}-", text)
+
+    def short(m: re.Match[str]) -> str:
+        if m.group(1).casefold() in _SHORT_WORDS:
+            return m.group(0)
+        return f"{m.group(1).upper()}-{m.group(2)}"
+
+    def apart(m: re.Match[str]) -> str:
+        if m.group(1).casefold() in _NOT_APART:
+            return m.group(0)
+        return f"{m.group(1).upper()}{m.group(2).upper()}-{m.group(3)}"
+
+    text = _SHORT_SEP_RE.sub(short, text)
+    text = _LETTERS_APART_RE.sub(apart, text)
 
     def upper(m: re.Match[str]) -> str:
         if m.group(1).casefold() in _SHORT_WORDS:
