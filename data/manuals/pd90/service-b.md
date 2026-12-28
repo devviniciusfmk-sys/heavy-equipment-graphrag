@@ -109,10 +109,15 @@ status: current
 models: PD-90
 :::
 
-This current crawler tractor manual states the cutting edge bolt torque as 410 N·m for the PD-90, serials 1 up to but not including 8000. Another current source states a different torque for the same serials. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+If the cutting edge is bent, this service manual lists the cutting edge bolt torque as 410 N·m for the PD-90, serials 1 up to but not including 8000. Another current source states a different torque for the same serials. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
 
 :::applies
 PD-90 [1,)
+:::
+
+:::symptom
+| id | name | indicates |
+| symptom:bent-cutting-edge | Cutting edge is bent | cause:bent-cutting-edge |
 :::
 
 :::cause

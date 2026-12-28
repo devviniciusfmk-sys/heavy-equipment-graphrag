@@ -54,10 +54,15 @@ status: current
 models: PL-150
 :::
 
-This wheel loader section covers PL-150 arm pin torque before serial 3000. It applies to the PL-150, serials 1 up to but not including 3000. The torque is 150 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+This wheel loader section covers PL-150 arm pin torque before serial 3000. It applies to the PL-150, serials 1 up to but not including 3000. Arm pin play points to the pin bushing. The torque is 150 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
 
 :::applies
 PL-150 [1,)
+:::
+
+:::symptom
+| id | name | indicates |
+| symptom:arm-pin-play | Arm pin play | cause:loose-pin-bushing |
 :::
 
 :::cause

@@ -36,7 +36,7 @@ def test_corpus_meets_the_size_targets() -> None:
     assert _kind_count(graph, "cause") == 25
     assert _kind_count(graph, "procedure") == 20
     assert _kind_count(graph, "part") == 40
-    assert _kind_count(graph, "spec") == 40
+    assert _kind_count(graph, "spec") == 41
     assert len(graph.field_reports) == 20
     assert len(graph.documents) == 14
 

@@ -156,10 +156,20 @@ status: current
 models: PD-90
 :::
 
-This crawler tractor section covers PD-90 sprocket nut torque. It applies to the PD-90, serials 1 and above. The torque is 560 N·m. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
+Unusual noise at the PD-90 final drive may point to a worn sprocket. Before serial 8000, the sprocket nut torque is 560 N·m. From serial 8000, see the separate late-series section. Synthetic Pampa Ironworks value. Do not use these values on a real machine.
 
 :::applies
 PD-90 [1,)
+:::
+
+:::symptom
+| id | name | indicates |
+| symptom:unusual-noise | Unusual noise | cause:worn-sprocket |
+:::
+
+:::cause
+| id | name | located_in | fixed_by |
+| cause:worn-sprocket | Worn sprocket | component:final-drive | procedure:replace-sprocket |
 :::
 
 :::procedure
@@ -184,7 +194,26 @@ PD-90 [1,)
 
 :::torque
 | id | name | quantity | value | unit | serials | procedure |
-| spec:pd90-sprocket | PD-90 sprocket nut torque | torque | 560 | N·m | [1,) | procedure:replace-sprocket |
+| spec:pd90-sprocket | PD-90 sprocket nut torque | torque | 560 | N·m | [1,8000) | procedure:replace-sprocket |
+:::
+
+## PD-90 sprocket nut torque from serial 8000
+
+:::meta
+id: service-manual-pd90-systems#sprocket-late
+status: current
+models: PD-90
+:::
+
+The PD-90 late-series sprocket uses a revised retaining nut. For serial 8000 and later the sprocket nut torque is 585 N·m.
+
+:::applies
+PD-90 [8000,)
+:::
+
+:::torque
+| id | name | quantity | value | unit | serials | procedure |
+| spec:pd90-sprocket-late | PD-90 late-series sprocket nut torque | torque | 585 | N·m | [8000,) | procedure:replace-sprocket |
 :::
 
 ## Cab air filter
