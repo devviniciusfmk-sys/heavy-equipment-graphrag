@@ -28,18 +28,36 @@ def facts_by_node(evidence: Evidence) -> dict[str, Fact]:
 
 
 def number_allowlist(evidence: Evidence) -> list[float]:
-    """Numbers the answer may show: Fact values and digits inside node ids."""
-    found = [f.value for f in evidence.facts if f.value is not None]
-    texts = [f.node_id for f in evidence.facts]
+    """Numbers the answer may show as values: the Fact values. A serial limit of an edge is
+    not here: it is allowed only inside a serial phrase (see `serial_limits`)."""
+    return [f.value for f in evidence.facts if f.value is not None]
+
+
+def serial_limits(evidence: Evidence, *serials: int | None) -> tuple[int, ...]:
+    """The serial numbers of the graph: edge limits and the machine serials. They justify a
+    serial phrase ("before serial 5000") and nothing else."""
+    found: set[int] = {s for s in serials if s is not None}
+    if evidence.machine.serial is not None:
+        found.add(evidence.machine.serial)
     for st in steps(evidence.paths):
-        texts.extend([st.src, st.dst])
-        # The serial limits of an edge are data of the graph: "before serial 5000" is backed.
-        found.append(float(st.serial_from))
+        found.add(st.serial_from)
         if st.serial_to is not None:
-            found.append(float(st.serial_to))
-    for t in texts:
-        found.extend(float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", t))
-    return found
+            found.add(st.serial_to)
+    return tuple(sorted(found))
+
+
+def id_labels(evidence: Evidence) -> list[str]:
+    """The labels the composer spells from node ids. Their digits (`before 5000`) come from
+    the id, so they are allowed only as that exact label."""
+    nodes = {f.node_id for f in evidence.facts}
+    for st in steps(evidence.paths):
+        nodes.update((st.src, st.dst))
+    out = []
+    for n in nodes:
+        for text in (label(n), sentence_case(label(n)), warning_text(n)):
+            if any(c.isdigit() for c in text) and any(c.isalpha() for c in text):
+                out.append(text.rstrip("."))
+    return out
 
 
 _MODEL_WORD = re.compile(r"^([A-Za-z]{2})(\d{2,3})$")

@@ -105,6 +105,33 @@ def cites_failure(question: str, evidence: Evidence) -> bool:
     return bool(cited_starts(question, evidence))
 
 
+def _with_safety(kept: list[GraphPath], everything: list[GraphPath]) -> list[GraphPath]:
+    """Add the original paths that carry a REQUIRES_SAFETY edge of a procedure that is kept.
+    Without them a procedure would be shown with its warning dropped. A path is added only
+    when it ends at the safety edge and every edge before it is already kept, so it brings
+    no new content besides the warning."""
+    procedures = {
+        n
+        for p in kept
+        for s in p.steps
+        for n in (s.src, s.dst)
+        if kind_of(n) == "procedure"
+    }
+    have = {s.edge_id for p in kept for s in p.steps}
+    out = list(kept)
+    for p in everything:
+        if p in out or not p.steps:
+            continue
+        last = p.steps[-1]
+        if (
+            last.rel == "REQUIRES_SAFETY"
+            and last.src in procedures
+            and all(s.edge_id in have for s in p.steps[:-1])
+        ):
+            out.append(p)
+    return out
+
+
 def _keep(evidence: Evidence, paths: list[GraphPath]) -> Evidence:
     nodes = {n for p in paths for s in p.steps for n in (s.src, s.dst)}
     facts = [f for f in evidence.facts if f.node_id in nodes]
@@ -165,6 +192,7 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
             reason = "procedure_words"
     if not paths:
         return Focus(_keep(evidence, []), starts, members, "no_match", len(evidence.paths))
+    kept = _with_safety(paths, list(evidence.paths))
     return Focus(
-        _keep(evidence, paths), starts, members, reason, len(evidence.paths) - len(paths)
+        _keep(evidence, kept), starts, members, reason, len(evidence.paths) - len(kept)
     )

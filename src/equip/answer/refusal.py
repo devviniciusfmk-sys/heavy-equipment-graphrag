@@ -72,14 +72,15 @@ def _words(text: str, model: str | None) -> frozenset[str]:
 
 
 def _same_quantity(a: Fact, b: Fact, model: str | None) -> bool:
-    """Two specs are the same component when their node ids name the same words (the id is
-    structure, the name is free text), or when their names are equal. `guard bolt` and `bolt`
-    stay different components."""
+    """Two specs are the same component when their node ids name the same words. The id is
+    structure; a `Fact.name` is free text and never decides. `guard bolt` and `bolt` stay
+    different components. When an id carries no word at all (`spec:11`), the identity is
+    unknown: the two specs count as the same component, so differing values are refused
+    instead of being released on the strength of a name."""
     ia, ib = _words(code_of(a.node_id), model), _words(code_of(b.node_id), model)
     if ia and ib:
         return ia == ib
-    na, nb = _words(a.name, model), _words(b.name, model)
-    return bool(na) and na == nb
+    return True
 
 
 def find_conflicts(evidence: Evidence) -> list[Fact]:
@@ -174,9 +175,26 @@ def _cover_sections(facts: list[Fact], limit: int = 6) -> list[Fact]:
     return chosen
 
 
-def conflict_text(facts: list[Fact], procedures: dict[str, str] | None = None) -> str:
+def shown_facts(facts: list[Fact]) -> list[Fact]:
+    """The facts a conflict refusal states, one per disagreeing section first."""
+    return _cover_sections(facts)
+
+
+def conflict_text(
+    facts: list[Fact],
+    procedures: dict[str, str] | None = None,
+    with_values: bool = True,
+) -> str:
     """Only ids and numbers: procedure id, value, unit, section id. A free name from a
-    document is never copied into the refusal."""
+    document is never copied into the refusal. Without proof of every value
+    (`with_values=False`) no number is stated at all."""
+    if not with_values:
+        sections = ", ".join(dict.fromkeys(f.section_id for f in _cover_sections(facts)))
+        return (
+            MESSAGES["conflicting_sources"]
+            + " The cited sections do not let me show their values, so I state none. "
+            + f"Sources: {sections}."
+        )
     procs = procedures or {}
     parts = []
     for f in _cover_sections(facts):
@@ -202,11 +220,13 @@ def refused(
     )
 
 
-def from_decision(decision: Decision, latency_ms: int = 0) -> Answer:
+def from_decision(
+    decision: Decision, latency_ms: int = 0, with_values: bool = True
+) -> Answer:
     if decision.reason == "conflicting_sources" and decision.facts:
         return refused(
             decision.reason,
-            conflict_text(decision.facts, decision.procedures),
+            conflict_text(decision.facts, decision.procedures, with_values),
             latency_ms,
         )
     return refused(decision.reason, None, latency_ms)
