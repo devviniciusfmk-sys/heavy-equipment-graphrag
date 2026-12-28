@@ -45,7 +45,7 @@ def main() -> None:
         answer = composer.compose(request, evidence)
         print(f"\nPX-210 | serial {serial} | {question}")
         for warning in answer.safety:
-            print(f"Safety: {warning}")
+            print(warning if warning.startswith("Safety:") else f"Safety: {warning}")
         print(answer.text)
         for cite in answer.citations:
             print(f"{cite.section_id}: {cite.quote}")
