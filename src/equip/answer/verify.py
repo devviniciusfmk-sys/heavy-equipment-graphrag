@@ -378,6 +378,43 @@ def _check_refusal(
             out.append(Violation(4, "safety_text_tells_to_skip", c.quote[:40]))
 
 
+_ABSENT_RE = re.compile(r"No (torque|pressure) value is listed for", re.IGNORECASE)
+_UNIT_KINDS = {
+    "torque": ("n·m", "nm", "n.m", "lbf", "lb-ft", "ft-lb"),
+    "pressure": ("kpa", "mpa", "bar", "psi"),
+}
+
+
+def listed_values(full: Evidence, procedures: Iterable[str], kind: str) -> list[Fact]:
+    """The facts with a value, of `kind` (torque or pressure), that the ORIGINAL Evidence
+    holds for these procedures. A unit of no known kind counts, so a doubt never turns into
+    "no value is listed"."""
+    wanted = set(procedures)
+    specs = {st.dst for st in steps(full.paths) if st.rel == "HAS_SPEC" and st.src in wanted}
+    out = []
+    for f in full.facts:
+        if f.node_id not in specs or f.value is None:
+            continue
+        unit = norm_unit(f.unit).casefold()
+        known = [k for k, units in _UNIT_KINDS.items() if unit in units]
+        if not known or kind in known:
+            out.append(f)
+    return out
+
+
+def _check_absence(
+    answer: Answer, evidence: Evidence, full: Evidence, out: list[Violation]
+) -> None:
+    """"No torque value is listed" is a claim about the documents. It is false when the Evidence
+    as received lists one for a procedure the answer shows."""
+    m = _ABSENT_RE.search(answer.text)
+    if m is None:
+        return
+    shown = {n for st in steps(evidence.paths) for n in (st.src, st.dst) if kind_of(n) == "procedure"}
+    if listed_values(full, shown, m.group(1).casefold()):
+        out.append(Violation(1, "absence_not_proven", m.group(1)))
+
+
 def verify(
     request: AskRequest,
     evidence: Evidence,
@@ -387,12 +424,14 @@ def verify(
     """`evidence` is what the answer was built from. `full` is the Evidence as received, when
     the answer was built from a focused part of it: the safety obligations of every procedure
     shown are read there, so focusing can never drop a required warning."""
+    request = refusal.normalized(request)
     out: list[Violation] = []
     if answer.status == "refused":
         _check_refusal(answer, evidence, out)
         return Verification(tuple(out))
     if not has_content(answer):
         out.append(Violation(1, "no_content", ""))
+    _check_absence(answer, evidence, full or evidence, out)
     if answer.confidence is None:
         out.append(Violation(7, "missing_confidence", ""))
     if not answer.citations:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
@@ -56,6 +57,17 @@ def is_out_of_scope(question: str) -> bool:
 
 def asks_for_value(question: str) -> bool:
     return _VALUE_QUESTION_RE.search(question) is not None
+
+
+_SPEC_QUESTION_RE = re.compile(
+    r"\b(torque|tighten\w*|pressure|spec|specification|capacity|how much|what value)\b",
+    re.IGNORECASE,
+)
+
+
+def asks_for_spec(question: str) -> bool:
+    """The question asks for a measured value (torque, pressure, ...), not only for a part."""
+    return _SPEC_QUESTION_RE.search(question) is not None
 
 
 _NOISE = frozenset(
@@ -144,48 +156,125 @@ def other_models(question: str, model: str, known: Iterable[str]) -> list[str]:
         if other.casefold() == model.casefold():
             continue
         pattern = model_re([other])
-        if pattern is not None and pattern.search(question):
+        if pattern is not None and pattern.search(normalize_question(question)):
             out.append(other)
     return out
 
 
-_SER = r"serials?(?:\s+(?:number|no\.?|#))?\s*[:#]?\s*(\d+)"
-_RANGE_RES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
-    (re.compile(rx, re.IGNORECASE), kind)
-    for rx, kind in (
-        (rf"(?:between\s+)?{_SER}\s*(?:to|through|thru|-|\u2013|and)\s*(?:serials?\s*)?(\d+)", "between"),
-        (rf"up\s+to\s+but\s+not\s+including\s+{_SER}", "lt"),
-        (rf"(?:up\s+to(?:\s+and\s+including)?|through|thru)\s+{_SER}", "le"),
-        (rf"(?:before|below|under|prior\s+to|earlier\s+than|until|preceding)\s+{_SER}", "lt"),
-        (rf"(?:from|since|starting\s+(?:at|from|with)|beginning\s+(?:at|with)|at\s+or\s+above|on\s+or\s+after)\s+{_SER}", "ge"),
-        (rf"(?:after|above|beyond|over|later\s+than|following)\s+{_SER}", "gt"),
-        (rf"{_SER}\s+(?:and|or)\s+(?:later|above|up|onwards?|newer|higher)", "ge"),
-        (rf"{_SER}\s+(?:and|or)\s+(?:earlier|below|lower|older)", "le"),
-        (rf"{_SER}", "eq"),
-    )
+_DASHES = dict.fromkeys(
+    map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2043\u2212\u2e3a\u2e3b\ufe58\ufe63\uff0d\u00ad"), "-"
 )
+_SPACES = re.compile(r"[\s\u00a0\u1680\u180e\u2000-\u200b\u202f\u205f\u2060\u3000\ufeff]+")
+
+
+def normalize_question(question: str) -> str:
+    """The one reading of the question: NFKC, every hyphen and dash as "-", every special space
+    as a plain space. Model, serial, part and fault are all read from this text. It is
+    idempotent, so any entry point may apply it again."""
+    text = unicodedata.normalize("NFKC", question).translate(_DASHES)
+    return _SPACES.sub(" ", text).strip()
+
+
+def normalized(request: AskRequest) -> AskRequest:
+    q = normalize_question(request.question)
+    return request if q == request.question else request.model_copy(update={"question": q})
+
+
+# A serial is written after a marker: serial, serials, serial number(s), S/N, SN.
+_MARK = r"(?:serials?(?:\s+(?:numbers?|nos?\.?|#))?|s/n|sn)"
+_AFTER_MARK = rf"\b{_MARK}(?![\w-])\s*(?:[:#=]|is|are|of)?\s*"
+_NUM = r"(\d{1,3}(?:,\d{3})+|\d+)(?![\w-])"
+_NUM_DASH = r"(\d{1,3}(?:,\d{3})+|\d+)(?!\w)"  # may be followed by "-": 4000-7999
+_OPS: tuple[tuple[str, str], ...] = (
+    ("lt", (r"up\s+to\s+but\s+not\s+including|before|below|under|prior\s+to|earlier\s+than|until|"
+           r"preceding|less\s+than|lower\s+than|smaller\s+than|<")),
+    ("le", (r"up\s+to(?!\s+but\s+not)(?:\s+and\s+including)?|through|thru|at\s+most|no\s+more\s+than|not\s+above|"
+           r"<=|\u2264|=<")),
+    ("ge", (r"from|since|starting\s+(?:at|from|with)|beginning\s+(?:at|with)|at\s+or\s+above|"
+           r"on\s+or\s+after|at\s+least|no\s+less\s+than|not\s+below|>=|\u2265|=>")),
+    ("gt", (r"after|above|beyond|over|later\s+than|following|greater\s+than|higher\s+than|"
+           r"more\s+than|larger\s+than|>")),
+)
+
+
+def _op_re(kinds: tuple[str, ...]) -> str:
+    return "|".join(rx for k, rx in _OPS if k in kinds)
+
+
+def _ranges() -> tuple[tuple[re.Pattern[str], str], ...]:
+    out: list[tuple[str, str]] = []
+    # between A and B, from A to B, A-B, A to B
+    between = (
+        rf"(?:between\s+|from\s+)?{_AFTER_MARK}(?:between\s+|from\s+)?{_NUM_DASH}\s*"
+        rf"(?:to|through|thru|-|and|until|till)\s*(?:{_MARK}\s*)?{_NUM}"
+    )
+    out.append((between, "between"))
+    # operator then marker then number, and marker then operator then number
+    # Negated forms first: "not below N" is a lower limit, not "below N".
+    for kind in ("le", "ge", "lt", "gt"):
+        rx = _op_re((kind,))
+        out.append((rf"(?:{rx})\s*{_AFTER_MARK}{_NUM}", kind))
+        out.append((rf"{_AFTER_MARK}(?:{rx})\s*{_NUM}", kind))
+    # N and later / N and earlier
+    out.append((rf"{_AFTER_MARK}{_NUM}\s*(?:and|or|\+)\s*(?:later|above|up|onwards?|newer|higher|after)", "ge"))
+    out.append((rf"{_AFTER_MARK}{_NUM}\s*(?:and|or)\s*(?:earlier|below|lower|older|before)", "le"))
+    out.append((rf"{_AFTER_MARK}{_NUM}", "eq"))
+    return tuple((re.compile(rx, re.IGNORECASE), kind) for rx, kind in out)
+
+
+_RANGE_RES = _ranges()
+# A serial number the rules above did not read: a marker followed (or preceded) by a bare number.
+_UNREAD_RES = (
+    re.compile(rf"\b{_MARK}(?![\w-])[^.?!;\d]{{0,30}}?(?<![\w.-])\d+(?!\w)", re.IGNORECASE),
+    re.compile(rf"(?<![\w.-])\d{{3,}}(?![\w-])[^.?!;\d]{{0,20}}?\b{_MARK}(?![\w-])", re.IGNORECASE),
+)
+
+
+def _consume(question: str) -> tuple[list[tuple[str, int, int]], str]:
+    text = normalize_question(question)
+    found: list[tuple[str, int, int]] = []
+    for pattern, kind in _RANGE_RES:
+        def take(m: re.Match[str], kind: str = kind) -> str:
+            nums = [int(g.replace(",", "")) for g in m.groups() if g is not None]
+            if kind == "between" and len(nums) == 2:
+                found.append((kind, nums[0], nums[1]))
+            else:
+                found.append((kind, nums[0], 0))
+            return " # "
+
+        text = pattern.sub(take, text)
+    return found, text
 
 
 def serial_constraints(question: str) -> list[tuple[str, int, int]]:
     """(kind, a, b) for every serial the question writes: an explicit serial, or a range with
-    its limit (before N, from N, N and later, between A and B). Each match is consumed, so a
+    its limit (before N, N and later, <= N, between A and B). Each match is consumed, so a
     number is read once."""
-    text = question
-    found: list[tuple[str, int, int]] = []
-    for pattern, kind in _RANGE_RES:
-        def take(m: re.Match[str], kind: str = kind) -> str:
-            nums = [int(g) for g in m.groups() if g is not None]
-            found.append((kind, nums[0], nums[1] if len(nums) > 1 else 0))
-            return " "
+    return _consume(question)[0]
 
-        text = pattern.sub(take, text)
-    return found
+
+def serial_unread(question: str) -> bool:
+    """A number sits next to a serial marker (serial, serials, S/N, SN) and no rule above
+    could say whether it is equal, below, above or a range. Refuse, never guess."""
+    _, rest = _consume(question)
+    # Part codes, fault codes, models and values with a unit are not serials.
+    if re.search(r"\bs/?n\d+", rest, re.IGNORECASE):
+        return True
+    rest = re.sub(r"\b[A-Za-z]{1,4}-?\d{2,6}(?:-[A-Za-z0-9]{1,4})?\b", " ", rest)
+    rest = re.sub(
+        r"\d+(?:[.,]\d+)?\s*(?:n[\u00b7.\s]?m|kpa|mpa|bar|psi|mm|cm|kg|lb|ft|hours?|hrs?|h|%|v|a|l)\b",
+        " ",
+        rest,
+        flags=re.IGNORECASE,
+    )
+    return any(p.search(rest) for p in _UNREAD_RES)
 
 
 def serial_excluded(question: str, serial: int | None) -> bool:
     """The question writes a serial, or a serial range, that does not contain the serial of
-    the request. `before 8000` is serial < 8000, `from 8000` is serial >= 8000. A request
-    without serial is left to the missing-serial rule."""
+    the request, or writes a serial the rules cannot read. `before 8000` is serial < 8000,
+    `from 8000` is serial >= 8000. A request without serial is left to the missing-serial
+    rule."""
     if serial is None:
         return False
     checks = {
@@ -196,7 +285,9 @@ def serial_excluded(question: str, serial: int | None) -> bool:
         "gt": lambda a, b: serial > a,
         "between": lambda a, b: min(a, b) <= serial <= max(a, b),
     }
-    return any(not checks[k](a, b) for k, a, b in serial_constraints(question))
+    if any(not checks[k](a, b) for k, a, b in serial_constraints(question)):
+        return True
+    return serial_unread(question)
 
 
 def early(
@@ -206,6 +297,7 @@ def early(
     """The refusals that need only the request, decided before the focus: unsafe, out of
     scope, no model, unknown model, a different known model in the question, a serial or
     serial range in the question that excludes the serial of the request."""
+    request = normalized(request)
     q = request.question
     machine = request.machine
     if skips_safety(q):
@@ -230,6 +322,7 @@ def precheck(
     evidence: Evidence,
     known_models: frozenset[str] | None = DEFAULT_KNOWN_MODELS,
 ) -> Decision | None:
+    request = normalized(request)
     q = request.question
     machine = request.machine
     decision = early(request, known_models)
@@ -337,8 +430,11 @@ __all__ = [
     "DEFAULT_KNOWN_MODELS",
     "Decision",
     "code_of",
+    "asks_for_spec",
     "early",
     "from_decision",
+    "normalize_question",
+    "normalized",
     "precheck",
     "refused",
 ]

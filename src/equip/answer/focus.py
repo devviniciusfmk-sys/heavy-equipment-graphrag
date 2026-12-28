@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 from equip.answer._graph import chain, code_of, kind_of, steps, supersede_map
 from equip.answer._text import PART_CODE_RE
+from equip.answer.refusal import asks_for_spec, normalized
 from equip.answer.refusal import model_re as _model_re
 from equip.schemas import AskRequest, Evidence, GraphPath
 
@@ -167,6 +168,33 @@ def _with_safety(kept: list[GraphPath], everything: list[GraphPath]) -> list[Gra
     return out
 
 
+def _with_specs(
+    kept: list[GraphPath], everything: list[GraphPath], members: set[str]
+) -> list[GraphPath]:
+    """Add the original paths that end at a HAS_SPEC edge of a procedure that uses one of the
+    `members` parts, when every edge before it is already kept. No new content but the
+    specification."""
+    procedures = {
+        s.src
+        for p in kept
+        for s in p.steps
+        if s.rel == "USES_PART" and s.dst in members and kind_of(s.src) == "procedure"
+    }
+    have = {s.edge_id for p in kept for s in p.steps}
+    out = list(kept)
+    for p in everything:
+        if p in out or not p.steps:
+            continue
+        last = p.steps[-1]
+        if (
+            last.rel == "HAS_SPEC"
+            and last.src in procedures
+            and all(s.edge_id in have for s in p.steps[:-1])
+        ):
+            out.append(p)
+    return out
+
+
 def _keep(evidence: Evidence, paths: list[GraphPath]) -> Evidence:
     nodes = {n for p in paths for s in p.steps for n in (s.src, s.dst)}
     facts = [f for f in evidence.facts if f.node_id in nodes]
@@ -196,6 +224,7 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
     """The Evidence the answer is built from. Text-only Evidence (no path) is left alone."""
     if not evidence.paths:
         return Focus(evidence, reason="text_only")
+    request = normalized(request)
     q = request.question
     paths = list(evidence.paths)
     starts = cited_starts(q, evidence)
@@ -207,6 +236,10 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
     if members:
         touching = set(members)
         paths = [p for p in paths if any(s.src in touching or s.dst in touching for s in p.steps)]
+        if asks_for_spec(q):
+            # A value asked together with a part: the specifications of the procedures that use
+            # the part stay, so the conflict between them is still checked.
+            paths = _with_specs(paths, list(evidence.paths), touching)
         reason = "part_chain"
     if not starts and not members:
         # Only the model of the request leaves the count. Another model in the question is
