@@ -16,7 +16,11 @@ _DOMAIN_RE = re.compile(
     r"motor|hydraulic|engine|filter|valve|hose|cylinder|boom|track|swing|pressure|leak|"
     r"service|repair|maintenance|manual|bulletin|procedure|tool|serial|machine|excavator|"
     r"loader|dozer|tractor|gear|brake|coolant|oil|fuel|battery|sensor|spec|specification|"
-    r"lockout|safety|fix|diagnos\w*|broken|noise|overheat\w*|stall\w*|PX-\d+|PL-\d+|PD-\d+)\b",
+    r"lockout|safety|fix|diagnos\w*|broken|noise|overheat\w*|stall\w*|PX-\d+|PL-\d+|PD-\d+|"
+    # Words of the manuals themselves (procedures, specs, tools of the corpus). A whole word
+    # only: `shim` matches, `shimmer` does not.
+    r"linkages?|bushings?|sprockets?|accumulators?|spools?|slew|shims?|injectors?|relief|"
+    r"suction|bleed(?:s|ing)?|recharg(?:e|es|ed|ing)|reseal(?:s|ed|ing)?|cooling|bearings?|discs?)\b",
     re.IGNORECASE,
 )
 _VALUE_QUESTION_RE = re.compile(
