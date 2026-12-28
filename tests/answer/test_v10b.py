@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -23,14 +24,21 @@ CONFLICT = {"spec:pd90-edge-bolt-b", "spec:pd90-edge-bolt-c"}
 CONFLICT_SECTIONS = {"service-manual-pd90#edge-bolt", "service-manual-pd90-systems#edge-bolt"}
 
 
-@pytest.fixture(scope="module")
-def corpus():  # type: ignore[no-untyped-def]
+def _load_corpus() -> tuple[Any, Any]:
     here = Path.cwd()
-    os.chdir(ROOT)
+    os.chdir(ROOT)  # from_corpus() reads the relative path data/
     try:
-        yield from_corpus()
+        return from_corpus()
     finally:
         os.chdir(here)
+
+
+CORPUS = _load_corpus()
+
+
+@pytest.fixture(scope="module")
+def corpus():  # type: ignore[no-untyped-def]
+    return CORPUS
 
 
 def current_spec_edges(retriever) -> list[tuple[str, str, str, str, str, str]]:  # type: ignore[no-untyped-def]
@@ -59,28 +67,15 @@ def test_the_corpus_has_35_current_spec_edges(corpus) -> None:  # type: ignore[n
     assert {e[2] for e in edges} >= CONFLICT
 
 
+# Mandatory test: no exception, no xfail, no skip. One case per current HAS_SPEC edge of the
+# corpus (35), named by the real spec node id. Only the planted conflict may refuse.
+EDGES = current_spec_edges(CORPUS[0])
 
 
-
-
-# Block B, not C: this base retrieves no path at all for the PD-90 track tension (zero paths,
-# zero facts), so the answer is text without a value. Not hidden: xfail, never strict, so it
-# passes by itself once B retrieves the path.
-
-
-def _case(index: int):  # type: ignore[no-untyped-def]
-    return pytest.param(
-        index,
-        marks=pytest.mark.xfail(reason="block B: track tension has no retrieved path", strict=False)
-        if index in (2, 3)
-        else (),
-    )
-
-
-@pytest.mark.parametrize("index", [_case(i) for i in range(35)])
-def test_each_current_spec_answers_by_its_real_name(corpus, index: int) -> None:  # type: ignore[no-untyped-def]
+@pytest.mark.parametrize("edge", EDGES, ids=[e[2] for e in EDGES])
+def test_each_current_spec_answers_by_its_real_name(corpus, edge) -> None:  # type: ignore[no-untyped-def]
     store = corpus[0].store
-    _src, _rel, dst, model, span, sid = current_spec_edges(corpus[0])[index]
+    _src, _rel, dst, model, span, sid = edge
     node = store.nodes[dst]
     name = node.name
     written = name if model.casefold() in name.casefold() else f"{model} {name}"
