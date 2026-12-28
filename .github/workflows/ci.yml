@@ -8,6 +8,22 @@ jobs:
   check:
     name: ruff, mypy, pytest
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://equip@127.0.0.1:5432/equip
+    services:
+      postgres:
+        image: pgvector/pgvector:1.0.0-pg18
+        env:
+          POSTGRES_USER: equip
+          POSTGRES_DB: equip
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - "127.0.0.1:5432:5432"
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U equip -d equip"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -20,8 +36,16 @@ jobs:
         run: uv run ruff check .
       - name: Mypy
         run: uv run mypy
-      - name: Pytest
-        run: uv run pytest
+      - name: Initialize test database
+        run: |
+          psql "$DATABASE_URL" -X --single-transaction -v ON_ERROR_STOP=1 \
+            -f migrations/001_init.sql -f migrations/002_auth.sql -f tests/fixtures/mini.sql
+      - name: Unit and evaluation tests
+        run: uv run --frozen pytest --strict-markers -m "not postgres" tests evals/test_grading.py
+      - name: PostgreSQL tests (every selected case must pass)
+        run: |
+          uv run --frozen pytest --strict-markers -m postgres tests --junitxml="$RUNNER_TEMP/postgres.xml"
+          python scripts/check_postgres_results.py "$RUNNER_TEMP/postgres.xml"
 
   gitleaks:
     name: gitleaks

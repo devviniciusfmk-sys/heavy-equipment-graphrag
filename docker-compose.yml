@@ -1,4 +1,3 @@
-# Local compose file only. Do not pull the image on the VPS in phase 1.
 # Tag checked on Docker Hub on 2026-12-28: pgvector/pgvector:1.0.0-pg18
 # (PostgreSQL 18 with pgvector). No password is stored here; local trust auth.
 

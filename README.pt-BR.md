@@ -31,7 +31,7 @@ A avaliação separa o erro em que a resposta traz um valor de outra máquina. C
 make demo
 ```
 
-Nesta base, esse alvo, `make eval` e `make report` imprimem avisos de integração pendente. Com as dependências instaladas, `make test` executa os testes de contrato e `make lint` verifica o estilo e os tipos. [Notas da base](docs/BLOCO0.md)
+Nesta base, esse alvo, `make eval` e `make report` imprimem avisos de integração pendente. Com as dependências instaladas, `make test` executa os testes de contrato e `make lint` verifica o estilo e os tipos.
 
 ## Arquitetura
 

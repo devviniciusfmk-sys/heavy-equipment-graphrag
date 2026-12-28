@@ -31,7 +31,7 @@ I want to know when retrieval finds the right page but returns a value for the w
 make demo
 ```
 
-On this contract baseline the target prints a status message. The same is true of `make eval` and `make report`. With the project dependencies installed, `make test` runs the contract tests and `make lint` checks style and types. [Baseline notes](docs/BLOCO0.md)
+On this contract baseline the target prints a status message. The same is true of `make eval` and `make report`. With the project dependencies installed, `make test` runs the contract tests and `make lint` checks style and types.
 
 ## Architecture
 
