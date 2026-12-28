@@ -16,10 +16,12 @@ Identity is always the node id. A free `Fact.name` is never read here.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from equip.answer._graph import chain, code_of, kind_of, steps, supersede_map
 from equip.answer._text import PART_CODE_RE
+from equip.answer.refusal import DEFAULT_KNOWN_MODELS
 from equip.schemas import AskRequest, Evidence, GraphPath
 
 _STOP = frozenset(
@@ -57,8 +59,37 @@ def _words(text: str) -> set[str]:
     return {_stem(w) for w in _WORD_RE.findall(text.casefold()) if len(w) > 1}
 
 
-def _question_words(question: str) -> set[str]:
-    return {w for w in _words(question) if w not in _STOP and w not in _KIND_OF_ANSWER}
+_SERIAL_PHRASE_RE = re.compile(
+    r"\bserials?(?:\s+(?:number|no\.?|#))?\s*[:#]?\s*\d+\b", re.IGNORECASE
+)
+
+
+def _model_re(models: Iterable[str]) -> re.Pattern[str] | None:
+    """Each model as written with or without a hyphen or space: PD-90, PD90, pd 90.
+    The whole token only: PD-90 never eats the start of the part code PD-9001."""
+    forms = []
+    for model in sorted({m for m in models if m}, key=len, reverse=True):
+        m = re.fullmatch(r"([A-Za-z]+)[\s-]*(\d+)", model.strip())
+        forms.append(
+            rf"{re.escape(m.group(1))}[\s-]?{re.escape(m.group(2))}" if m else re.escape(model)
+        )
+    if not forms:
+        return None
+    return re.compile(rf"(?<![\w-])(?:{'|'.join(forms)})(?![\w-])", re.IGNORECASE)
+
+
+def _without_machine(question: str, models: Iterable[str]) -> str:
+    """The question with the machine model and the serial number taken out. They say which
+    machine, not which procedure, so they must not count as content words. Part codes, fault
+    codes and every other number stay."""
+    pattern = _model_re(models)
+    text = pattern.sub(" ", question) if pattern else question
+    return _SERIAL_PHRASE_RE.sub(" ", text)
+
+
+def _question_words(question: str, models: Iterable[str] = ()) -> set[str]:
+    text = _without_machine(question, models)
+    return {w for w in _words(text) if w not in _STOP and w not in _KIND_OF_ANSWER}
 
 
 def _nodes(evidence: Evidence) -> set[str]:
@@ -174,7 +205,8 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
         paths = [p for p in paths if any(s.src in touching or s.dst in touching for s in p.steps)]
         reason = "part_chain"
     if not starts and not members:
-        qwords = _question_words(q)
+        known = {*DEFAULT_KNOWN_MODELS, request.machine.model or "", evidence.machine.model or ""}
+        qwords = _question_words(q, known)
         scores = _procedure_scores(evidence, qwords)
         if scores:
             best = max(scores.values())
