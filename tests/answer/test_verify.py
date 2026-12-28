@@ -237,3 +237,97 @@ def test_refusal_never_returns_the_answer_with_a_small_warning(
     )
     out = enforce(request5200, load("torque_5200"), bad)
     assert out.status == "refused" and out.citations == [] and out.safety == []
+
+
+# rule 3 (contract v2): each edge is checked against the requested model and serial
+def codes(request, evidence, answer):
+    return {v.code for v in verify(request, evidence, answer).violations}
+
+
+def rescope(evidence, answer, edge_id=4, **changes):
+    """Change one edge in the Evidence and in the answer, so only rule 3 can object."""
+    for paths in (evidence.paths, answer.paths):
+        for p in paths:
+            for i, s in enumerate(p.steps):
+                if s.edge_id == edge_id:
+                    p.steps[i] = s.model_copy(update=changes)
+    return evidence, answer
+
+
+def scoped(load, good_answer, **changes):
+    return rescope(load("torque_5200"), good_answer.model_copy(deep=True), **changes)
+
+
+def test_edge_for_another_model_is_refused(load, request5200, good_answer):
+    evidence, answer = scoped(load, good_answer, model="PL-150")
+    assert "edge_other_model" in codes(request5200, evidence, answer)
+    assert enforce(request5200, evidence, answer).refusal == "failed_verification"
+
+
+def test_edge_model_is_compared_ignoring_case(load, request5200, good_answer):
+    evidence, answer = scoped(load, good_answer, model="px-210")
+    assert verify(request5200, evidence, answer).ok
+
+
+def test_serial_below_serial_from_is_refused(load, request5200, good_answer):
+    evidence, answer = scoped(load, good_answer, serial_from=5201)
+    assert "edge_serial_below_from" in codes(request5200, evidence, answer)
+    assert enforce(request5200, evidence, answer).refusal == "failed_verification"
+
+
+def test_serial_equal_to_serial_to_is_outside(load, request5200, good_answer):
+    evidence, answer = scoped(load, good_answer, serial_to=5200)
+    assert "edge_serial_not_below_to" in codes(request5200, evidence, answer)
+    assert enforce(request5200, evidence, answer).refusal == "failed_verification"
+
+
+def test_serial_above_serial_to_is_refused(load, request5200, good_answer):
+    evidence, answer = scoped(load, good_answer, serial_to=5000)
+    assert "edge_serial_not_below_to" in codes(request5200, evidence, answer)
+
+
+def test_serial_to_none_is_open_ended(load, request5200, good_answer):
+    evidence, answer = scoped(load, good_answer, serial_from=5200, serial_to=None)
+    assert verify(request5200, evidence, answer).ok
+
+
+def test_serial_inside_the_range_passes_and_serial_from_is_inclusive(
+    load, request5200, good_answer
+):
+    evidence, answer = scoped(load, good_answer, serial_from=5200, serial_to=5201)
+    assert verify(request5200, evidence, answer).ok
+
+
+def test_old_serial_range_passes_for_its_own_serial(load):
+    from equip.answer import TemplateComposer
+
+    request = make_request(serial=4200)
+    evidence = load("torque_4200")
+    answer = TemplateComposer().compose(request, evidence)
+    assert answer.status == "answered", answer.text
+    step = next(s for p in answer.paths for s in p.steps if s.edge_id == 4)
+    assert (step.serial_from, step.serial_to) == (1, 5000)
+    assert verify(request, evidence, answer).ok
+
+
+def test_edge_range_is_not_forgeable_in_the_answer(load, request5200, good_answer):
+    # The answer widens the range of an edge, but Evidence keeps the real one.
+    evidence = load("torque_5200")
+    evidence.paths = [p.model_copy(deep=True) for p in evidence.paths]
+    for p in evidence.paths:
+        for i, s in enumerate(p.steps):
+            if s.edge_id == 4:
+                p.steps[i] = s.model_copy(update={"serial_from": 5300})
+    assert "path_not_in_evidence" in codes(request5200, evidence, good_answer)
+
+
+def test_no_serial_in_the_request_only_accepts_edges_that_cover_every_serial(
+    load, good_answer
+):
+    request = make_request(serial=None)
+    evidence = load("torque_5200")
+    evidence.machine = evidence.machine.model_copy(update={"serial": None})
+    answer = good_answer.model_copy(deep=True)
+    assert "edge_needs_serial" in codes(request, evidence, answer)
+    evidence, answer = rescope(evidence, answer, serial_from=1, serial_to=None)
+    assert "edge_needs_serial" not in codes(request, evidence, answer)

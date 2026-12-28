@@ -95,8 +95,7 @@ def test_text_only_is_low_and_states_no_value(load):
 
 
 def test_truncated_evidence_is_flagged_and_never_high(load):
-    composer = TemplateComposer(verified_causes={"PX-210": {"cause:worn-swing-seal"}})
-    answer = composer.compose(make_request(), load("truncated_5200"))
+    answer = TemplateComposer().compose(make_request(), load("truncated_5200"))
     assert answer.status == "answered"
     assert "may be incomplete" in answer.text
     assert answer.confidence == "medium"
@@ -123,3 +122,15 @@ def test_ground_truth_machine_is_not_taken_from_the_question(load):
     )
     assert answer.refusal == "missing_model"
     assert Machine().model is None
+
+
+def test_template_reaches_high_with_a_verified_repair(load, request5200):
+    answer = TemplateComposer().compose(request5200, load("torque_5200"))
+    assert answer.status == "answered" and answer.confidence == "high"
+
+
+def test_template_stays_medium_without_a_verified_repair(load, request5200):
+    evidence = load("torque_5200")
+    evidence.verified_repairs = {}
+    answer = TemplateComposer().compose(request5200, evidence)
+    assert answer.status == "answered" and answer.confidence == "medium"

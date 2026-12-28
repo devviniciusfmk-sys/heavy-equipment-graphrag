@@ -9,13 +9,25 @@ BULLETIN = "service-bulletin-px210"
 CATALOG = "parts-catalog-px210"
 
 
-def step(edge_id: int, src: str, rel: str, dst: str, section_id: str) -> dict:
+def step(
+    edge_id: int,
+    src: str,
+    rel: str,
+    dst: str,
+    section_id: str,
+    model: str = "PX-210",
+    serial_from: int = 1,
+    serial_to: int | None = None,
+) -> dict:
     return {
         "edge_id": edge_id,
         "src": src,
         "rel": rel,
         "dst": dst,
         "section_id": section_id,
+        "model": model,
+        "serial_from": serial_from,
+        "serial_to": serial_to,
     }
 
 
@@ -33,8 +45,16 @@ def torque_evidence(serial: int, torque: float) -> dict:
     e3 = step(
         3, "procedure:replace-swing-seal", "REQUIRES_TOOL", "tool:torque-wrench", s_seal
     )
+    # The bulletin changed the torque at serial 5000: one edge per range.
+    lo, hi = (5000, None) if serial >= 5000 else (1, 5000)
     e4 = step(
-        4, "procedure:replace-swing-seal", "HAS_SPEC", "spec:swing-bolt-torque", s_bull
+        4,
+        "procedure:replace-swing-seal",
+        "HAS_SPEC",
+        "spec:swing-bolt-torque",
+        s_bull,
+        serial_from=lo,
+        serial_to=hi,
     )
     e5 = step(5, "procedure:replace-swing-seal", "USES_PART", "part:PX-7731-A", s_cat)
     e6 = step(6, "part:PX-7731-A", "SUPERSEDED_BY", "part:PX-7731-B", s_cat)
@@ -118,6 +138,7 @@ def torque_evidence(serial: int, torque: float) -> dict:
             },
         ],
         "truncated": False,
+        "verified_repairs": {"cause:worn-swing-seal": 2},
     }
 
 
@@ -202,6 +223,7 @@ def main() -> None:
             "paths": [],
             "facts": [],
             "truncated": False,
+            "verified_repairs": {},
         },
     )
 
@@ -214,6 +236,7 @@ def main() -> None:
             "paths": [],
             "facts": [],
             "truncated": False,
+            "verified_repairs": {},
         },
     )
 
