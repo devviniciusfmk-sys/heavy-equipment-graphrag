@@ -5,7 +5,7 @@ Base local para os blocos A a F. Os arquivos congelados não mudam neste reposit
 ## Arquivos
 
 - `migrations/001_init.sql` é cópia byte a byte de `contracts/001_init.sql`. SHA-256 `a63813486b54bb4a62dbfc81945cdf06dbcdf6d342fc8a71f4854c318714e4f8`.
-- `src/equip/schemas.py` é cópia byte a byte de `contracts/schemas.py`. SHA-256 `c7538c8a94ca978db6f5ebe3209a8792586392a642b245810512c224e35651e1`. `CONTRACT_VERSION` é `"1"`.
+- `src/equip/schemas.py` está na versão 2. SHA-256 `df474d822bc51809e36ef5297ff564a09f42cedee8214b7196b02107c7e8e5d4`. `CONTRACT_VERSION` é `"2"`. A decisão é `decisoes/D-002-contrato-v2.md`. O SQL não mudou.
 - `migrations/002_auth.sql` cria `api_tokens` com papel `technician` ou `reviewer`. A coluna é `token_hash` (SHA-256 em hexadecimal minúsculo). O token cru não entra no banco.
 - `tests/fixtures/mini.sql` traz 1 máquina (`PX-210`), 10 nós e 9 arestas do fabricante fictício Pampa Ironworks. Toda aresta cita `service-manual-px210#swing-motor-seal`. Torque 210 N·m na faixa `[1,5000)` e 245 N·m na faixa `[5000,)`.
 
@@ -54,7 +54,7 @@ Não rode `docker compose up` na VPS nesta fase. O disco está no piso e a image
 
 ## Onde cada bloco encaixa
 
-Ninguém edita `migrations/001_init.sql` nem `src/equip/schemas.py`. Mudança de contrato só por decisão pedida ao Chefe.
+Ninguém edita `migrations/001_init.sql`. Mudança de `src/equip/schemas.py` só pela decisão em `decisoes/D-002-contrato-v2.md`.
 
 | Bloco | Pasta deste repo | Usa daqui | Não mexe |
 |---|---|---|---|

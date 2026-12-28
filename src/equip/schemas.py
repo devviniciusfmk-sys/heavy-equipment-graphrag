@@ -2,7 +2,7 @@
 from typing import Literal, Protocol
 from pydantic import BaseModel, Field
 
-CONTRACT_VERSION = "1"
+CONTRACT_VERSION = "2"
 
 Route = Literal["lookup", "diagnose", "parts"]
 Mode = Literal["text", "graph", "hybrid"]
@@ -38,6 +38,9 @@ class PathStep(BaseModel):
     rel: str
     dst: str
     section_id: str
+    model: str
+    serial_from: int
+    serial_to: int | None = None
 
 
 class GraphPath(BaseModel):
@@ -62,6 +65,7 @@ class Evidence(BaseModel):
     paths: list[GraphPath]
     facts: list[Fact]
     truncated: bool
+    verified_repairs: dict[str, int] = Field(default_factory=dict)
 
 
 class Citation(BaseModel):
