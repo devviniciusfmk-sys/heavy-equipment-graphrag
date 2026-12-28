@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 from equip.answer._graph import chain, code_of, kind_of, steps, supersede_map
 from equip.answer._text import PART_CODE_RE
+from equip.answer.refusal import asked_kind, asks_for_spec, normalized, unit_kinds
 from equip.answer.refusal import model_re as _model_re
 from equip.schemas import AskRequest, Evidence, GraphPath
 
@@ -100,10 +101,25 @@ def _nodes(evidence: Evidence) -> set[str]:
     return {n for s in steps(evidence.paths) for n in (s.src, s.dst)}
 
 
+_ONLY_RE = re.compile(
+    r"\b(?:([A-Za-z]\d{2,4})\s+only|(?:only|just)\s+(?:for\s+)?([A-Za-z]\d{2,4}))\b", re.IGNORECASE
+)
+
+
 def cited_starts(question: str, evidence: Evidence) -> tuple[str, ...]:
     """Fault-code and symptom nodes of the Evidence that the question cites, by node id."""
-    tokens = {t.casefold() for t in re.findall(r"[A-Za-z]\d{2,4}\b", question)}
-    qwords = _words(question)
+    # What the question leaves out ("not E42") or limits ("diagnose E17 only") is not cited.
+    wanted, _ = _split_negated(question)
+    tokens = {t.casefold() for t in re.findall(r"[A-Za-z]\d{2,4}\b", wanted)}
+    only = {
+        t.casefold()
+        for m in _ONLY_RE.finditer(wanted)
+        for t in m.groups()
+        if t
+    }
+    if only:
+        tokens = only
+    qwords = _words(wanted)
     found: list[str] = []
     for node in sorted(_nodes(evidence)):
         kind = kind_of(node)
@@ -167,6 +183,49 @@ def _with_safety(kept: list[GraphPath], everything: list[GraphPath]) -> list[Gra
     return out
 
 
+def _with_specs(
+    kept: list[GraphPath], everything: list[GraphPath], members: set[str]
+) -> list[GraphPath]:
+    """Add the original paths that end at a HAS_SPEC edge of a procedure that uses one of the
+    `members` parts, when every edge before it is already kept. No new content but the
+    specification."""
+    procedures = {
+        s.src
+        for p in kept
+        for s in p.steps
+        if s.rel == "USES_PART" and s.dst in members and kind_of(s.src) == "procedure"
+    }
+    have = {s.edge_id for p in kept for s in p.steps}
+    out = list(kept)
+    for p in everything:
+        if p in out or not p.steps:
+            continue
+        last = p.steps[-1]
+        if (
+            last.rel == "HAS_SPEC"
+            and last.src in procedures
+            and all(s.edge_id in have for s in p.steps[:-1])
+        ):
+            out.append(p)
+    return out
+
+
+def _only_kind(paths: list[GraphPath], evidence: Evidence, kind: str) -> list[GraphPath]:
+    """The question asks for one kind of value (torque or pressure): a specification of the
+    other kind is not what was asked, so it leaves, and so does its conflict. A unit of no
+    known kind stays, so a doubt never hides a value."""
+    units = {f.node_id: f.unit for f in evidence.facts}
+    out = []
+    for p in paths:
+        last = p.steps[-1] if p.steps else None
+        if last is not None and last.rel == "HAS_SPEC":
+            kinds = unit_kinds(units.get(last.dst))
+            if kinds and kind not in kinds:
+                continue
+        out.append(p)
+    return out
+
+
 def _keep(evidence: Evidence, paths: list[GraphPath]) -> Evidence:
     nodes = {n for p in paths for s in p.steps for n in (s.src, s.dst)}
     facts = [f for f in evidence.facts if f.node_id in nodes]
@@ -192,10 +251,77 @@ def _procedure_scores(
     return out
 
 
+_NEGATION_RE = re.compile(
+    r"\b(?:not|no|instead\s+of|rather\s+than|except|excluding|other\s+than|without|"
+    r"as\s+opposed\s+to)\b",
+    re.IGNORECASE,
+)
+
+
+def _split_negated(question: str) -> tuple[str, str]:
+    """The question without its negated parts, and the negated parts. "the case bolt torque,
+    not the linkage lock setting" says what to leave out; "not the linkage lock but the case
+    bolt torque" says it before the clause that is wanted."""
+    wanted: list[str] = []
+    left_out: list[str] = []
+    position = 0
+    for match in _NEGATION_RE.finditer(question):
+        if match.start() < position:
+            continue
+        wanted.append(question[position : match.start()])
+        rest = question[match.end() :]
+        stop = re.search(r"\bbut\b|[;.?!]", rest, re.IGNORECASE)
+        end = stop.start() if stop else len(rest)
+        left_out.append(rest[:end])
+        position = match.end() + end
+        if stop and stop.group(0).lower() == "but":
+            position += len(stop.group(0))
+    wanted.append(question[position:])
+    return " ".join(wanted), " ".join(left_out)
+
+
+def _part_procedures(paths: list[GraphPath], members: set[str]) -> set[str]:
+    return {
+        s.src
+        for p in paths
+        for s in p.steps
+        if s.rel == "USES_PART" and s.dst in members and kind_of(s.src) == "procedure"
+    }
+
+
+def _narrow_by_procedure(
+    paths: list[GraphPath], evidence: Evidence, members: set[str], question: str, model: str
+) -> list[GraphPath]:
+    """A value asked for a part used by several procedures: the words of the question that say
+    which procedure ("the case bolt torque, not the linkage lock setting") keep one of them.
+    Procedures tied on those words all stay, so a conflict between them is still checked."""
+    procedures = _part_procedures(paths, members)
+    if len(procedures) < 2:
+        return paths
+    wanted, left_out = _split_negated(question)
+    scores = _procedure_scores(evidence, _question_words(wanted, {model}))
+    top = {p for p in procedures if scores.get(p, 0) == max(scores.get(x, 0) for x in procedures)}
+    if left_out:
+        unwanted = _procedure_scores(evidence, _question_words(left_out, {model}))
+        worst = max(unwanted.get(p, 0) for p in top)
+        if worst > 0:
+            top = {p for p in top if unwanted.get(p, 0) < worst}
+    if not top:
+        return []
+    dropped = procedures - top
+    return [
+        p
+        for p in paths
+        if not any(s.src in dropped or s.dst in dropped for s in p.steps)
+        or any(s.src in top or s.dst in top for s in p.steps)
+    ]
+
+
 def focus(request: AskRequest, evidence: Evidence) -> Focus:
     """The Evidence the answer is built from. Text-only Evidence (no path) is left alone."""
     if not evidence.paths:
         return Focus(evidence, reason="text_only")
+    request = normalized(request)
     q = request.question
     paths = list(evidence.paths)
     starts = cited_starts(q, evidence)
@@ -207,6 +333,11 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
     if members:
         touching = set(members)
         paths = [p for p in paths if any(s.src in touching or s.dst in touching for s in p.steps)]
+        if asks_for_spec(q):
+            paths = _narrow_by_procedure(paths, evidence, touching, q, request.machine.model or "")
+            # A value asked together with a part: the specifications of the procedures that use
+            # the part stay, so the conflict between them is still checked.
+            paths = _with_specs(paths, list(evidence.paths), touching)
         reason = "part_chain"
     if not starts and not members:
         # Only the model of the request leaves the count. Another model in the question is
@@ -227,6 +358,9 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
                     if any(s.src in keep or s.dst in keep for s in p.steps)
                 ]
             reason = "procedure_words"
+    kind = asked_kind(q) if asks_for_spec(q) else None
+    if kind is not None and paths:
+        paths = _only_kind(paths, evidence, kind)
     if not paths:
         return Focus(_keep(evidence, []), starts, members, "no_match", len(evidence.paths))
     kept = _with_safety(paths, list(evidence.paths))

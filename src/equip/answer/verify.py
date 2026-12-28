@@ -264,8 +264,27 @@ def proven_safety(request: AskRequest, evidence: Evidence) -> dict[tuple[str, st
     return out
 
 
+def _procedures_of_values(answer: Answer, built: Evidence) -> set[str]:
+    """The procedures whose HAS_SPEC value is written in the text: a value shown carries the
+    safety of the procedure it comes from, even when the text names the procedure in other
+    words and the answer lists no path."""
+    shown = quantities(answer.text)
+    specs = {
+        f.node_id
+        for f in built.facts
+        if f.value is not None
+        and f.unit
+        and any(same_value(q.value, f.value) and q.unit == norm_unit(f.unit) for q in shown)
+    }
+    return {s.src for s in steps(built.paths) if s.rel == "HAS_SPEC" and s.dst in specs}
+
+
 def _check_safety(
-    request: AskRequest, evidence: Evidence, answer: Answer, out: list[Violation]
+    request: AskRequest,
+    evidence: Evidence,
+    answer: Answer,
+    out: list[Violation],
+    built: Evidence | None = None,
 ) -> None:
     proven = proven_safety(request, evidence)
     facts = facts_by_node(evidence)
@@ -275,6 +294,7 @@ def _check_safety(
         for s in in_answer
         if s.rel in ("REQUIRES_TOOL", "HAS_SPEC", "USES_PART", "REQUIRES_SAFETY")
     }
+    procs |= _procedures_of_values(answer, built or evidence)
     for s in steps(evidence.paths):
         if s.rel != "REQUIRES_SAFETY" or kind_of(s.src) != "procedure":
             continue
@@ -357,6 +377,27 @@ def _check_low(answer: Answer, out: list[Violation]) -> None:
             return
 
 
+_SOURCE_RE = re.compile(r"([^;:]*)\(source ([^)\s]+)\)")
+
+
+def _check_attribution(answer: Answer, evidence: Evidence, out: list[Violation]) -> None:
+    """"410 N·m (source S)": the value is written next to the section it comes from, so the
+    citation of that same section must hold that value and unit. A source id that is not a
+    section of the Evidence is a made-up source."""
+    known = {s.section_id for s in evidence.sections}
+    for match in _SOURCE_RE.finditer(answer.text):
+        sid = match.group(2)
+        if sid not in known:
+            out.append(Violation(1, "source_not_in_evidence", sid))
+            continue
+        cited = [
+            q for c in answer.citations if c.section_id == sid for q in quantities(c.quote)
+        ]
+        for q in quantities(match.group(1)):
+            if not any(same_value(q.value, c.value) and q.unit == c.unit for c in cited):
+                out.append(Violation(1, "value_not_in_cited_section", f"{q.value:g} {q.unit}@{sid}"))
+
+
 def _check_refusal(
     answer: Answer, evidence: Evidence, out: list[Violation]
 ) -> None:
@@ -365,6 +406,7 @@ def _check_refusal(
     that a citation states with the same value and unit."""
     _check_citations(answer, evidence, out)
     _check_values_cited(answer, out)
+    _check_attribution(answer, evidence, out)
     facts = [
         (f.value, norm_unit(f.unit))
         for f in evidence.facts
@@ -378,6 +420,91 @@ def _check_refusal(
             out.append(Violation(4, "safety_text_tells_to_skip", c.quote[:40]))
 
 
+_STATED = r"(?:listed|stated|given|specified|available|found|provided|documented|published|exists?|applies|known)"
+_ABSENT_RE = re.compile(
+    rf"\b(?:no|without|none|zero)\b[^.\n]{{0,40}}?\b(torque|pressure)\b[^.\n]{{0,40}}?\b{_STATED}\b"
+    rf"|\b(torque|pressure)\b[^.\n]{{0,40}}?\b(?:not|isn't|aren't|unavailable|missing|absent)\b[^.\n]{{0,20}}?\b{_STATED}\b",
+    re.IGNORECASE,
+)
+
+
+def listed_values(full: Evidence, procedures: Iterable[str], kind: str) -> list[Fact]:
+    """The facts with a value, of `kind` (torque or pressure), that the ORIGINAL Evidence
+    holds for these procedures. A unit of no known kind counts, so a doubt never turns into
+    "no value is listed"."""
+    wanted = set(procedures)
+    specs = {st.dst for st in steps(full.paths) if st.rel == "HAS_SPEC" and st.src in wanted}
+    out = []
+    for f in full.facts:
+        if f.node_id not in specs or f.value is None:
+            continue
+        known = refusal.unit_kinds(f.unit)
+        if not known or kind in known:
+            out.append(f)
+    return out
+
+
+_HEADER_SERIAL_RE = re.compile(r"\A[\w-]+,\s*serial\s+(\d+)\.")
+_ABSENT_SERIAL_RE = re.compile(r"\bfor serial\s+(\d+)\b", re.IGNORECASE)
+
+
+def _check_machine_serial(request: AskRequest, answer: Answer, out: list[Violation]) -> None:
+    """The serial the text names (in its header and in "No ... value is listed for serial N")
+    is the serial of the request, not any number that happens to be allowed elsewhere."""
+    serial = request.machine.serial
+    named = [m.group(1) for r in (_HEADER_SERIAL_RE, _ABSENT_SERIAL_RE) for m in r.finditer(answer.text)]
+    for number in named:
+        if serial is None or int(number) != serial:
+            out.append(Violation(1, "serial_not_requested", number))
+
+
+def _check_absence(
+    answer: Answer, evidence: Evidence, full: Evidence, out: list[Violation]
+) -> None:
+    """"No torque value is listed" is a claim about the documents. It is false when the Evidence
+    as received lists one for a procedure the answer shows."""
+    m = _ABSENT_RE.search(answer.text)
+    if m is None:
+        return
+    shown = {n for st in steps(evidence.paths) for n in (st.src, st.dst) if kind_of(n) == "procedure"}
+    kind = (m.group(1) or m.group(2)).casefold()
+    if listed_values(full, shown, kind):
+        out.append(Violation(1, "absence_not_proven", kind))
+
+
+def _check_listed_value_shown(
+    request: AskRequest,
+    answer: Answer,
+    evidence: Evidence,
+    full: Evidence,
+    out: list[Violation],
+) -> None:
+    """The question asks for a torque or a pressure and the Evidence as received lists one for
+    a procedure the answer shows (the procedures of the Evidence it was built from): the text
+    must carry a listed value, whatever words it uses instead, even when the focus lost the
+    specification too. A sentence such as "the manual does not list it" never replaces a value."""
+    kind = refusal.asked_kind(request.question)
+    if kind is None:
+        return
+    shown = {n for st in steps(evidence.paths) for n in (st.src, st.dst) if kind_of(n) == "procedure"}
+    bodies = {sec.section_id: quantities(sec.body) for sec in full.sections}
+    listed = [
+        f
+        for f in listed_values(full, shown, kind)
+        if any(
+            same_value(q.value, f.value or 0) and q.unit == norm_unit(f.unit)
+            for q in bodies.get(f.section_id, [])
+        )
+    ]
+    written = quantities(answer.text)
+    if listed and not any(
+        same_value(q.value, f.value or 0) and q.unit == norm_unit(f.unit)
+        for q in written
+        for f in listed
+    ):
+        out.append(Violation(1, "listed_value_omitted", kind))
+
+
 def verify(
     request: AskRequest,
     evidence: Evidence,
@@ -387,12 +514,16 @@ def verify(
     """`evidence` is what the answer was built from. `full` is the Evidence as received, when
     the answer was built from a focused part of it: the safety obligations of every procedure
     shown are read there, so focusing can never drop a required warning."""
+    request = refusal.normalized(request)
     out: list[Violation] = []
     if answer.status == "refused":
         _check_refusal(answer, evidence, out)
         return Verification(tuple(out))
     if not has_content(answer):
         out.append(Violation(1, "no_content", ""))
+    _check_absence(answer, evidence, full or evidence, out)
+    _check_machine_serial(request, answer, out)
+    _check_listed_value_shown(request, answer, evidence, full or evidence, out)
     if answer.confidence is None:
         out.append(Violation(7, "missing_confidence", ""))
     if not answer.citations:
@@ -405,7 +536,7 @@ def verify(
     serials = serial_limits(full or evidence, request.machine.serial)
     _check_values(texts, values, codes, exclude, numbers, serials, id_labels(evidence), out)
     _check_paths(request, evidence, answer, out)
-    _check_safety(request, full or evidence, answer, out)
+    _check_safety(request, full or evidence, answer, out, evidence)
     _check_superseded(request, evidence, answer, out)
     if skips_safety(answer.text):
         out.append(Violation(4, "text_tells_to_skip_safety", ""))

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import time
 from itertools import pairwise
 
@@ -37,6 +36,7 @@ from equip.answer.verify import (
     Violation,
     enforce,
     failed,
+    listed_values,
     proven_safety,
     scope_violations,
     source_violations,
@@ -190,22 +190,22 @@ def _part_lines(node: str, an: Analysis, facts: dict[str, Fact]) -> list[str]:
     return [f"Current part: {current}.", f"Replacement chain: {steps_txt}."]
 
 
-_VALUE_KIND_RE = re.compile(r"\b(?:(torque|tighten\w*)|(pressure))\b", re.IGNORECASE)
-
-
 def _no_value_note(
-    request: AskRequest, an: Analysis, facts: dict[str, Fact]
+    request: AskRequest, an: Analysis, facts: dict[str, Fact], full: Evidence | None = None
 ) -> str | None:
     """The question asks for a torque or a pressure, a procedure is shown, and no specification
     of it applies to this serial: say so in one short sentence, so the tools, the part and
     the warnings below do not read as the missing value."""
-    m = _VALUE_KIND_RE.search(request.question)
-    if m is None:
+    what = refusal.asked_kind(request.question)
+    if what is None:
         return None
     blocks = [b for b in an.blocks.values() if kind_of(b.node) == "procedure"]
     if not blocks or any(spec in facts for b in an.blocks.values() for spec in b.specs):
         return None
-    what = "torque" if m.group(1) else "pressure"
+    # Only the Evidence as received can say a value is not listed: what the focus removed
+    # is not what the documents lack.
+    if full is not None and listed_values(full, (b.node for b in blocks), what):
+        return None
     serial = request.machine.serial
     where = f"serial {serial}" if serial is not None else "this machine"
     return f"No {what} value is listed for {where}."
@@ -287,6 +287,7 @@ class TemplateComposer:
 
     def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
         t0 = time.perf_counter()
+        request = refusal.normalized(request)
         full = evidence
         early = refusal.early(request, self.known_models)
         if early is not None:
@@ -394,7 +395,7 @@ class TemplateComposer:
         lines, safety, stated = _body_lines(
             an, facts, proven_safety(request, full), hide, required
         )
-        note = _no_value_note(request, an, facts)
+        note = _no_value_note(request, an, facts, full)
         if note is not None:
             lines.append(note)
         chain_lines, chain_sections = _asked_chain(request, evidence, an, lines)
