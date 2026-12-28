@@ -400,11 +400,12 @@ def _check_refusal(
             out.append(Violation(4, "safety_text_tells_to_skip", c.quote[:40]))
 
 
-_ABSENT_RE = re.compile(r"No (torque|pressure) value is listed for", re.IGNORECASE)
-_UNIT_KINDS = {
-    "torque": ("n·m", "nm", "n.m", "lbf", "lb-ft", "ft-lb"),
-    "pressure": ("kpa", "mpa", "bar", "psi"),
-}
+_STATED = r"(?:listed|stated|given|specified|available|found|provided|documented|published|exists?|applies|known)"
+_ABSENT_RE = re.compile(
+    rf"\b(?:no|without|none|zero)\b[^.\n]{{0,40}}?\b(torque|pressure)\b[^.\n]{{0,40}}?\b{_STATED}\b"
+    rf"|\b(torque|pressure)\b[^.\n]{{0,40}}?\b(?:not|isn't|aren't|unavailable|missing|absent)\b[^.\n]{{0,20}}?\b{_STATED}\b",
+    re.IGNORECASE,
+)
 
 
 def listed_values(full: Evidence, procedures: Iterable[str], kind: str) -> list[Fact]:
@@ -417,11 +418,24 @@ def listed_values(full: Evidence, procedures: Iterable[str], kind: str) -> list[
     for f in full.facts:
         if f.node_id not in specs or f.value is None:
             continue
-        unit = norm_unit(f.unit).casefold()
-        known = [k for k, units in _UNIT_KINDS.items() if unit in units]
+        known = refusal.unit_kinds(f.unit)
         if not known or kind in known:
             out.append(f)
     return out
+
+
+_HEADER_SERIAL_RE = re.compile(r"\A[\w-]+,\s*serial\s+(\d+)\.")
+_ABSENT_SERIAL_RE = re.compile(r"\bfor serial\s+(\d+)\b", re.IGNORECASE)
+
+
+def _check_machine_serial(request: AskRequest, answer: Answer, out: list[Violation]) -> None:
+    """The serial the text names (in its header and in "No ... value is listed for serial N")
+    is the serial of the request, not any number that happens to be allowed elsewhere."""
+    serial = request.machine.serial
+    named = [m.group(1) for r in (_HEADER_SERIAL_RE, _ABSENT_SERIAL_RE) for m in r.finditer(answer.text)]
+    for number in named:
+        if serial is None or int(number) != serial:
+            out.append(Violation(1, "serial_not_requested", number))
 
 
 def _check_absence(
@@ -433,8 +447,9 @@ def _check_absence(
     if m is None:
         return
     shown = {n for st in steps(evidence.paths) for n in (st.src, st.dst) if kind_of(n) == "procedure"}
-    if listed_values(full, shown, m.group(1).casefold()):
-        out.append(Violation(1, "absence_not_proven", m.group(1)))
+    kind = (m.group(1) or m.group(2)).casefold()
+    if listed_values(full, shown, kind):
+        out.append(Violation(1, "absence_not_proven", kind))
 
 
 def verify(
@@ -454,6 +469,7 @@ def verify(
     if not has_content(answer):
         out.append(Violation(1, "no_content", ""))
     _check_absence(answer, evidence, full or evidence, out)
+    _check_machine_serial(request, answer, out)
     if answer.confidence is None:
         out.append(Violation(7, "missing_confidence", ""))
     if not answer.citations:

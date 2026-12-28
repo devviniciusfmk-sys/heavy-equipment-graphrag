@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 from equip.answer._graph import chain, code_of, kind_of, steps, supersede_map
 from equip.answer._text import PART_CODE_RE
-from equip.answer.refusal import asks_for_spec, normalized
+from equip.answer.refusal import asked_kind, asks_for_spec, normalized, unit_kinds
 from equip.answer.refusal import model_re as _model_re
 from equip.schemas import AskRequest, Evidence, GraphPath
 
@@ -101,10 +101,25 @@ def _nodes(evidence: Evidence) -> set[str]:
     return {n for s in steps(evidence.paths) for n in (s.src, s.dst)}
 
 
+_ONLY_RE = re.compile(
+    r"\b(?:([A-Za-z]\d{2,4})\s+only|(?:only|just)\s+(?:for\s+)?([A-Za-z]\d{2,4}))\b", re.IGNORECASE
+)
+
+
 def cited_starts(question: str, evidence: Evidence) -> tuple[str, ...]:
     """Fault-code and symptom nodes of the Evidence that the question cites, by node id."""
-    tokens = {t.casefold() for t in re.findall(r"[A-Za-z]\d{2,4}\b", question)}
-    qwords = _words(question)
+    # What the question leaves out ("not E42") or limits ("diagnose E17 only") is not cited.
+    wanted, _ = _split_negated(question)
+    tokens = {t.casefold() for t in re.findall(r"[A-Za-z]\d{2,4}\b", wanted)}
+    only = {
+        t.casefold()
+        for m in _ONLY_RE.finditer(wanted)
+        for t in m.groups()
+        if t
+    }
+    if only:
+        tokens = only
+    qwords = _words(wanted)
     found: list[str] = []
     for node in sorted(_nodes(evidence)):
         kind = kind_of(node)
@@ -192,6 +207,22 @@ def _with_specs(
             and all(s.edge_id in have for s in p.steps[:-1])
         ):
             out.append(p)
+    return out
+
+
+def _only_kind(paths: list[GraphPath], evidence: Evidence, kind: str) -> list[GraphPath]:
+    """The question asks for one kind of value (torque or pressure): a specification of the
+    other kind is not what was asked, so it leaves, and so does its conflict. A unit of no
+    known kind stays, so a doubt never hides a value."""
+    units = {f.node_id: f.unit for f in evidence.facts}
+    out = []
+    for p in paths:
+        last = p.steps[-1] if p.steps else None
+        if last is not None and last.rel == "HAS_SPEC":
+            kinds = unit_kinds(units.get(last.dst))
+            if kinds and kind not in kinds:
+                continue
+        out.append(p)
     return out
 
 
@@ -327,6 +358,9 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
                     if any(s.src in keep or s.dst in keep for s in p.steps)
                 ]
             reason = "procedure_words"
+    kind = asked_kind(q) if asks_for_spec(q) else None
+    if kind is not None and paths:
+        paths = _only_kind(paths, evidence, kind)
     if not paths:
         return Focus(_keep(evidence, []), starts, members, "no_match", len(evidence.paths))
     kept = _with_safety(paths, list(evidence.paths))

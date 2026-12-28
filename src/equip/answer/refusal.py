@@ -59,10 +59,60 @@ def asks_for_value(question: str) -> bool:
     return _VALUE_QUESTION_RE.search(question) is not None
 
 
+_TORQUE_WORDS = r"torque|tighten\w*|n[\u00b7.\s]?m|nm|lbf?[\s-]?ft|ft[\s-]?lbf?"
+_PRESSURE_WORDS = r"pressure|kpa|mpa|bar|psi"
 _SPEC_QUESTION_RE = re.compile(
-    r"\b(torque|tighten\w*|pressure|spec|specification|capacity|how much|what value)\b",
+    rf"\b(?:{_TORQUE_WORDS}|{_PRESSURE_WORDS}|spec|specification|capacity|how much|what value)\b",
     re.IGNORECASE,
 )
+_TORQUE_RE = re.compile(rf"\b(?:{_TORQUE_WORDS})\b", re.IGNORECASE)
+_PRESSURE_RE = re.compile(rf"\b(?:{_PRESSURE_WORDS})\b", re.IGNORECASE)
+_UNITS_OF = {
+    "torque": frozenset({"nm", "lbfft", "lbft", "ftlb", "ftlbf", "lbf"}),
+    "pressure": frozenset({"kpa", "mpa", "bar", "psi"}),
+}
+
+
+def asked_kind(question: str) -> str | None:
+    """"torque" or "pressure" when the question names exactly one of them (by word or unit)."""
+    torque = _TORQUE_RE.search(question) is not None
+    pressure = _PRESSURE_RE.search(question) is not None
+    if torque == pressure:
+        return None
+    return "torque" if torque else "pressure"
+
+
+# To N·m and to kPa: the same quantity written in another unit is still the same quantity.
+_TO_BASE = {
+    "nm": ("torque", 1.0),
+    "lbfft": ("torque", 1.3558179483314004),
+    "lbft": ("torque", 1.3558179483314004),
+    "ftlb": ("torque", 1.3558179483314004),
+    "ftlbf": ("torque", 1.3558179483314004),
+    "kpa": ("pressure", 1.0),
+    "mpa": ("pressure", 1000.0),
+    "bar": ("pressure", 100.0),
+    "psi": ("pressure", 6.894757293168361),
+}
+
+
+def _differ(a: Fact, b: Fact) -> bool:
+    """The two facts state different values of one quantity: the same unit and another number,
+    or two units of one kind (lbf·ft and N·m) that do not convert to the same number."""
+    ua, ub = norm_unit(a.unit), norm_unit(b.unit)
+    if ua == ub:
+        return not same_value(a.value or 0, b.value or 0)
+    ka, kb = _TO_BASE.get(ua), _TO_BASE.get(ub)
+    if ka is None or kb is None or ka[0] != kb[0]:
+        return False
+    x, y = (a.value or 0) * ka[1], (b.value or 0) * kb[1]
+    return abs(x - y) > 0.01 * max(abs(x), abs(y))
+
+
+def unit_kinds(unit: str | None) -> list[str]:
+    """The kinds a unit belongs to; [] for a unit of no known kind."""
+    u = norm_unit(unit)
+    return [k for k, units in _UNITS_OF.items() if u in units]
 
 
 def asks_for_spec(question: str) -> bool:
@@ -124,8 +174,7 @@ def find_conflicts(evidence: Evidence) -> list[Fact]:
                 if (
                     a.node_id != b.node_id
                     and _same_quantity(a, b, evidence.machine.model)
-                    and norm_unit(a.unit) == norm_unit(b.unit)
-                    and not same_value(a.value or 0, b.value or 0)
+                    and _differ(a, b)
                 ):
                     clash.extend([a, b])
     unique: dict[tuple[str, str, float | None], Fact] = {}
@@ -164,7 +213,7 @@ def other_models(question: str, model: str, known: Iterable[str]) -> list[str]:
 _DASHES = dict.fromkeys(
     map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2043\u2212\u2e3a\u2e3b\ufe58\ufe63\uff0d\u00ad"
     "\u058a\u05be\u1806\u2e17\u2e1a\u2e40\u301c\u3030\u30a0\ufe31\ufe32\u207b\u208b\u02d7"), "-"
-)
+) | dict.fromkeys(map(ord, "\u2044\u2215\u29f8\u2571\u2afd\uff0f"), "/")
 _SPACES = re.compile(r"[\s\u00a0\u1680\u180e\u2000-\u200b\u202f\u205f\u2060\u3000\ufeff]+")
 
 
@@ -182,7 +231,7 @@ def normalized(request: AskRequest) -> AskRequest:
 
 
 # A serial is written after a marker: serial, serials, serial number(s), S/N, SN.
-_MARK = r"(?:serials?(?:\s+(?:numbers?|nos?\.?|#))?|s/n|sn)"
+_MARK = r"(?:serials?(?:\s+(?:numbers?|nos?\.?|#))?|s\s*/\s*n|sn)"
 _AFTER_MARK = rf"\b{_MARK}(?!\w|-(?!\d))\s*(?:[:#=]|is|are|of|-(?=\d))?\s*"
 _NUM = r"(\d{1,3}(?:,\d{3})+|\d+)(?![\w-]|[.,]\d)"
 _UNIT = r"(?:n[\u00b7.\s]?m|kpa|mpa|bar|psi|mm|cm|kg|lb|ft|hours?|hrs?|h|%|v|a|l)"
@@ -509,6 +558,7 @@ def from_decision(
 __all__ = [
     "DEFAULT_KNOWN_MODELS",
     "Decision",
+    "asked_kind",
     "asks_for_spec",
     "code_of",
     "early",
@@ -517,4 +567,5 @@ __all__ = [
     "normalized",
     "precheck",
     "refused",
+    "unit_kinds",
 ]

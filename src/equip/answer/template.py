@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import time
 from itertools import pairwise
 
@@ -191,22 +190,18 @@ def _part_lines(node: str, an: Analysis, facts: dict[str, Fact]) -> list[str]:
     return [f"Current part: {current}.", f"Replacement chain: {steps_txt}."]
 
 
-_VALUE_KIND_RE = re.compile(r"\b(?:(torque|tighten\w*)|(pressure))\b", re.IGNORECASE)
-
-
 def _no_value_note(
     request: AskRequest, an: Analysis, facts: dict[str, Fact], full: Evidence | None = None
 ) -> str | None:
     """The question asks for a torque or a pressure, a procedure is shown, and no specification
     of it applies to this serial: say so in one short sentence, so the tools, the part and
     the warnings below do not read as the missing value."""
-    m = _VALUE_KIND_RE.search(request.question)
-    if m is None:
+    what = refusal.asked_kind(request.question)
+    if what is None:
         return None
     blocks = [b for b in an.blocks.values() if kind_of(b.node) == "procedure"]
     if not blocks or any(spec in facts for b in an.blocks.values() for spec in b.specs):
         return None
-    what = "torque" if m.group(1) else "pressure"
     # Only the Evidence as received can say a value is not listed: what the focus removed
     # is not what the documents lack.
     if full is not None and listed_values(full, (b.node for b in blocks), what):

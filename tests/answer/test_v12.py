@@ -21,10 +21,12 @@ import pytest
 from equip.answer._text import fmt_value
 from equip.answer.focus import focus
 from equip.answer.refusal import (
+    asked_kind,
     normalize_question,
     serial_constraints,
     serial_excluded,
     serial_unread,
+    unit_kinds,
 )
 from equip.answer.verify import enforce, listed_values
 from equip.answer.verify import verify as verify_answer
@@ -245,6 +247,15 @@ def test_each_spec_asked_with_the_part_code_gives_the_value_or_the_conflict(
         a: Answer = composer.compose(coded, ev)
         listed = [f for f in ev.facts if f.node_id == spec and f.value is not None]
         if not listed:
+            continue
+        kinds = {k for f in listed for k in unit_kinds(f.unit)}
+        if kinds and word not in kinds:
+            if asked_kind(coded.question) is None:
+                continue  # both kinds named (the procedure name says "torque"): nothing is left out
+            # The other kind of value was asked: the spec is not what the question wants.
+            assert a.status != "answered" or not any(
+                f" {fmt_value(f.value or 0)} " in f" {a.text} " for f in listed
+            ), (spec, serial, word, a.text)
             continue
         assert "value is listed" not in a.text or not listed_values(
             ev, [proc], word
@@ -521,3 +532,150 @@ def test_except_a_range_flips_inside_and_outside() -> None:
 ])
 def test_numbers_with_units_or_counts_are_not_serial_terms(question: str) -> None:
     assert not serial_excluded(question, 3000)
+
+
+# separators of the marker, fault codes limited by "only", the kind of value asked --------------
+
+
+@pytest.mark.parametrize(
+    "marker", ["S/N: 7999", "S / N: 7999", "S\u2044N: \uff17\uff19\uff19\uff19", "S\u2215N: 7999", "SN 7999", "serial 7999"]
+)
+def test_an_incompatible_serial_is_refused_whatever_the_marker_separator(marker: str) -> None:
+    answer = ask(f"PD-1015 sprocket nut torque, {marker}?", "PD-90", 8000)
+    assert answer.refusal == "missing_serial", marker
+    assert "585" not in answer.text
+
+
+def test_the_same_marker_with_the_machine_serial_answers() -> None:
+    answer = ask("PD-1015 sprocket nut torque, S / N: 8000?", "PD-90", 8000)
+    assert answer.status == "answered" and "585 N" in answer.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "E17 and E42: diagnose E17 only and give return filter pressure.",
+        "E17, not E42: return filter pressure.",
+        "Only E17, give return filter pressure.",
+        "E17: return filter pressure.",
+    ],
+)
+def test_a_fault_the_question_leaves_out_is_not_cited(question: str) -> None:
+    answer = ask(question, "PX-210", 5200)
+    assert answer.status == "answered", question
+    assert "900 kPa" in answer.text and "245" not in answer.text and "swing seal" not in answer.text
+
+
+def test_two_faults_cited_together_keep_both() -> None:
+    answer = ask("E17 and E42: return filter pressure.", "PX-210", 5200)
+    assert "swing seal" in answer.text and "900 kPa" in answer.text
+
+
+@pytest.mark.parametrize(
+    ("model", "serial", "question", "shown", "hidden", "note"),
+    [
+        ("PX-210", 4200, "For PX-1001, what is the case bolt pressure in kPa?", "", "260", "No pressure value"),
+        ("PX-210", 4200, "For PX-1001, what is the case bolt torque in N\u00b7m?", "260 N", "kPa", ""),
+        ("PL-150", 3021, "For PL-2205, what is the return filter torque in N\u00b7m?", "", "850", "No torque value"),
+        ("PL-150", 3021, "For PL-2205, what is the return filter pressure in kPa?", "850 kPa", "N\u00b7m", ""),
+        ("PD-90", 7402, "PD-2702 cutting edge bolt: what is the pressure?", "", "410", "No pressure value"),
+    ],
+)
+@pytest.mark.parametrize("mode", ["hybrid", "graph"])
+def test_the_kind_of_value_asked_decides_what_is_shown(
+    model: str, serial: int, question: str, shown: str, hidden: str, note: str, mode: str
+) -> None:
+    retriever, composer = CORPUS
+    request = AskRequest(question=question, machine=Machine(model=model, serial=serial), mode=mode)
+    answer: Answer = composer.compose(request, retriever.retrieve(request, ACCESS))
+    assert answer.status == "answered", question
+    assert shown in answer.text and hidden not in answer.text and note in answer.text, answer.text
+
+
+@pytest.mark.parametrize("mode", ["hybrid", "graph"])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "PD-2702 cutting edge bolt: how many N\u00b7m is it?",
+        "PD-2702 cutting edge bolt torque?",
+        "What is the cutting edge bolt tightening in Nm for PD-2702?",
+    ],
+)
+def test_the_conflict_shows_when_the_unit_or_the_word_asks_for_the_value(question: str, mode: str) -> None:
+    retriever, composer = CORPUS
+    request = AskRequest(question=question, machine=Machine(model="PD-90", serial=7402), mode=mode)
+    answer: Answer = composer.compose(request, retriever.retrieve(request, ACCESS))
+    assert answer.refusal == "conflicting_sources", answer.text
+    assert "410" in answer.text and "455" in answer.text
+
+
+def test_a_part_only_question_still_answers_without_a_value() -> None:
+    answer = ask("Which part is PD-2702?", "PD-90", 7402)
+    assert answer.status == "answered" and "N\u00b7m" not in answer.text
+
+
+def test_the_same_torque_in_another_unit_is_a_conflict_when_it_differs() -> None:
+    retriever, composer = CORPUS
+    request = AskRequest(
+        question="On PD-2702, what is the bent cutting-edge bolt torque?",
+        machine=Machine(model="PD-90", serial=7402),
+        mode="graph",
+    )
+    ev = retriever.retrieve(request, ACCESS)
+    sid = "service-manual-pd90-systems#edge-bolt"
+    facts = [
+        f.model_copy(update={"value": 330.0, "unit": "lbf\u00b7ft"}) if f.section_id == sid and f.value else f
+        for f in ev.facts
+    ]
+    sections = [
+        s.model_copy(update={"body": s.body.replace("455 N\u00b7m", "330 lbf\u00b7ft")}) if s.section_id == sid else s
+        for s in ev.sections
+    ]
+    changed = ev.model_copy(update={"facts": facts, "sections": sections})
+    answer: Answer = composer.compose(request, changed)
+    assert answer.refusal == "conflicting_sources", answer.text
+
+
+def test_the_serial_named_in_the_text_is_the_serial_of_the_request() -> None:
+    retriever, composer = CORPUS
+    request = AskRequest(
+        question="For PD-2702, what is the bent cutting-edge bolt torque on this machine?",
+        machine=Machine(model="PD-90", serial=8000),
+        mode="graph",
+    )
+    ev = retriever.retrieve(request, ACCESS)
+    answer: Answer = composer.compose(request, ev)
+    assert "No torque value is listed for serial 8000." in answer.text
+    assert verify_answer(request, ev, answer).ok
+    for old, new in (("listed for serial 8000", "listed for serial 1"), ("PD-90, serial 8000.", "PD-90, serial 1.")):
+        changed = answer.model_copy(update={"text": answer.text.replace(old, new)})
+        assert changed.text != answer.text
+        codes = [v.code for v in verify_answer(request, ev, changed).violations]
+        assert "serial_not_requested" in codes, (old, codes)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "No torque value is listed for serial 8000.",
+        "No torque is listed for serial 8000.",
+        "No torque is stated for this machine.",
+        "There is no torque specification given.",
+        "Torque is not listed for serial 8000.",
+        "No torque spec exists.",
+    ],
+)
+def test_any_wording_of_a_false_absence_is_rejected(sentence: str) -> None:
+    retriever, composer = CORPUS
+    request = AskRequest(
+        question="PD-1015: what is the sprocket nut torque?",
+        machine=Machine(model="PD-90", serial=8000),
+        mode="graph",
+    )
+    ev = retriever.retrieve(request, ACCESS)
+    answer: Answer = composer.compose(request, ev)
+    assert "585 N" in answer.text
+    focused = focus(request, ev).evidence
+    changed = answer.model_copy(update={"text": answer.text + "\n" + sentence})
+    codes = [v.code for v in verify_answer(request, focused, changed, ev).violations]
+    assert "absence_not_proven" in codes, (sentence, codes)
