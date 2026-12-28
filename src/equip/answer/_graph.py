@@ -28,9 +28,9 @@ def facts_by_node(evidence: Evidence) -> dict[str, Fact]:
 
 
 def number_allowlist(evidence: Evidence) -> list[float]:
-    """Numbers the answer may show: Fact values, and digits inside Fact names and node ids."""
+    """Numbers the answer may show: Fact values and digits inside node ids."""
     found = [f.value for f in evidence.facts if f.value is not None]
-    texts = [f.name for f in evidence.facts] + [f.node_id for f in evidence.facts]
+    texts = [f.node_id for f in evidence.facts]
     for st in steps(evidence.paths):
         texts.extend([st.src, st.dst])
     for t in texts:
@@ -38,10 +38,9 @@ def number_allowlist(evidence: Evidence) -> list[float]:
     return found
 
 
-def label(node_id: str, facts: dict[str, Fact]) -> str:
-    fact = facts.get(node_id)
-    if fact and fact.name:
-        return fact.name
+def label(node_id: str, facts: dict[str, Fact] | None = None) -> str:
+    """A readable label from the node id. A Fact name is free text from a document: it is never
+    copied into an answer (`facts` is kept only for the callers' signature)."""
     return code_of(node_id).replace("-", " ").replace("_", " ")
 
 

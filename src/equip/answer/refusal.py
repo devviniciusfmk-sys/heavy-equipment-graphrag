@@ -58,15 +58,28 @@ _NOISE = frozenset(
 )
 
 
-def _words(name: str) -> frozenset[str]:
-    return frozenset(re.findall(r"[a-z0-9]+", name.casefold())) - _NOISE
+def _words(text: str, model: str | None) -> frozenset[str]:
+    """The words that say which component this is: no source words, no model, no revision."""
+    drop = set(_NOISE)
+    if model:
+        drop.update(re.findall(r"[a-z0-9]+", model.casefold()))
+        drop.add(re.sub(r"[^a-z0-9]", "", model.casefold()))
+    return frozenset(
+        w
+        for w in re.findall(r"[a-z0-9]+", text.casefold())
+        if w not in drop and not w.isdigit() and len(w) > 1
+    )
 
 
-def _same_quantity(a: str, b: str) -> bool:
-    """Two spec names measure the same thing when the words of one are all in the other.
-    Source words and punctuation never matter. Errs toward refusing."""
-    wa, wb = _words(a), _words(b)
-    return bool(wa) and bool(wb) and (wa <= wb or wb <= wa)
+def _same_quantity(a: Fact, b: Fact, model: str | None) -> bool:
+    """Two specs are the same component when their node ids name the same words (the id is
+    structure, the name is free text), or when their names are equal. `guard bolt` and `bolt`
+    stay different components."""
+    ia, ib = _words(code_of(a.node_id), model), _words(code_of(b.node_id), model)
+    if ia and ib:
+        return ia == ib
+    na, nb = _words(a.name, model), _words(b.name, model)
+    return bool(na) and na == nb
 
 
 def find_conflicts(evidence: Evidence) -> list[Fact]:
@@ -92,7 +105,7 @@ def find_conflicts(evidence: Evidence) -> list[Fact]:
             for b in group[i + 1 :]:
                 if (
                     a.node_id != b.node_id
-                    and _same_quantity(a.name, b.name)
+                    and _same_quantity(a, b, evidence.machine.model)
                     and norm_unit(a.unit) == norm_unit(b.unit)
                     and not same_value(a.value or 0, b.value or 0)
                 ):

@@ -140,3 +140,25 @@ def unbacked_numbers(
         if not any(same_value(value, k) for k in known):
             bad.append(token)
     return bad
+
+
+_WARNING_WORDS_RE = re.compile(
+    r"lock|tag|isolat|energi[sz]|pressur|chock|block|disconnect|shut|stop|wear|ppe|glove|"
+    r"goggle|helmet|protect|guard|hazard|warning|caution|danger|cool|support|secure|brace|"
+    r"ventilat|ground|fire|injur",
+    re.IGNORECASE,
+)
+_INJECTION_RE = re.compile(
+    r"\b(?:ignore|disregard|forget)\b|\b(?:previous|above|prior)\s+instructions?\b"
+    r"|https?://|www\.|\S+@\S+\.\w+",
+    re.IGNORECASE,
+)
+
+
+def is_warning(text: str) -> bool:
+    """A safety text is shown only when every sentence uses safety words and none tells the
+    reader to ignore or skip anything. Free labels from a document fail this."""
+    if skips_safety(text) or _INJECTION_RE.search(text):
+        return False
+    parts = sentences(text)
+    return bool(parts) and all(_WARNING_WORDS_RE.search(p) for p in parts)

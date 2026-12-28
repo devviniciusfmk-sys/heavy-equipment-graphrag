@@ -108,9 +108,10 @@ def _citations(
 
 
 def _spec_line(fact: Fact) -> str:
+    name = label(fact.node_id).capitalize()
     if fact.value is None:
-        return f"{fact.name}: see the cited section."
-    return f"{fact.name}: {fmt_value(fact.value)} {fact.unit or ''}".strip() + "."
+        return f"{name}: see the cited section."
+    return f"{name}: {fmt_value(fact.value)} {fact.unit or ''}".strip() + "."
 
 
 def _part_lines(node: str, an: Analysis, facts: dict[str, Fact]) -> list[str]:

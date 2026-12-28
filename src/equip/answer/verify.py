@@ -35,6 +35,7 @@ from equip.answer._graph import (
 from equip.answer._text import (
     MIN_QUOTE,
     has_code,
+    is_warning,
     norm_unit,
     norm_ws,
     part_codes,
@@ -246,6 +247,9 @@ def _check_safety(evidence: Evidence, answer: Answer, out: list[Violation]) -> N
             out.append(Violation(4, "safety_text_missing", s.dst))
         elif norm_ws(fact.name).casefold() not in shown:
             out.append(Violation(4, "safety_warning_missing", s.dst))
+    for piece in answer.safety:
+        if not is_warning(piece):
+            out.append(Violation(4, "safety_text_not_a_warning", piece[:40]))
     for piece in (*answer.safety, *(c.quote for c in answer.citations)):
         if skips_safety(piece):
             out.append(Violation(4, "safety_text_tells_to_skip", piece[:40]))
