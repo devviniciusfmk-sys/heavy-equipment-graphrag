@@ -84,11 +84,37 @@ def compact(code: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "", code).casefold()
 
 
+# A code typed apart or in lower case: "PX / 1001", "px 1001", "e 99" are the codes PX-1001, E-99.
+_APART_RE = re.compile(r"(?<![\w/-])([A-Z]{2,6}|E)[ \t\xa0]*[/:#_][ \t\xa0]*(?=\d)")
+_LOWER_RE = re.compile(r"(?<![\w-])([A-Za-z]{2,3}|[Ee])[ \t\xa0]+(\d{2,12})(?![\w])")
+_SHORT_WORDS = frozenset(
+    re.findall(
+        r"[a-z]+",
+        "of to at is in on by up or as an no be it if do we he my us so and the for bar psi kpa nm ft lb "
+        "lbs kg mm cm min max set per via not has can new old one two low off out top row was are but its "
+        "our any all too use mph rpm gpm hrs day end yes got let may ref sec ton ten fix add see tab fig "
+        "mpa hz kw rev rpm deg",
+    )
+)
+
+
+def tidy_question(text: str) -> str:
+    """The question with the codes typed apart or in lower case written as PX-1001."""
+    text = _APART_RE.sub(lambda m: f"{m.group(1)}-", text)
+
+    def upper(m: re.Match[str]) -> str:
+        if m.group(1).casefold() in _SHORT_WORDS:
+            return m.group(0)
+        return f"{m.group(1).upper()}-{m.group(2)}"
+
+    return _LOWER_RE.sub(upper, text)
+
+
 def question_codes(request: AskRequest) -> list[str]:
     """The identifiers the question cites, in order, without the model of the request."""
     question = normalize_question(request.question)
     pattern = model_re([request.machine.model or ""]) if request.machine.model else None
-    text = pattern.sub(" ", question) if pattern else question
+    text = tidy_question(pattern.sub(" ", question) if pattern else question)
     out: list[str] = []
     for match in CODE_RE.finditer(text):
         token = match.group(1)
@@ -203,7 +229,7 @@ def _asked_words(request: AskRequest) -> list[str]:
     """The words that name what the question asks about: the words just before the quantity
     ("cab bolt torque"), the object after it ("torque for the swing motor", "which part
     replaces cab") and the source ("in the 2019 manual"). Machine, serial and codes are out."""
-    question = normalize_question(request.question)
+    question = tidy_question(normalize_question(request.question))
     wanted, _ = _split_negated(question)
     plain = CODE_RE.sub(" # ", wanted).casefold()
     plain = _without_machine(plain, [request.machine.model or ""])
@@ -248,6 +274,18 @@ def _asked_words(request: AskRequest) -> list[str]:
                 j += 1
                 n += 1
     bare = re.sub(r"\s+", " ", CODE_RE.sub(" ", wanted).casefold())
+    if tokens and tokens[0] in _OBJECT_PREPOSITION | {"with", "regarding"}:
+        # "For the cab, what is the case bolt torque?": the thing the whole question is about
+        j = 1
+        lead: list[str] = []
+        while j < len(tokens) and tokens[j] in _DETERMINER:
+            j += 1
+        while j < len(tokens) and len(lead) < 3 and content(tokens[j]):
+            lead.append(tokens[j])
+            j += 1
+        if j < len(tokens) and tokens[j] == ",":
+            for w in lead:
+                take(w)
     for i, word in enumerate(tokens):
         if word in _CONDITION:  # "if I reuse old bolts": what the answer must hold true for
             j, n = i + 1, 0

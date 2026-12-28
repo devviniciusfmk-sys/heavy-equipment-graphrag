@@ -330,3 +330,45 @@ def test_a_part_of_the_machine_written_that_way_still_answers(code: str) -> None
 def test_serials_units_steps_and_threads_are_not_codes(question: str) -> None:
     answer = ask(question, "PD-90", 8200)
     assert answer.status == "answered" and "320 N·m" in answer.text, answer.text
+
+
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize(
+    "code", ["px 1001", "PX / 1001", "px1001", "e 99", "sb 99", "Px 1001", "PX :1001", "PX_ 1001"]
+)
+def test_a_code_in_lower_case_or_apart_is_refused(code: str, mode: str) -> None:
+    _, _, answer = _ask(f"What is the case bolt torque for {code}?", "PD-90", 8200, mode)
+    assert answer.status == "refused" and answer.refusal == "no_evidence", answer.text
+    assert "320" not in answer.text
+
+
+@pytest.mark.parametrize("code", ["pd 1001", "pd1001", "PD / 1001"])
+def test_a_part_of_the_machine_in_lower_case_or_apart_still_answers(code: str) -> None:
+    _, _, answer = _ask(f"What is the case bolt torque for {code}?", "PD-90", 8200, "hybrid")
+    assert answer.status == "answered" and "320 N·m" in answer.text, answer.text
+
+
+@pytest.mark.parametrize("word", ["cab", "cabin", "swing motor", "dashboard"])
+@pytest.mark.parametrize("lead", ["For the", "On the", "In the", "At the"])
+@pytest.mark.parametrize("mode", ["hybrid", "graph", "text"])
+def test_a_component_that_opens_the_question_is_warned_about(word: str, lead: str, mode: str) -> None:
+    _, _, answer = _ask(f"{lead} {word}, what is the case bolt torque?", "PD-90", 8200, mode)
+    assert "320" not in answer.text, answer.text
+    assert answer.status == "answered" and answer.confidence == "low", answer.text
+    if mode != "text":  # text mode cites the cab-filter section, which does name the cab
+        assert f'The cited sections do not mention "{word.split()[0]}".' in answer.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "For PD-90, what is the case bolt torque?",
+        "For serial 8200, what is the case bolt torque?",
+        "For the case bolts, what is the torque?",
+        "What is the case bolt torque for S/N: 8200?",
+        "Torque: 320 N·m is the case bolt torque, right?",
+    ],
+)
+def test_a_covered_opening_phrase_gets_no_warning(question: str) -> None:
+    answer = ask(question, "PD-90", 8200)
+    assert answer.status == "answered" and "do not mention" not in answer.text, answer.text
