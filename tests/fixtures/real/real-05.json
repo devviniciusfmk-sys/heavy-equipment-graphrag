@@ -1,0 +1,215 @@
+{
+  "case": {
+    "id": "real-05",
+    "source": "A 381d6d0 real data; retrieval simulated (B needs PostgreSQL)",
+    "model": "PX-210",
+    "serial": 1,
+    "question": "What do I need to free spool on the PX-210?",
+    "procedure": "procedure:free-spool",
+    "safety": "safety:hydraulic-lockout",
+    "edge_section": "service-manual-px210#spool",
+    "expect": "answered",
+    "noise_procedure": "procedure:adjust-linkage"
+  },
+  "evidence": {
+    "route": "lookup",
+    "machine": {
+      "model": "PX-210",
+      "serial": 1
+    },
+    "sections": [
+      {
+        "section_id": "service-manual-px210#spool",
+        "heading": "PX-210 spool cap torque",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This excavator section covers PX-210 spool cap torque. It applies to the PX-210, serials 1 and above. The torque is 45 N·m."
+      },
+      {
+        "section_id": "service-manual-px210-systems#linkage",
+        "heading": "PX-210 linkage lock torque",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This excavator section covers PX-210 linkage lock torque. It applies to the PX-210, serials 1 and above. The torque is 55 N·m."
+      }
+    ],
+    "paths": [
+      {
+        "steps": [
+          {
+            "edge_id": 1,
+            "src": "procedure:free-spool",
+            "rel": "HAS_SPEC",
+            "dst": "spec:px210-spool",
+            "section_id": "service-manual-px210#spool",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:px210-spool"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 2,
+            "src": "procedure:free-spool",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-px210#spool",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 3,
+            "src": "procedure:free-spool",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:spool-hook",
+            "section_id": "service-manual-px210#spool",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:spool-hook"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 4,
+            "src": "procedure:free-spool",
+            "rel": "USES_PART",
+            "dst": "part:PX-1006",
+            "section_id": "service-manual-px210#spool",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PX-1006"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 5,
+            "src": "procedure:adjust-linkage",
+            "rel": "HAS_SPEC",
+            "dst": "spec:px210-linkage",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:px210-linkage"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 6,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 7,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:linkage-gauge",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:linkage-gauge"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 8,
+            "src": "procedure:adjust-linkage",
+            "rel": "USES_PART",
+            "dst": "part:PX-1001",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PX-1001"
+      }
+    ],
+    "facts": [
+      {
+        "node_id": "spec:px210-spool",
+        "kind": "spec",
+        "name": "PX-210 spool cap torque",
+        "section_id": "service-manual-px210#spool",
+        "value": 45,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "safety:hydraulic-lockout",
+        "kind": "safety",
+        "name": "Hydraulic lockout",
+        "section_id": "service-manual-px210#spool"
+      },
+      {
+        "node_id": "tool:spool-hook",
+        "kind": "tool",
+        "name": "Spool hook",
+        "section_id": "service-manual-px210#spool"
+      },
+      {
+        "node_id": "part:PX-1006",
+        "kind": "part",
+        "name": "Spool",
+        "section_id": "service-manual-px210#spool"
+      },
+      {
+        "node_id": "spec:px210-linkage",
+        "kind": "spec",
+        "name": "PX-210 linkage lock torque",
+        "section_id": "service-manual-px210-systems#linkage",
+        "value": 55,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "tool:linkage-gauge",
+        "kind": "tool",
+        "name": "Linkage gauge",
+        "section_id": "service-manual-px210-systems#linkage"
+      },
+      {
+        "node_id": "part:PX-1001",
+        "kind": "part",
+        "name": "Case bolt",
+        "section_id": "service-manual-px210-systems#linkage"
+      }
+    ],
+    "truncated": false,
+    "verified_repairs": {}
+  }
+}

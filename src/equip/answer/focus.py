@@ -1,0 +1,170 @@
+"""Focus: narrow the Evidence to what the question is about, before anything is composed.
+
+The retrieval block starts from every node of every section it finds and can return dozens of
+paths. Answering all of them mixes other parts' values into the answer and lets an unrelated
+conflict block it. The focus keeps whole original paths only (never a rewritten one), by these
+rules, in this order:
+
+1. The question cites a fault code or a symptom: only the paths that leave it.
+2. The question cites a part code: only the paths that touch that part's replacement chain.
+3. Neither: only the procedures whose id or whose spec id shares the most content words with
+   the question, and only if they cover at least half of them (rounded up). Else: no evidence.
+
+Identity is always the node id. A free `Fact.name` is never read here.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from equip.answer._graph import chain, code_of, kind_of, steps, supersede_map
+from equip.answer._text import PART_CODE_RE
+from equip.schemas import AskRequest, Evidence, GraphPath
+
+_STOP = frozenset(
+    ["a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from", "get", "give", "has", "have", "how", "i", "if", "in", "is", "it", "its", "me", "my", "of", "on", "or", "please", "should", "show", "tell", "that", "the", "this", "to", "up", "use", "was", "we", "what", "when", "where", "which", "who", "why", "will", "with", "would", "you", "your", "about", "after", "before", "into", "than", "then", "there", "these", "those", "need", "needs", "look", "lookup", "follow", "find", "not", "no", "never", "don", "t"]
+)
+# Words that name the kind of answer asked for, not the thing asked about.
+_KIND_OF_ANSWER = frozenset(
+    ["torque", "pressure", "tool", "tools", "part", "parts", "value", "values", "spec", "specs", "specified", "specification", "specifications", "listed", "list", "applies", "apply", "rated", "required", "kit", "current", "serial", "machine", "excavator", "loader", "tractor", "number"]
+)
+_WORD_RE = re.compile(r"[a-z0-9]+")
+
+
+@dataclass(frozen=True)
+class Focus:
+    evidence: Evidence
+    starts: tuple[str, ...] = ()
+    chain: tuple[str, ...] = ()
+    reason: str = ""
+    dropped_paths: int = field(default=0, compare=False)
+
+    @property
+    def empty(self) -> bool:
+        return not self.evidence.paths and self.reason == "no_match"
+
+
+def _stem(word: str) -> str:
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
+
+
+def _words(text: str) -> set[str]:
+    return {_stem(w) for w in _WORD_RE.findall(text.casefold()) if len(w) > 1}
+
+
+def _question_words(question: str) -> set[str]:
+    return {w for w in _words(question) if w not in _STOP and w not in _KIND_OF_ANSWER}
+
+
+def _nodes(evidence: Evidence) -> set[str]:
+    return {n for s in steps(evidence.paths) for n in (s.src, s.dst)}
+
+
+def cited_starts(question: str, evidence: Evidence) -> tuple[str, ...]:
+    """Fault-code and symptom nodes of the Evidence that the question cites, by node id."""
+    tokens = {t.casefold() for t in re.findall(r"[A-Za-z]\d{2,4}\b", question)}
+    qwords = _words(question)
+    found: list[str] = []
+    for node in sorted(_nodes(evidence)):
+        kind = kind_of(node)
+        code = code_of(node)
+        if kind == "fault_code" and code.casefold() in tokens:
+            found.append(node)
+        elif kind == "symptom":
+            sw = _words(code.replace("-", " ").replace("_", " "))
+            if sw and sw <= qwords:
+                found.append(node)
+    return tuple(found)
+
+
+def cited_chain(question: str, evidence: Evidence) -> tuple[str, ...]:
+    """Every node of the replacement chains of the part codes the question cites."""
+    codes = {c.casefold() for c in PART_CODE_RE.findall(question.upper())}
+    if not codes:
+        return ()
+    sup = supersede_map(evidence.paths)
+    nodes = _nodes(evidence)
+    wanted: list[str] = []
+    for node in sorted(nodes):
+        if kind_of(node) != "part" or code_of(node).casefold() not in codes:
+            continue
+        heads = [n for n in sup if n not in set(sup.values())]
+        for start in [*heads, node]:
+            members, _ = chain(start, sup)
+            if node in members:
+                wanted.extend(members)
+    return tuple(dict.fromkeys(wanted))
+
+
+def cites_failure(question: str, evidence: Evidence) -> bool:
+    return bool(cited_starts(question, evidence))
+
+
+def _keep(evidence: Evidence, paths: list[GraphPath]) -> Evidence:
+    nodes = {n for p in paths for s in p.steps for n in (s.src, s.dst)}
+    facts = [f for f in evidence.facts if f.node_id in nodes]
+    return evidence.model_copy(update={"paths": paths, "facts": facts})
+
+
+def _procedure_scores(
+    evidence: Evidence, qwords: set[str]
+) -> dict[str, int]:
+    specs: dict[str, set[str]] = {}
+    procs: set[str] = set()
+    for s in steps(evidence.paths):
+        if kind_of(s.src) == "procedure":
+            procs.add(s.src)
+        if kind_of(s.dst) == "procedure":
+            procs.add(s.dst)
+        if s.rel == "HAS_SPEC":
+            specs.setdefault(s.src, set()).add(s.dst)
+    out: dict[str, int] = {}
+    for p in procs:
+        ids = [p, *sorted(specs.get(p, ()))]
+        out[p] = max(len(_words(code_of(i).replace("-", " ").replace("_", " ")) & qwords) for i in ids)
+    return out
+
+
+def focus(request: AskRequest, evidence: Evidence) -> Focus:
+    """The Evidence the answer is built from. Text-only Evidence (no path) is left alone."""
+    if not evidence.paths:
+        return Focus(evidence, reason="text_only")
+    q = request.question
+    paths = list(evidence.paths)
+    starts = cited_starts(q, evidence)
+    reason = "all"
+    if starts:
+        paths = [p for p in paths if p.steps and p.steps[0].src in starts]
+        reason = "fault_or_symptom"
+    members = cited_chain(q, evidence)
+    if members:
+        touching = set(members)
+        paths = [p for p in paths if any(s.src in touching or s.dst in touching for s in p.steps)]
+        reason = "part_chain"
+    if not starts and not members:
+        qwords = _question_words(q)
+        scores = _procedure_scores(evidence, qwords)
+        if scores:
+            best = max(scores.values())
+            # The procedure must cover at least half of the content words of the question
+            # (rounded up). One shared word such as "swing" is not enough.
+            if best == 0 or best < -(-len(qwords) // 2):
+                paths = []
+            else:
+                keep = {p for p, v in scores.items() if v == best}
+                paths = [
+                    p
+                    for p in paths
+                    if any(s.src in keep or s.dst in keep for s in p.steps)
+                ]
+            reason = "procedure_words"
+    if not paths:
+        return Focus(_keep(evidence, []), starts, members, "no_match", len(evidence.paths))
+    return Focus(
+        _keep(evidence, paths), starts, members, reason, len(evidence.paths) - len(paths)
+    )

@@ -1,0 +1,22 @@
+{
+  "route": "lookup",
+  "machine": {
+    "model": "PX-210",
+    "serial": 5200
+  },
+  "sections": [
+    {
+      "section_id": "service-manual-px210#hydraulic-oil",
+      "heading": "Hydraulic oil",
+      "score": 0.5,
+      "found_by": [
+        "keyword"
+      ],
+      "body": "Check the hydraulic oil level every day before work. The tank holds 120 L on all serials. Use the dipstick on the left side."
+    }
+  ],
+  "paths": [],
+  "facts": [],
+  "truncated": false,
+  "verified_repairs": {}
+}

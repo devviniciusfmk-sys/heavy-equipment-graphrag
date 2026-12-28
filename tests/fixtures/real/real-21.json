@@ -1,0 +1,215 @@
+{
+  "case": {
+    "id": "real-21",
+    "source": "A 381d6d0 real data; retrieval simulated (B needs PostgreSQL)",
+    "model": "PX-210",
+    "serial": 1,
+    "question": "What do I need to replace sprocket on the PX-210?",
+    "procedure": "procedure:replace-sprocket",
+    "safety": "safety:hydraulic-lockout",
+    "edge_section": "service-manual-px210-systems#sprocket",
+    "expect": "answered",
+    "noise_procedure": "procedure:adjust-linkage"
+  },
+  "evidence": {
+    "route": "lookup",
+    "machine": {
+      "model": "PX-210",
+      "serial": 1
+    },
+    "sections": [
+      {
+        "section_id": "service-manual-px210-systems#sprocket",
+        "heading": "PX-210 sprocket nut torque",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This excavator section covers PX-210 sprocket nut torque. It applies to the PX-210, serials 1 and above. The torque is 520 N·m."
+      },
+      {
+        "section_id": "service-manual-px210-systems#linkage",
+        "heading": "PX-210 linkage lock torque",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This excavator section covers PX-210 linkage lock torque. It applies to the PX-210, serials 1 and above. The torque is 55 N·m."
+      }
+    ],
+    "paths": [
+      {
+        "steps": [
+          {
+            "edge_id": 1,
+            "src": "procedure:replace-sprocket",
+            "rel": "HAS_SPEC",
+            "dst": "spec:px210-sprocket",
+            "section_id": "service-manual-px210-systems#sprocket",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:px210-sprocket"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 2,
+            "src": "procedure:replace-sprocket",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-px210-systems#sprocket",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 3,
+            "src": "procedure:replace-sprocket",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:sprocket-puller",
+            "section_id": "service-manual-px210-systems#sprocket",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:sprocket-puller"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 4,
+            "src": "procedure:replace-sprocket",
+            "rel": "USES_PART",
+            "dst": "part:PX-1014",
+            "section_id": "service-manual-px210-systems#sprocket",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PX-1014"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 5,
+            "src": "procedure:adjust-linkage",
+            "rel": "HAS_SPEC",
+            "dst": "spec:px210-linkage",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:px210-linkage"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 6,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 7,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:linkage-gauge",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:linkage-gauge"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 8,
+            "src": "procedure:adjust-linkage",
+            "rel": "USES_PART",
+            "dst": "part:PX-1001",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PX-1001"
+      }
+    ],
+    "facts": [
+      {
+        "node_id": "spec:px210-sprocket",
+        "kind": "spec",
+        "name": "PX-210 sprocket nut torque",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "value": 520,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "safety:hydraulic-lockout",
+        "kind": "safety",
+        "name": "Hydraulic lockout",
+        "section_id": "service-manual-px210-systems#sprocket"
+      },
+      {
+        "node_id": "tool:sprocket-puller",
+        "kind": "tool",
+        "name": "Sprocket puller",
+        "section_id": "service-manual-px210-systems#sprocket"
+      },
+      {
+        "node_id": "part:PX-1014",
+        "kind": "part",
+        "name": "Sprocket",
+        "section_id": "service-manual-px210-systems#sprocket"
+      },
+      {
+        "node_id": "spec:px210-linkage",
+        "kind": "spec",
+        "name": "PX-210 linkage lock torque",
+        "section_id": "service-manual-px210-systems#linkage",
+        "value": 55,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "tool:linkage-gauge",
+        "kind": "tool",
+        "name": "Linkage gauge",
+        "section_id": "service-manual-px210-systems#linkage"
+      },
+      {
+        "node_id": "part:PX-1001",
+        "kind": "part",
+        "name": "Case bolt",
+        "section_id": "service-manual-px210-systems#linkage"
+      }
+    ],
+    "truncated": false,
+    "verified_repairs": {}
+  }
+}

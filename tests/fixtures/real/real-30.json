@@ -1,0 +1,215 @@
+{
+  "case": {
+    "id": "real-30",
+    "source": "A 381d6d0 real data; retrieval simulated (B needs PostgreSQL)",
+    "model": "PD-90",
+    "serial": 1,
+    "question": "What do I need to torque case bolts on the PD-90?",
+    "procedure": "procedure:torque-case-bolts",
+    "safety": "safety:hydraulic-lockout",
+    "edge_section": "service-manual-pd90#case-bolts",
+    "expect": "answered",
+    "noise_procedure": "procedure:adjust-track-tension"
+  },
+  "evidence": {
+    "route": "lookup",
+    "machine": {
+      "model": "PD-90",
+      "serial": 1
+    },
+    "sections": [
+      {
+        "section_id": "service-manual-pd90#case-bolts",
+        "heading": "PD-90 case bolt torque",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This crawler tractor section covers PD-90 case bolt torque. It applies to the PD-90, serials 1 and above. The torque is 320 N·m."
+      },
+      {
+        "section_id": "service-manual-pd90#track-tension",
+        "heading": "PD-90 track tension before serial 8000",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This crawler tractor section covers PD-90 track tension before serial 8000. It applies to the PD-90, serials 1 up to but not including 8000. The pressure is 2800 kPa."
+      }
+    ],
+    "paths": [
+      {
+        "steps": [
+          {
+            "edge_id": 1,
+            "src": "procedure:torque-case-bolts",
+            "rel": "HAS_SPEC",
+            "dst": "spec:pd90-case-bolts",
+            "section_id": "service-manual-pd90#case-bolts",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:pd90-case-bolts"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 2,
+            "src": "procedure:torque-case-bolts",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-pd90#case-bolts",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 3,
+            "src": "procedure:torque-case-bolts",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:torque-wrench",
+            "section_id": "service-manual-pd90#case-bolts",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:torque-wrench"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 4,
+            "src": "procedure:torque-case-bolts",
+            "rel": "USES_PART",
+            "dst": "part:PD-1001",
+            "section_id": "service-manual-pd90#case-bolts",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PD-1001"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 5,
+            "src": "procedure:adjust-track-tension",
+            "rel": "HAS_SPEC",
+            "dst": "spec:pd90-track-low",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": 8000
+          }
+        ],
+        "ends_at": "spec:pd90-track-low"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 6,
+            "src": "procedure:adjust-track-tension",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 7,
+            "src": "procedure:adjust-track-tension",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:track-pump",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:track-pump"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 8,
+            "src": "procedure:adjust-track-tension",
+            "rel": "USES_PART",
+            "dst": "part:PD-1507",
+            "section_id": "service-manual-pd90#track-tension",
+            "model": "PD-90",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PD-1507"
+      }
+    ],
+    "facts": [
+      {
+        "node_id": "spec:pd90-case-bolts",
+        "kind": "spec",
+        "name": "PD-90 case bolt torque",
+        "section_id": "service-manual-pd90#case-bolts",
+        "value": 320,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "safety:hydraulic-lockout",
+        "kind": "safety",
+        "name": "Hydraulic lockout",
+        "section_id": "service-manual-pd90#case-bolts"
+      },
+      {
+        "node_id": "tool:torque-wrench",
+        "kind": "tool",
+        "name": "Torque wrench",
+        "section_id": "service-manual-pd90#case-bolts"
+      },
+      {
+        "node_id": "part:PD-1001",
+        "kind": "part",
+        "name": "Case bolt",
+        "section_id": "service-manual-pd90#case-bolts"
+      },
+      {
+        "node_id": "spec:pd90-track-low",
+        "kind": "spec",
+        "name": "PD-90 track tension before serial 8000",
+        "section_id": "service-manual-pd90#track-tension",
+        "value": 2800,
+        "unit": "kPa"
+      },
+      {
+        "node_id": "tool:track-pump",
+        "kind": "tool",
+        "name": "Track pump",
+        "section_id": "service-manual-pd90#track-tension"
+      },
+      {
+        "node_id": "part:PD-1507",
+        "kind": "part",
+        "name": "Track adjuster seal current",
+        "section_id": "service-manual-pd90#track-tension"
+      }
+    ],
+    "truncated": false,
+    "verified_repairs": {}
+  }
+}

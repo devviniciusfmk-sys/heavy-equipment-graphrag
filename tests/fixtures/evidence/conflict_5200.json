@@ -1,0 +1,293 @@
+{
+  "route": "diagnose",
+  "machine": {
+    "model": "PX-210",
+    "serial": 5200
+  },
+  "sections": [
+    {
+      "section_id": "service-manual-px210#fault-e42",
+      "heading": "Fault E42",
+      "score": 0.9,
+      "found_by": [
+        "keyword",
+        "graph"
+      ],
+      "body": "Fault E42 means the swing motor is leaking. The usual cause is a worn swing seal."
+    },
+    {
+      "section_id": "service-manual-px210#swing-seal",
+      "heading": "Replace the swing motor seal",
+      "score": 0.8,
+      "found_by": [
+        "keyword",
+        "vector",
+        "graph"
+      ],
+      "body": "Lock out the machine. Remove the swing motor and replace the seal. Fit the new seal kit and refit the motor."
+    },
+    {
+      "section_id": "service-bulletin-px210#swing-bolts",
+      "heading": "Swing bolt torque",
+      "score": 0.7,
+      "found_by": [
+        "keyword",
+        "graph"
+      ],
+      "body": "For serial 5200, tighten the swing motor bolts to 245 N·m in a cross pattern."
+    },
+    {
+      "section_id": "parts-catalog-px210#swing-seal-kit",
+      "heading": "Swing seal kit",
+      "score": 0.6,
+      "found_by": [
+        "keyword",
+        "graph"
+      ],
+      "body": "Part PX-7731-A is superseded by PX-7731-B. Part PX-7731-B is superseded by PX-7731-C."
+    }
+  ],
+  "paths": [
+    {
+      "steps": [
+        {
+          "edge_id": 1,
+          "src": "fault:E42",
+          "rel": "INDICATES",
+          "dst": "cause:worn-swing-seal",
+          "section_id": "service-manual-px210#fault-e42",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 2,
+          "src": "cause:worn-swing-seal",
+          "rel": "FIXED_BY",
+          "dst": "procedure:replace-swing-seal",
+          "section_id": "service-manual-px210#swing-seal",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 3,
+          "src": "procedure:replace-swing-seal",
+          "rel": "REQUIRES_TOOL",
+          "dst": "tool:torque-wrench",
+          "section_id": "service-manual-px210#swing-seal",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        }
+      ],
+      "ends_at": "tool:torque-wrench"
+    },
+    {
+      "steps": [
+        {
+          "edge_id": 1,
+          "src": "fault:E42",
+          "rel": "INDICATES",
+          "dst": "cause:worn-swing-seal",
+          "section_id": "service-manual-px210#fault-e42",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 2,
+          "src": "cause:worn-swing-seal",
+          "rel": "FIXED_BY",
+          "dst": "procedure:replace-swing-seal",
+          "section_id": "service-manual-px210#swing-seal",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 4,
+          "src": "procedure:replace-swing-seal",
+          "rel": "HAS_SPEC",
+          "dst": "spec:swing-bolt-torque",
+          "section_id": "service-bulletin-px210#swing-bolts",
+          "model": "PX-210",
+          "serial_from": 5000,
+          "serial_to": null
+        }
+      ],
+      "ends_at": "spec:swing-bolt-torque"
+    },
+    {
+      "steps": [
+        {
+          "edge_id": 1,
+          "src": "fault:E42",
+          "rel": "INDICATES",
+          "dst": "cause:worn-swing-seal",
+          "section_id": "service-manual-px210#fault-e42",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 2,
+          "src": "cause:worn-swing-seal",
+          "rel": "FIXED_BY",
+          "dst": "procedure:replace-swing-seal",
+          "section_id": "service-manual-px210#swing-seal",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 5,
+          "src": "procedure:replace-swing-seal",
+          "rel": "USES_PART",
+          "dst": "part:PX-7731-A",
+          "section_id": "parts-catalog-px210#swing-seal-kit",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 6,
+          "src": "part:PX-7731-A",
+          "rel": "SUPERSEDED_BY",
+          "dst": "part:PX-7731-B",
+          "section_id": "parts-catalog-px210#swing-seal-kit",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 7,
+          "src": "part:PX-7731-B",
+          "rel": "SUPERSEDED_BY",
+          "dst": "part:PX-7731-C",
+          "section_id": "parts-catalog-px210#swing-seal-kit",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        }
+      ],
+      "ends_at": "part:PX-7731-C"
+    },
+    {
+      "steps": [
+        {
+          "edge_id": 1,
+          "src": "fault:E42",
+          "rel": "INDICATES",
+          "dst": "cause:worn-swing-seal",
+          "section_id": "service-manual-px210#fault-e42",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 2,
+          "src": "cause:worn-swing-seal",
+          "rel": "FIXED_BY",
+          "dst": "procedure:replace-swing-seal",
+          "section_id": "service-manual-px210#swing-seal",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 8,
+          "src": "procedure:replace-swing-seal",
+          "rel": "REQUIRES_SAFETY",
+          "dst": "safety:lockout",
+          "section_id": "service-manual-px210#swing-seal",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        }
+      ],
+      "ends_at": "safety:lockout"
+    },
+    {
+      "steps": [
+        {
+          "edge_id": 1,
+          "src": "fault:E42",
+          "rel": "INDICATES",
+          "dst": "cause:worn-swing-seal",
+          "section_id": "service-manual-px210#fault-e42",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 2,
+          "src": "cause:worn-swing-seal",
+          "rel": "FIXED_BY",
+          "dst": "procedure:replace-swing-seal",
+          "section_id": "service-manual-px210#swing-seal",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        },
+        {
+          "edge_id": 9,
+          "src": "procedure:replace-swing-seal",
+          "rel": "HAS_SPEC",
+          "dst": "spec:swing-bolt-torque-b",
+          "section_id": "service-manual-px210#swing-seal",
+          "model": "PX-210",
+          "serial_from": 1,
+          "serial_to": null
+        }
+      ],
+      "ends_at": "spec:swing-bolt-torque-b"
+    }
+  ],
+  "facts": [
+    {
+      "node_id": "spec:swing-bolt-torque",
+      "kind": "spec",
+      "name": "Swing motor bolt torque",
+      "value": 245,
+      "unit": "N·m",
+      "section_id": "service-bulletin-px210#swing-bolts"
+    },
+    {
+      "node_id": "part:PX-7731-A",
+      "kind": "part",
+      "name": "Swing seal kit, first issue",
+      "section_id": "parts-catalog-px210#swing-seal-kit"
+    },
+    {
+      "node_id": "part:PX-7731-B",
+      "kind": "part",
+      "name": "Swing seal kit, second issue",
+      "section_id": "parts-catalog-px210#swing-seal-kit"
+    },
+    {
+      "node_id": "part:PX-7731-C",
+      "kind": "part",
+      "name": "Swing seal kit, current",
+      "section_id": "parts-catalog-px210#swing-seal-kit"
+    },
+    {
+      "node_id": "safety:lockout",
+      "kind": "safety",
+      "name": "Lockout",
+      "section_id": "service-manual-px210#swing-seal"
+    },
+    {
+      "node_id": "spec:swing-bolt-torque-b",
+      "kind": "spec",
+      "name": "Swing motor bolt torque",
+      "value": 260,
+      "unit": "N·m",
+      "section_id": "service-manual-px210#swing-seal"
+    }
+  ],
+  "truncated": false,
+  "verified_repairs": {
+    "cause:worn-swing-seal": 2
+  }
+}

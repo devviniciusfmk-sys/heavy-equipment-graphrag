@@ -1,0 +1,12 @@
+{
+  "route": "lookup",
+  "machine": {
+    "model": "PX-210",
+    "serial": 5200
+  },
+  "sections": [],
+  "paths": [],
+  "facts": [],
+  "truncated": false,
+  "verified_repairs": {}
+}

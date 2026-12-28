@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Serial applicability | Pampa Ironworks field report</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #172f33;
+  --paper: #faf8f1;
+  --rule: #c6cbbf;
+  --muted: #455e5f;
+  --accent: #ffce66;
+  --panel: #17393d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.55 system-ui, sans-serif; }
+header, main, footer { max-width: 72rem; margin: auto; padding-inline: clamp(1rem, 5vw, 4rem); }
+header, footer, nav { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.5rem; }
+header { padding-block: 1.25rem; justify-content: space-between; border-bottom: 1px solid var(--rule); }
+.brand { font-weight: 750; letter-spacing: -.02em; display: inline-flex; align-items: center; gap: .65rem; }
+.mark { width: 1.5rem; height: 1.5rem; display: inline-block; background: repeating-linear-gradient(125deg,var(--ink) 0 4px,transparent 4px 6px); }
+a { color: inherit; text-underline-offset: .22em; }
+a:hover { color: #785112; }
+a:focus-visible { outline: 3px solid #906400; outline-offset: 4px; }
+h1, h2, p, figure { margin: 0; }
+h1, h2 { line-height: 1.08; letter-spacing: -.04em; }
+h1 { font: 600 clamp(2.65rem, 6vw, 5.7rem)/.99 Georgia, serif; max-width: 15ch; letter-spacing: -.05em; }
+h2 { font-size: clamp(1.55rem, 3vw, 2.2rem); }
+.intro { padding-block: clamp(2.25rem, 6vw, 5rem) 2rem; }
+.intro p { max-width: 63ch; margin-top: 1.25rem; color: var(--muted); }
+.warning { display: block; margin-top: .4rem; color: var(--ink); }
+.path { background: var(--panel); color: #f8f6ef; padding: clamp(1.25rem, 3vw, 2.25rem); }
+.path figcaption, th { font: 600 .8rem/1.5 ui-monospace, monospace; letter-spacing: .05em; text-transform: uppercase; }
+.path figcaption { color: var(--accent); }
+.path ol { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 0; margin: 1.8rem 0 .6rem; list-style: none; gap: 1.2rem; }
+.path li { border-top: 1px solid #94aaa3; padding-top: .8rem; position: relative; }
+.path li::before { content: ''; position: absolute; width: .58rem; height: .58rem; border-radius: 50%; background: var(--accent); top: -.31rem; left: 0; }
+.path small, .path b { display: block; }
+.path small { color: #d0dbd5; }
+.path b { font-size: 1.1rem; }
+section { padding-block: 2rem; border-bottom: 1px solid var(--rule); }
+section p { max-width: 72ch; margin-top: .85rem; }
+.facets { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.4rem 0; }
+.spec { border-left: 4px solid #ad7510; background: #f2ecda; padding: .9rem 1.15rem; }
+.spec dt { color: var(--muted); font-family: ui-monospace, monospace; }
+.spec dd { margin: .25rem 0 0; font: 600 clamp(1.65rem,4vw,3rem)/1.1 Georgia, serif; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 2px solid var(--rule); font: 1.2rem/1.55 Georgia, serif; max-width: 58ch; }
+table { border-collapse: collapse; margin: 1rem 0; width: 100%; }
+th, td { text-align: left; padding: .65rem .4rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+td { overflow-wrap: anywhere; }
+footer { padding-block: 1.5rem; color: var(--muted); }
+@media(max-width: 42rem) {
+  .path ol { grid-template-columns: 1fr 1fr; }
+  .facets { gap: .55rem; }
+  .spec { padding: .7rem; }
+}
+@media(max-width: 28rem) {
+  .path ol { display: block; margin: 1rem 0 0; }
+  .path li { padding: .2rem 0 .6rem 1rem; border: 0; border-left: 1px solid #94aaa3; }
+  .path li::before { left: -.3rem; top: .55rem; }
+  .path li:last-child { border-color: transparent; }
+  header { align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand"><span class="mark" aria-hidden="true"></span>Pampa Ironworks</span>
+  <nav aria-label="Report sections"><a href="#source">Source</a><a href="#evaluation">Evaluation</a></nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>One seal, two specifications</h1>
+    <p>The synthetic PX-210 manual lists two torque values in the same paragraph. This field report follows the fault to the specification that applies to each serial range.
+    <strong class="warning">Do not use these values on a real machine.</strong></p>
+  </div>
+  <figure class="path">
+    <figcaption>Evidence path in the SQL fixture</figcaption>
+    <ol>
+      <li><small>Fault code</small><b>E42</b></li>
+      <li><small>Indicated cause</small><b>Worn swing seal</b></li>
+      <li><small>Linked procedure</small><b>Seal replacement</b></li>
+      <li><small>Applicable fact</small><b>Torque by serial</b></li>
+    </ol>
+  </figure>
+  <section id="source" aria-labelledby="source-title">
+    <h2 id="source-title">The serial selects the value</h2>
+    <p>For the question “What torque does the manual list for the swing seal?”, only the serial changes between these fixture examples.</p>
+    <dl class="facets">
+      <div class="spec"><dt>Serial 4200</dt><dd>210 N·m</dd></div>
+      <div class="spec"><dt>Serial 5200</dt><dd>245 N·m</dd></div>
+    </dl>
+    <blockquote>“Before serial 5000 the seal torque is 210 N·m. From serial 5000 the seal torque is 245 N·m.”</blockquote>
+    <a href="../../tests/fixtures/mini.sql">PX-210 service manual · Swing motor seal (SQL fixture)</a>
+  </section>
+  <section id="evaluation" aria-labelledby="eval-title">
+    <h2 id="eval-title">Retrieval evaluation</h2>
+    <p><strong>Measurements pending.</strong> Block D will run the same cases through text, graph and hybrid retrieval. The fixture above illustrates the question each mode must resolve. It supplies no performance measurements.</p>
+    <table>
+      <thead><tr><th scope="col">Check</th><th scope="col">What the report will record</th></tr></thead>
+      <tbody>
+        <tr><td>Applicability</td><td>Expected value and any value from the wrong machine or range.</td></tr>
+        <tr><td>Evidence</td><td>Retrieved sections and a complete path in the expected order.</td></tr>
+        <tr><td>Refusals</td><td>Cases correctly refused and answerable cases refused in error.</td></tr>
+        <tr><td>Confidence and latency</td><td>Correctness at each confidence level and response times on the recorded machine.</td></tr>
+      </tbody>
+    </table>
+    <a href="../EVALS.md">Read the evaluation protocol</a>
+  </section>
+</main>
+<footer><a href="../../README.md">Project guide</a><a href="../../README.pt-BR.md" lang="pt-BR">Guia em português</a></footer>
+</body>
+</html>

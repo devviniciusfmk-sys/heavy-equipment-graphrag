@@ -1,0 +1,215 @@
+{
+  "case": {
+    "id": "real-26",
+    "source": "A 381d6d0 real data; retrieval simulated (B needs PostgreSQL)",
+    "model": "PX-210",
+    "serial": 1,
+    "question": "What do I need to service cooling pack on the PX-210?",
+    "procedure": "procedure:service-cooling-pack",
+    "safety": "safety:hydraulic-lockout",
+    "edge_section": "service-manual-px210#cooling-pack",
+    "expect": "answered",
+    "noise_procedure": "procedure:adjust-linkage"
+  },
+  "evidence": {
+    "route": "lookup",
+    "machine": {
+      "model": "PX-210",
+      "serial": 1
+    },
+    "sections": [
+      {
+        "section_id": "service-manual-px210#cooling-pack",
+        "heading": "PX-210 coolant cap pressure",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This excavator section covers PX-210 coolant cap pressure. It applies to the PX-210, serials 1 and above. The pressure is 100 kPa."
+      },
+      {
+        "section_id": "service-manual-px210-systems#linkage",
+        "heading": "PX-210 linkage lock torque",
+        "score": 0.5,
+        "found_by": [
+          "keyword",
+          "graph"
+        ],
+        "body": "This excavator section covers PX-210 linkage lock torque. It applies to the PX-210, serials 1 and above. The torque is 55 N·m."
+      }
+    ],
+    "paths": [
+      {
+        "steps": [
+          {
+            "edge_id": 1,
+            "src": "procedure:service-cooling-pack",
+            "rel": "HAS_SPEC",
+            "dst": "spec:px210-coolant",
+            "section_id": "service-manual-px210#cooling-pack",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:px210-coolant"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 2,
+            "src": "procedure:service-cooling-pack",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-px210#cooling-pack",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 3,
+            "src": "procedure:service-cooling-pack",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:coolant-tester",
+            "section_id": "service-manual-px210#cooling-pack",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:coolant-tester"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 4,
+            "src": "procedure:service-cooling-pack",
+            "rel": "USES_PART",
+            "dst": "part:PX-1011",
+            "section_id": "service-manual-px210#cooling-pack",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PX-1011"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 5,
+            "src": "procedure:adjust-linkage",
+            "rel": "HAS_SPEC",
+            "dst": "spec:px210-linkage",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "spec:px210-linkage"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 6,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_SAFETY",
+            "dst": "safety:hydraulic-lockout",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "safety:hydraulic-lockout"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 7,
+            "src": "procedure:adjust-linkage",
+            "rel": "REQUIRES_TOOL",
+            "dst": "tool:linkage-gauge",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "tool:linkage-gauge"
+      },
+      {
+        "steps": [
+          {
+            "edge_id": 8,
+            "src": "procedure:adjust-linkage",
+            "rel": "USES_PART",
+            "dst": "part:PX-1001",
+            "section_id": "service-manual-px210-systems#linkage",
+            "model": "PX-210",
+            "serial_from": 1,
+            "serial_to": null
+          }
+        ],
+        "ends_at": "part:PX-1001"
+      }
+    ],
+    "facts": [
+      {
+        "node_id": "spec:px210-coolant",
+        "kind": "spec",
+        "name": "PX-210 coolant cap pressure",
+        "section_id": "service-manual-px210#cooling-pack",
+        "value": 100,
+        "unit": "kPa"
+      },
+      {
+        "node_id": "safety:hydraulic-lockout",
+        "kind": "safety",
+        "name": "Hydraulic lockout",
+        "section_id": "service-manual-px210#cooling-pack"
+      },
+      {
+        "node_id": "tool:coolant-tester",
+        "kind": "tool",
+        "name": "Coolant tester",
+        "section_id": "service-manual-px210#cooling-pack"
+      },
+      {
+        "node_id": "part:PX-1011",
+        "kind": "part",
+        "name": "Thermostat",
+        "section_id": "service-manual-px210#cooling-pack"
+      },
+      {
+        "node_id": "spec:px210-linkage",
+        "kind": "spec",
+        "name": "PX-210 linkage lock torque",
+        "section_id": "service-manual-px210-systems#linkage",
+        "value": 55,
+        "unit": "N·m"
+      },
+      {
+        "node_id": "tool:linkage-gauge",
+        "kind": "tool",
+        "name": "Linkage gauge",
+        "section_id": "service-manual-px210-systems#linkage"
+      },
+      {
+        "node_id": "part:PX-1001",
+        "kind": "part",
+        "name": "Case bolt",
+        "section_id": "service-manual-px210-systems#linkage"
+      }
+    ],
+    "truncated": false,
+    "verified_repairs": {}
+  }
+}
