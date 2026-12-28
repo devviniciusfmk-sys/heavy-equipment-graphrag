@@ -17,6 +17,8 @@ def serial_bounds(serials: str) -> tuple[int, int | None]:
         return serial_from, None
     upper = int(upper_text)
     serial_to = upper if text[-1] == ")" else upper + 1
+    if serial_to <= serial_from:
+        raise ValueError(f"empty or reversed serial range: {serials}")
     return serial_from, serial_to
 
 
@@ -30,6 +32,8 @@ def path_step_from_edge(
     model: str,
     serials: str,
 ) -> PathStep:
+    if not section_id.strip():
+        raise ValueError("edge needs a section_id")
     serial_from, serial_to = serial_bounds(serials)
     return PathStep(
         edge_id=edge_id,

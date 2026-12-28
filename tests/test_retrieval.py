@@ -17,6 +17,20 @@ def test_closed_upper_bound_stays_exclusive() -> None:
     assert serial_bounds("[1,5000)") == (1, 5000)
 
 
+@pytest.mark.parametrize("serials", ["[3,3)", "[4,3)", "(3,4)"])
+def test_rejects_empty_normalized_range(serials: str) -> None:
+    with pytest.raises(ValueError):
+        serial_bounds(serials)
+
+
+@pytest.mark.parametrize("section_id", ["", "  "])
+def test_rejects_blank_edge_section(section_id: str) -> None:
+    with pytest.raises(ValueError):
+        path_step_from_edge(
+            edge_id=1, src="a", rel="HAS_SPEC", dst="b", section_id=section_id, model="PD-90", serials="[1,)"
+        )
+
+
 def test_path_step_copies_model_and_serials() -> None:
     step = path_step_from_edge(
         edge_id=7,
