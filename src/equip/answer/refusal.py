@@ -138,13 +138,17 @@ def _words(text: str, model: str | None) -> frozenset[str]:
     )
 
 
-def _same_quantity(a: Fact, b: Fact, model: str | None) -> bool:
-    """Two specs are the same component when their node ids name the same words. The id is
-    structure; a `Fact.name` is free text and never decides. `guard bolt` and `bolt` stay
-    different components. When an id carries no word at all (`spec:11`), the identity is
+def _same_quantity(a: Fact, b: Fact, model: str | None, procedure: str = "") -> bool:
+    """Two specs of one procedure are the same component when their node ids name the same
+    words, not counting the words of the procedure itself: of `replace-cutting-edge`,
+    `cutting-edge-bolt` and `edge-bolt` are both "the bolt", while `guard-bolt` and
+    `track-pad-nut` are other components. The id is structure; a `Fact.name` is free text
+    and never decides. When an id carries no word at all (`spec:11`), the identity is
     unknown: the two specs count as the same component, so differing values are refused
     instead of being released on the strength of a name."""
-    ia, ib = _words(code_of(a.node_id), model), _words(code_of(b.node_id), model)
+    own = _words(code_of(procedure), model) if procedure else frozenset()
+    ia = _words(code_of(a.node_id), model) - own
+    ib = _words(code_of(b.node_id), model) - own
     if ia and ib:
         return ia == ib
     return True
@@ -168,12 +172,12 @@ def find_conflicts(evidence: Evidence) -> list[Fact]:
         spec = nodes.get(st.dst)
         if st.rel == "HAS_SPEC" and spec is not None and spec.value is not None:
             spec_by_src.setdefault(st.src, []).append(spec)
-    for group in spec_by_src.values():
+    for src, group in spec_by_src.items():
         for i, a in enumerate(group):
             for b in group[i + 1 :]:
                 if (
                     a.node_id != b.node_id
-                    and _same_quantity(a, b, evidence.machine.model)
+                    and _same_quantity(a, b, evidence.machine.model, src)
                     and _differ(a, b)
                 ):
                     clash.extend([a, b])
@@ -234,7 +238,7 @@ def normalized(request: AskRequest) -> AskRequest:
 
 
 # A serial is written after a marker: serial, serials, serial number(s), S/N, SN.
-_MARK = r"(?:serials?(?:\s+(?:numbers?|nos?\.?|#))?|s\s*/\s*n|sn)"
+_MARK = r"(?:serials?(?:\s+(?:numbers?|nos?\.?|#))?|s\s*[/.]\s*n\.?|sn\.?)"
 _AFTER_MARK = rf"\b{_MARK}(?!\w|-(?!\d))\s*(?:[:#=]|is|are|of|-(?=\d))?\s*"
 _NUM = r"(\d{1,3}(?:,\d{3})+|\d+)(?![\w-]|[.,]\d)"
 _UNIT = r"(?:n[\u00b7.\s]?m|kpa|mpa|bar|psi|mm|cm|kg|lb|ft|hours?|hrs?|h|%|v|a|l)"

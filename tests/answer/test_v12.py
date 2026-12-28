@@ -742,3 +742,73 @@ def test_the_same_unit_in_capitals_is_accepted(unit: str) -> None:
     focused = focus(request, ev).evidence
     same = answer.model_copy(update={"text": answer.text.replace("400 kPa", f"400 {unit}")})
     assert verify_answer(request, focused, same, ev).ok
+
+
+def _pd90_two_specs(node_b: str) -> tuple[AskRequest, Evidence]:
+    from tests.answer.test_review_v3 import _pd90
+
+    request, ev = _pd90()
+    old = ev.facts[1].node_id
+    ev.facts[1].node_id = node_b
+    for path in ev.paths:
+        for step in path.steps:
+            if step.dst == old:
+                step.dst = node_b
+        if path.ends_at == old:
+            path.ends_at = node_b
+    return request, ev
+
+
+@pytest.mark.parametrize(
+    "node", ["spec:pd90-cutting-edge-bolt-c", "spec:pd90-edge-bolt-c", "spec:pd90-bolt", "spec:pd90-edge-bolt-x"]
+)
+def test_words_of_the_procedure_do_not_make_another_component(node: str) -> None:
+    from equip.answer.template import TemplateComposer
+
+    request, ev = _pd90_two_specs(node)
+    a = TemplateComposer().compose(request, ev)
+    assert (a.status, a.refusal) == ("refused", "conflicting_sources"), (node, a.text)
+
+
+@pytest.mark.parametrize(
+    "node", ["spec:pd90-cutting-edge-guard-bolt-c", "spec:pd90-guard-bolt", "spec:pd90-track-pad-nut-c"]
+)
+def test_another_component_of_the_same_procedure_is_not_a_conflict(node: str) -> None:
+    from equip.answer.template import TemplateComposer
+
+    request, ev = _pd90_two_specs(node)
+    a = TemplateComposer().compose(request, ev)
+    assert a.refusal != "conflicting_sources", (node, a.text)
+
+
+@pytest.mark.parametrize("tag", ["S/N.", "SN.", "S.N.", "S.N", "S/N:", "sn."])
+def test_marker_followed_by_a_period_reads_the_serial(tag: str) -> None:
+    low = ask(f"PD-1015 sprocket nut torque, {tag} 7999?", "PD-90", 8000)
+    assert low.refusal == "missing_serial", (tag, low.text)
+    same = ask(f"PD-1015 sprocket nut torque, {tag} 8000?", "PD-90", 8000)
+    assert same.status == "answered" and "585 N·m" in same.text, (tag, same.text)
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "The manual does not list the torque for serial 8000.",
+        "The sources give no number for sprocket nut torque.",
+        "Nothing is written about the sprocket nut.",
+        "See the manual.",
+    ],
+)
+def test_a_sentence_never_replaces_a_listed_value(statement: str) -> None:
+    request = AskRequest(
+        question="PD-1015: what is the sprocket nut torque?",
+        machine=Machine(model="PD-90", serial=8000),
+    )
+    retriever, composer = CORPUS
+    ev = retriever.retrieve(request, ACCESS)
+    answer = composer.compose(request, ev)
+    line = next(x for x in answer.text.splitlines() if "585 N·m" in x)
+    changed = answer.model_copy(update={"text": answer.text.replace(line, statement)})
+    focused = focus(request, ev).evidence
+    assert verify_answer(request, focused, answer, ev).ok
+    codes = {v.code for v in verify_answer(request, focused, changed, ev).violations}
+    assert "listed_value_omitted" in codes, (statement, codes)
