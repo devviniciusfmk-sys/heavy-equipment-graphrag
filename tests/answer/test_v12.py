@@ -699,3 +699,46 @@ def test_any_wording_of_a_false_absence_is_rejected(sentence: str) -> None:
     changed = answer.model_copy(update={"text": answer.text + "\n" + sentence})
     codes = [v.code for v in verify_answer(request, focused, changed, ev).violations]
     assert "absence_not_proven" in codes, (sentence, codes)
+
+
+def _suction() -> tuple[AskRequest, Evidence, Answer]:
+    request = AskRequest(
+        question="PX-1002: pressure when bleeding the suction line?",
+        machine=Machine(model="PX-210", serial=4200),
+        mode="graph",
+    )
+    retriever, composer = CORPUS
+    ev = retriever.retrieve(request, ACCESS)
+    return request, ev, composer.compose(request, ev)
+
+
+def test_a_value_carries_the_safety_of_its_procedure_even_without_paths() -> None:
+    request, ev, answer = _suction()
+    focused = focus(request, ev).evidence
+    assert verify_answer(request, focused, answer, ev).ok
+    changed = answer.model_copy(
+        update={
+            "text": answer.text.replace("bleed suction line", "suction line bleeding"),
+            "paths": [],
+            "safety": [],
+        }
+    )
+    codes = {v.code for v in verify_answer(request, focused, changed, ev).violations}
+    assert "safety_warning_missing" in codes
+
+
+@pytest.mark.parametrize("unit", ["PSI", "Psi", "BAR"])
+def test_a_unit_in_capitals_is_still_a_unit(unit: str) -> None:
+    request, ev, answer = _suction()
+    focused = focus(request, ev).evidence
+    changed = answer.model_copy(update={"text": answer.text.replace("400 kPa", f"400 {unit}")})
+    codes = {v.code for v in verify_answer(request, focused, changed, ev).violations}
+    assert "value_not_in_evidence" in codes, (unit, codes)
+
+
+@pytest.mark.parametrize("unit", ["KPA", "kpa"])
+def test_the_same_unit_in_capitals_is_accepted(unit: str) -> None:
+    request, ev, answer = _suction()
+    focused = focus(request, ev).evidence
+    same = answer.model_copy(update={"text": answer.text.replace("400 kPa", f"400 {unit}")})
+    assert verify_answer(request, focused, same, ev).ok

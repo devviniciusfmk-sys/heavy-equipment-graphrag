@@ -42,7 +42,11 @@ _UNITS = [
     "°C",
     "°F",
 ]
-_UNIT_ALT = "|".join(re.escape(u) for u in sorted(_UNITS, key=len, reverse=True))
+# Units of two letters or more are read in any case (400 PSI is 400 psi); one letter (m, g, A) is not.
+_UNIT_ALT = "|".join(
+    f"(?i:{u})" if len(u) > 1 and u.isalpha() else re.escape(u)
+    for u in sorted(_UNITS, key=len, reverse=True)
+)
 VALUE_RE = re.compile(rf"(?<![\w.,-])(\d+(?:[.,]\d+)?)\s*({_UNIT_ALT})(?![\w])")
 PART_CODE_RE = re.compile(r"\b[A-Z]{2,4}-\d{4,6}(?:-[A-Z0-9]{1,4})?\b")
 # Any number that is not glued to a letter or digit. The sign counts: -245 is not 245.

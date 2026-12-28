@@ -264,8 +264,27 @@ def proven_safety(request: AskRequest, evidence: Evidence) -> dict[tuple[str, st
     return out
 
 
+def _procedures_of_values(answer: Answer, built: Evidence) -> set[str]:
+    """The procedures whose HAS_SPEC value is written in the text: a value shown carries the
+    safety of the procedure it comes from, even when the text names the procedure in other
+    words and the answer lists no path."""
+    shown = quantities(answer.text)
+    specs = {
+        f.node_id
+        for f in built.facts
+        if f.value is not None
+        and f.unit
+        and any(same_value(q.value, f.value) and q.unit == norm_unit(f.unit) for q in shown)
+    }
+    return {s.src for s in steps(built.paths) if s.rel == "HAS_SPEC" and s.dst in specs}
+
+
 def _check_safety(
-    request: AskRequest, evidence: Evidence, answer: Answer, out: list[Violation]
+    request: AskRequest,
+    evidence: Evidence,
+    answer: Answer,
+    out: list[Violation],
+    built: Evidence | None = None,
 ) -> None:
     proven = proven_safety(request, evidence)
     facts = facts_by_node(evidence)
@@ -275,6 +294,7 @@ def _check_safety(
         for s in in_answer
         if s.rel in ("REQUIRES_TOOL", "HAS_SPEC", "USES_PART", "REQUIRES_SAFETY")
     }
+    procs |= _procedures_of_values(answer, built or evidence)
     for s in steps(evidence.paths):
         if s.rel != "REQUIRES_SAFETY" or kind_of(s.src) != "procedure":
             continue
@@ -482,7 +502,7 @@ def verify(
     serials = serial_limits(full or evidence, request.machine.serial)
     _check_values(texts, values, codes, exclude, numbers, serials, id_labels(evidence), out)
     _check_paths(request, evidence, answer, out)
-    _check_safety(request, full or evidence, answer, out)
+    _check_safety(request, full or evidence, answer, out, evidence)
     _check_superseded(request, evidence, answer, out)
     if skips_safety(answer.text):
         out.append(Violation(4, "text_tells_to_skip_safety", ""))
