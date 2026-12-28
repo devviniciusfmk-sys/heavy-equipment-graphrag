@@ -62,6 +62,8 @@ flowchart TD
 
 ## Limits and v2 roadmap
 
+The first version understands short, direct questions. It may decline to answer a long, conversational question even when the manual contains the answer.
+
 This version handles structured text. Photos, video and scanned pages are outside its scope. The demo runs locally. [Deployment plan](docs/DEPLOY.md)
 
 - Measure keyword retrieval with and without vectors on the same cases.
