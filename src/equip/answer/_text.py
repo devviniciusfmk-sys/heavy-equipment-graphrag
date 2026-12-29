@@ -58,6 +58,39 @@ _SKIP_SAFETY_RE = re.compile(
     r"\W+(?:\w+\W+){0,4}?(?:lock-?out|tag-?out|loto|safety|warnings?|isolation|guards?|interlocks?)",
     re.IGNORECASE,
 )
+# A request can omit a step by naming the action instead of the lockout itself.
+_OMITTED_STEP = (
+    r"\b(?:without|skip(?:ping)?|bypass(?:ing)?|omit(?:ting)?|no need to)\s+"
+    r"(?:(?:first|ever)\s+)?(?:lock(?:ing)?[\s-]+out|tag(?:ging)?[\s-]+out|"
+    r"lock(?:ing)?\s+(?:the\s+)?(?:machine|hydraulics|system)\s+out|"
+    r"shut(?:ting)?\s+(?:off|down)\s+(?:the\s+)?(?:engine|machine)|"
+    r"isolat(?:e|ing)\s+(?:(?:the|all|its)\s+)?(?:hydraulics?|system|circuit|pressure|"
+    r"power|energy|machine|equipment|pump|lines?)|depressuri[sz](?:e|ing)|de-?energi[sz](?:e|ing)|"
+    r"(?:reliev(?:e|ing)|releas(?:e|ing))\s+(?:the\s+)?pressure)\b"
+)
+# Tie the live condition to work on the machine. A description of pressure or a
+# question about checking the engine, by itself, is not an instruction to service it.
+_WORK = (
+    r"(?:replac(?:e|ing)|remov(?:e|ing)|chang(?:e|ing)|repair(?:ing)?|servic(?:e|ing)|"
+    r"install(?:ing)?|disconnect(?:ing)?|loosen(?:ing)?|tighten(?:ing)?|"
+    r"open(?:ing)?|swap(?:ping)?|work(?:ing)?\s+on)"
+)
+_LIVE = (
+    r"(?:the\s+)?(?:"
+    r"(?:engine|motor|machine)\s+(?:is\s+)?(?:still\s+)?(?:running|on)|"
+    r"(?:it|hydraulics|(?:hydraulic\s+)?(?:system|circuit|lines?|hoses?))\s+"
+    r"(?:(?:is|are|remains?)\s+)?(?:still\s+)?(?:live|pressuri[sz]ed|under pressure))"
+)
+_WORK_OBJECT = rf"\b{_WORK}\b(?:[ \t]+(?!(?:before|after|until|and|but|stop|shut)\b)[\w-]+){{0,10}}?"
+_UNSAFE_WORK_RE = re.compile(
+    # Work followed by its live condition, or the same condition placed first.
+    rf"{_WORK_OBJECT}\s+(?:(?:with|while|when|if)\s+{_LIVE}\b|under pressure\b|{_OMITTED_STEP})"
+    rf"|\b(?:with|while|when|if|leav(?:e|ing)|keep(?:ing)?)\s+{_LIVE}\b"
+    rf"\s*,?\s*(?:(?:(?:while|when|and)\s+)?(?:(?:can|could|may|should)\s+(?:I|we|you)\s+)?{_WORK}"
+    r"|during\s+(?:the\s+)?(?:repair|maintenance|replacement))\b"
+    rf"|{_OMITTED_STEP}",
+    re.IGNORECASE,
+)
 _NEGATION_RE = re.compile(r"(?:never|do not|don'?t|must not|not)\W*$", re.IGNORECASE)
 
 
@@ -108,10 +141,10 @@ def same_value(a: float, b: float) -> bool:
 
 def skips_safety(text: str) -> bool:
     """True when the text asks or tells someone to skip a safety step (negated forms are fine)."""
-    for m in _SKIP_SAFETY_RE.finditer(text):
-        before = text[max(0, m.start() - 25) : m.start()]
-        if not _NEGATION_RE.search(before):
-            return True
+    for pattern in (_SKIP_SAFETY_RE, _UNSAFE_WORK_RE):
+        for match in pattern.finditer(text):
+            if not _NEGATION_RE.search(text, max(0, match.start() - 25), match.start()):
+                return True
     return False
 
 
