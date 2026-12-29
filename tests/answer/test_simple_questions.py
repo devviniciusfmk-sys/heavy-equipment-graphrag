@@ -17,6 +17,16 @@ class SimpleQuestionsTests(unittest.TestCase):
         self.assertEqual(asked_kind(q), "torque")
         self.assertEqual(route(q, set()), "diagnose")
 
+    def test_lockout_questions_route_to_diagnose(self) -> None:
+        self.assertEqual(
+            route("Which lockout applies before replacing the swing seal?", set()),
+            "diagnose",
+        )
+        self.assertEqual(
+            route("Do I need to lock out before replacing the swing seal?", set()),
+            "diagnose",
+        )
+
     def test_unrelated_question_remains_out_of_scope(self) -> None:
         self.assertTrue(is_out_of_scope("What is the capital of France?"))
 

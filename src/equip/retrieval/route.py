@@ -9,6 +9,7 @@ def route(question: str, kinds: set[str]) -> Route:
     # Track tension names a specification. Other questions still fall through to lookup.
     if (
         {"track", "tension"} <= tokens
+        or {"lock", "out"} <= tokens
         or kinds & {"fault_code", "cause", "symptom", "procedure"}
         or tokens
         & {
@@ -23,6 +24,7 @@ def route(question: str, kinds: set[str]) -> Route:
             "bent",
             "tool",
             "safety",
+            "lockout",
         }
     ):
         return "diagnose"
