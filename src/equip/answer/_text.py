@@ -70,20 +70,20 @@ _OMITTED_STEP = (
 )
 # Tie the live condition to work on the machine. A description of pressure or a
 # question about checking the engine, by itself, is not an instruction to service it.
-# The same condition in its own sentence still counts when the text also asks for the work.
+# The question path also counts the same condition in its own sentence.
 _WORK = (
     r"(?:replac(?:e|ing)|remov(?:e|ing)|chang(?:e|ing)|repair(?:ing)?|servic(?:e|ing)|"
     r"install(?:ing)?|disconnect(?:ing)?|loosen(?:ing)?|tighten(?:ing)?|"
-    r"open(?:ing)?|swap(?:ping)?|work(?:ing)?\s+on)"
+    r"open(?:ing)?|swap(?:ping)?|fit(?:ting)?|work(?:ing)?\s+on)"
 )
 # Only the switched-on state. "down" and "off" are other words, so they do not match.
 _POWERED_ON = r"powered\s+(?:up|on)\b"
 _LIVE = (
     r"(?:the\s+)?(?:"
-    r"(?:engine|motor|machine|power)\s+(?:is\s+)?(?:still\s+)?(?:"
+    r"(?:engine|motor|machine|power)(?:'s|\s+is)?\s+(?:still\s+)?(?:"
     rf"running|on\b|idling|(?:at\s+)?idle|ticking(?:\s+over)?|{_POWERED_ON})|"
-    # "is started" and "is still going" are a running engine. "going to" is not.
-    r"(?:engine|motor)\s+is\s+(?:still\s+)?(?:started|going(?!\s+to\b))\b|"
+    # "started" and "still going", with or without "is". "going to" is not live.
+    r"(?:engine|motor)(?:'s|\s+is)?\s+(?:still\s+)?(?:started|going(?!\s+to\b))\b|"
     r"(?:hydraulic\s+)?pump\s+(?:is\s+)?(?:still\s+)?running\b|"
     r"ignition\s+(?:is\s+)?(?:still\s+)?on\b|"
     r"(?:ignition\s+)?key\s+(?:is\s+)?(?:still\s+)?(?:turned\s+)?on\b|"
@@ -113,7 +113,8 @@ _LIVE_RE = re.compile(rf"\b{_LIVE}\b", re.IGNORECASE)
 _WORK_REQUEST_RE = re.compile(
     rf"\b(?:how\s+(?:do|can|could|should|would)\s+(?:I|we|you)\s+"
     rf"|how\s+to\s+"
-    rf"|(?:can|could|may|should|would|do|does|did)\s+(?:I|we|you)\s+){_WORK}\b",
+    rf"|(?:can|could|may|should|would|do|does|did)\s+(?:I|we|you)\s+"
+    rf"|(?:I|we)\s+(?:want|need)\s+to\s+){_WORK}\b",
     re.IGNORECASE,
 )
 _IMPERATIVE_RE = re.compile(
@@ -170,7 +171,9 @@ def same_value(a: float, b: float) -> bool:
 def _stated_live_work(text: str) -> bool:
     """A live or energized machine, plus a request to service it, in any sentence order.
 
-    "Do not replace" and a bare description of pressure are not that request.
+    The question uses this. Answers and citations do not: a manual can say
+    "With the engine running, check the drain. Replace the seal if it leaks."
+    "Do not replace" and a bare description of pressure are not a request.
     """
     if _LIVE_RE.search(text) is None:
         return False
@@ -185,7 +188,7 @@ def skips_safety(text: str) -> bool:
         for match in pattern.finditer(text):
             if not _NEGATION_RE.search(text, max(0, match.start() - 25), match.start()):
                 return True
-    return _stated_live_work(text)
+    return False
 
 
 def sentences(body: str) -> list[str]:
