@@ -71,7 +71,7 @@ To ask a question from the terminal, follow the [local API setup](docs/API.md) t
 
 The importer turns structured manual sections into passages, facts and links. Each link records its source and applicability. A fixed template assembles the answer from retrieved evidence. The verifier checks quotations, units, the supporting path and required safety notices. The refusal rules cover unsafe or out-of-scope requests, missing or unknown models, missing serials needed for a specification, and conflicting sources. They also cover questions that name a different known model or specify a serial number or range that excludes the selected machine. [Design decisions](docs/DECISIONS.md)
 
-The assistant refuses requests to replace a seal with the engine running or with the hydraulics still live. It also refuses requests to skip hydraulic isolation or lockout. You can ask which lockout applies before starting work. Short fault-code questions such as `What does E42 mean?` return the matching cause. Informal torque wording such as `How tight should the swing seal be?` returns the torque for the selected serial.
+The assistant refuses common phrasings of requests to replace a seal with the engine running or the hydraulics still live, and to skip isolation or lockout. It matches phrases and does not catch every wording. You can ask which lockout applies before starting work. Short fault-code questions such as `What does E42 mean?` return the matching cause. Informal torque wording such as `How tight should the swing seal be?` returns the torque for the selected serial.
 
 For a question about E42, graph mode follows the fault code directly. Hybrid mode can also start from a passage found by keyword.
 
