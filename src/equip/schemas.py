@@ -1,6 +1,6 @@
 """Frozen contract between the parallel blocks. Change it only through the integrator."""
 from typing import Literal, Protocol
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 CONTRACT_VERSION = "2"
 
@@ -22,6 +22,34 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     machine: Machine = Machine()
     mode: Mode = "hybrid"
+    # Paired tests pass clearance= and machine_model=/serial_number= instead of Machine.
+    clearance: list[str] | None = Field(default=None, exclude=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _paired_fields(cls, data: object) -> object:
+        if not isinstance(data, dict):
+            return data
+        if "machine_model" not in data and "serial_number" not in data:
+            return data
+        raw = dict(data)
+        model_name = raw.pop("machine_model", None)
+        serial_raw = raw.pop("serial_number", None)
+        machine = raw.get("machine")
+        if isinstance(machine, Machine):
+            fields = machine.model_dump()
+        elif isinstance(machine, dict):
+            fields = dict(machine)
+        elif machine is None:
+            fields = {}
+        else:
+            return raw
+        if model_name is not None and not fields.get("model"):
+            fields["model"] = model_name
+        if serial_raw is not None and fields.get("serial") is None:
+            fields["serial"] = int(serial_raw)
+        raw["machine"] = fields
+        return raw
 
 
 class SectionHit(BaseModel):
@@ -84,6 +112,10 @@ class Answer(BaseModel):
     refusal: RefusalReason | None = None
     composer: Literal["template", "llm"]
     latency_ms: int
+
+    @property
+    def refused(self) -> bool:
+        return self.status == "refused"
 
 
 class Retriever(Protocol):
