@@ -12,6 +12,7 @@ def test_cli_serial_above_the_ceiling_names_the_serial(monkeypatch: pytest.Monke
     monkeypatch.delenv("EQUIP_TOKEN", raising=False)
     monkeypatch.setenv("NO_COLOR", "1")
     monkeypatch.setenv("TERM", "dumb")
+    monkeypatch.setenv("COLUMNS", "200")
     runner = CliRunner()
     base = ["ask", QUESTION, "--model", "PX-210", "--serial"]
     over = runner.invoke(cli.app, [*base, "2147483648"], color=False)

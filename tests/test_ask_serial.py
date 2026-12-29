@@ -158,3 +158,107 @@ def test_machine_serial_takes_precedence_over_serial_number(
     assert seen["request"].machine.serial == 4999
     assert "210 N·m" in response.json()["text"]
     assert "245 N·m" not in response.json()["text"]
+
+
+def _post_raw(client: TestClient, body: str) -> httpx2.Response:
+    return client.post(
+        "/v1/ask",
+        content=body.encode(),
+        headers=AUTH | {"Content-Type": "application/json"},
+    )
+
+
+def _raw_body(kind: str, token: str) -> str:
+    question = QUESTION
+    if kind == "number":
+        return f'{{"question":"{question}","machine_model":"PX-210","serial_number":{token}}}'
+    if kind == "machine":
+        return f'{{"question":"{question}","machine":{{"model":"PX-210","serial":{token}}}}}'
+    return (
+        f'{{"question":"{question}","machine":{{"model":"PX-210","serial":4999}},'
+        f'"serial_number":{token}}}'
+    )
+
+
+def _assert_rejected(response: httpx2.Response, seen: dict[str, AskRequest]) -> None:
+    assert response.status_code == 422
+    payload = response.json()
+    text = response.text
+    assert "Infinity" not in text and "NaN" not in text
+    detail = payload["detail"]
+    assert isinstance(detail, list) and detail
+    assert all({"loc", "msg", "type"} <= set(item) for item in detail)
+    assert "request" not in seen
+
+
+@pytest.mark.parametrize("kind", ["number", "machine", "paired"])
+@pytest.mark.parametrize("token", ["1e309", "-1e309"])
+def test_raw_nonfinite_serial_is_rejected(
+    ask: tuple[TestClient, dict[str, AskRequest]],
+    kind: str,
+    token: str,
+) -> None:
+    client, seen = ask
+    _assert_rejected(_post_raw(client, _raw_body(kind, token)), seen)
+
+
+@pytest.mark.parametrize("token", ["NaN", "Infinity"])
+def test_raw_nan_and_infinity_literals_are_rejected(
+    ask: tuple[TestClient, dict[str, AskRequest]],
+    token: str,
+) -> None:
+    client, seen = ask
+    _assert_rejected(_post_raw(client, _raw_body("number", token)), seen)
+
+
+@pytest.mark.parametrize("kind", ["number", "machine"])
+@pytest.mark.parametrize(
+    ("token", "kept", "status"),
+    [
+        ("4999", 4999, 200),
+        ('"5200"', 5200, 200),
+        ("2147483647", 2147483647, 200),
+        ("2147483648", None, 422),
+        ("1e308", None, 422),
+    ],
+)
+def test_raw_serial_controls(
+    ask: tuple[TestClient, dict[str, AskRequest]],
+    kind: str,
+    token: str,
+    kept: int | None,
+    status: int,
+) -> None:
+    client, seen = ask
+    response = _post_raw(client, _raw_body(kind, token))
+    assert response.status_code == status
+    if status == 422:
+        _assert_rejected(response, seen)
+        return
+    assert response.json()["status"] == "answered"
+    assert seen["request"].machine.serial == kept
+
+
+def test_raw_nonfinite_question_is_rejected(
+    ask: tuple[TestClient, dict[str, AskRequest]],
+) -> None:
+    client, seen = ask
+    body = '{"question":1e309,"machine_model":"PX-210","serial_number":4999}'
+    _assert_rejected(_post_raw(client, body), seen)
+
+
+def test_raw_nan_mode_is_rejected(ask: tuple[TestClient, dict[str, AskRequest]]) -> None:
+    client, seen = ask
+    body = f'{{"question":"{QUESTION}","machine_model":"PX-210","mode":NaN}}'
+    _assert_rejected(_post_raw(client, body), seen)
+
+
+def test_raw_machine_serial_keeps_precedence(
+    ask: tuple[TestClient, dict[str, AskRequest]],
+) -> None:
+    client, seen = ask
+    response = _post_raw(client, _raw_body("paired", '"5200"'))
+    assert response.status_code == 200
+    assert seen["request"].machine.serial == 4999
+    assert "210 N·m" in response.json()["text"]
+    assert "245 N·m" not in response.json()["text"]
