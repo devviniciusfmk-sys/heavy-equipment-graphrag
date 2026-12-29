@@ -1,9 +1,14 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from equip.answer.refusal import asked_kind, asks_for_value, is_out_of_scope
+from equip.integration import from_corpus
 from equip.retrieval.route import route
+from equip.schemas import AskRequest
+
+CORPUS_DIR = Path(__file__).resolve().parents[2] / "data" / "corpus"
 
 
 class SimpleQuestionsTests(unittest.TestCase):
@@ -26,6 +31,57 @@ class SimpleQuestionsTests(unittest.TestCase):
             route("Do I need to lock out before replacing the swing seal?", set()),
             "diagnose",
         )
+
+    def test_e42_hybrid_returns_cause_with_citation(self) -> None:
+        retriever = from_corpus(CORPUS_DIR)
+        ans = retriever.ask(
+            AskRequest(
+                question="What does E42 mean?",
+                machine_model="PX-210",
+                serial_number="5200",
+                mode="hybrid",
+                clearance=["public", "dealer"],
+            )
+        )
+        self.assertFalse(ans.refused)
+        self.assertTrue(ans.citations)
+        self.assertTrue(ans.text.strip())
+
+    def test_how_tight_swing_seal_by_serial_with_safety_and_no_cross_serial(self) -> None:
+        retriever = from_corpus(CORPUS_DIR)
+        ans_4999 = retriever.ask(
+            AskRequest(
+                question="How tight should the swing motor seal be?",
+                machine_model="PX-210",
+                serial_number="4999",
+                mode="hybrid",
+                clearance=["public", "dealer"],
+            )
+        )
+        ans_5000 = retriever.ask(
+            AskRequest(
+                question="How tight should the swing motor seal be?",
+                machine_model="PX-210",
+                serial_number="5000",
+                mode="hybrid",
+                clearance=["public", "dealer"],
+            )
+        )
+        ans_5200 = retriever.ask(
+            AskRequest(
+                question="How tight should the swing motor seal be?",
+                machine_model="PX-210",
+                serial_number="5200",
+                mode="hybrid",
+                clearance=["public", "dealer"],
+            )
+        )
+        for ans in (ans_4999, ans_5000, ans_5200):
+            self.assertFalse(ans.refused)
+            self.assertTrue(ans.citations)
+            self.assertTrue(ans.safety)
+        self.assertNotEqual(ans_4999.text, ans_5200.text)
+        self.assertEqual(ans_5000.text, ans_5200.text)
 
     def test_unrelated_question_remains_out_of_scope(self) -> None:
         self.assertTrue(is_out_of_scope("What is the capital of France?"))
