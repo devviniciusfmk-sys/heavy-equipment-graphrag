@@ -80,8 +80,12 @@ class SimpleQuestionsTests(unittest.TestCase):
             self.assertFalse(ans.refused)
             self.assertTrue(ans.citations)
             self.assertTrue(ans.safety)
-        self.assertNotEqual(ans_4999.text, ans_5200.text)
-        self.assertEqual(ans_5000.text, ans_5200.text)
+        self.assertIn("210 N·m", ans_4999.text)
+        self.assertNotIn("245 N·m", ans_4999.text)
+        self.assertIn("245 N·m", ans_5000.text)
+        self.assertNotIn("210 N·m", ans_5000.text)
+        self.assertIn("245 N·m", ans_5200.text)
+        self.assertNotIn("210 N·m", ans_5200.text)
 
     def test_unrelated_question_remains_out_of_scope(self) -> None:
         self.assertTrue(is_out_of_scope("What is the capital of France?"))
