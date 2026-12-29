@@ -21,6 +21,7 @@ class Run(BaseModel):
     version: Literal[1] = 1
     backend: Literal["fixture", "integrated"]
     factory: str | None = None
+    text_policy: Literal["verified", "first_section"] = "verified"
     split: Split
     timestamp: str
     commit: str

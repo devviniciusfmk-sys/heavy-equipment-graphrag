@@ -65,6 +65,29 @@ def ratio(values: list[bool]) -> str:
     return f"{sum(values)}/{len(values)}" if values else "n/a"
 
 
+def outcome_table(rows: list[Grade]) -> list[str]:
+    """Compare what was said without requiring a graph path from a text extract."""
+    lines = [
+        "## Answer outcomes by split", "",
+        "Outcome checks the requested values, refusal status and exact reason, and excludes "
+        "any forbidden value. Strict correctness also requires the expected citations, "
+        "measurement support and ordered path. The README tables use strict correctness.", "",
+        "| Split | Mode | Outcome | Strict | Wrong-machine/forbidden value |",
+        "|---|---|---:|---:|---:|",
+    ]
+    for split in ("test", "dev"):
+        for mode in MODES:
+            batch = [r for r in rows if r.split == split and r.mode == mode]
+            if not batch:
+                continue
+            outcome = ratio([r.refusal_ok and r.value_ok is not False and not r.forbidden
+                             for r in batch])
+            strict = ratio([r.correct for r in batch])
+            wrong = ratio([bool(r.forbidden) for r in batch])
+            lines.append(f"| {split} | {mode} | {outcome} | {strict} | {wrong} |")
+    return lines
+
+
 def render(run: Run) -> str:
     failures = gate(run)
     rows = [obs.grade for obs in run.observations]
@@ -72,13 +95,20 @@ def render(run: Run) -> str:
                else "Hybrid forbidden-value check failed." if failures
                else "Hybrid forbidden-value check passed for all 40 cases." if run.split == "all"
                else "Partial split. The 40-case hybrid check is pending.")
+    method = ("The fixture refuses every question." if run.backend == "fixture"
+              else "Text quotes the first ranked section without graph verification. "
+                   "Graph and hybrid use the verified template." if run.text_policy == "first_section"
+              else "All modes use the same verified template.")
     lines = ["# Evaluation report", "", verdict, "",
              f"{run.timestamp} | Commit \x60{run.commit}\x60 | {run.machine}",
              f"Backend: {run.backend} | Split: {run.split} | Held-out round: {run.round or 'none'}",
              f"Retriever/composer factory: `{run.factory or run.backend}`",
-             "", ("All modes use the same verified template in integrated runs. These scores measure "
-             "retrieval, rules and refusal. Section recall is the mean of per-case recall@5. "
-             "Cases without expected sections have no recall score."), "",
+             "", method, ""]
+    if run.backend == "integrated" and run.text_policy == "first_section":
+        lines += [*outcome_table(rows), ""]
+    lines += ["## Retrieval and answers by group", "",
+             ("Section recall is the mean of per-case recall@5. "
+              "Cases without expected sections have no recall score."), "",
              ("| Mode | Group | Cases | Recall@5 (scored cases) | Complete path | Required values "
              "| Wrong-machine/forbidden value | Correct refusals | Undue refusals |"),
              "|---|---|---:|---:|---:|---:|---:|---:|---:|"]

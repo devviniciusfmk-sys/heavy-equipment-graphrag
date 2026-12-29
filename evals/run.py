@@ -1,4 +1,4 @@
-"""Run three modes with one contract-v2 retriever and one verified template composer."""
+"""Compare first-section text extraction with verified graph and hybrid answers."""
 import argparse
 import hashlib
 import importlib
@@ -16,6 +16,7 @@ from equip.schemas import AskRequest, Composer, EvalCase, Mode, Retriever
 from .caseset import CASE_DIR, load_cases
 from .graders import grade
 from .results import MODES, Observation, Run
+from .text_baseline import EvaluationComposer
 
 
 def ask(case: EvalCase, mode: Mode, retriever: Retriever, composer: Composer) -> Observation:
@@ -23,7 +24,7 @@ def ask(case: EvalCase, mode: Mode, retriever: Retriever, composer: Composer) ->
     evidence = retriever.retrieve(request, ["public", "dealer"])
     answer = composer.compose(request, evidence)
     if answer.composer != "template":
-        raise ValueError("phase one requires the verified template composer")
+        raise ValueError("phase one requires a template composer")
     return Observation(grade=grade(case, mode, evidence, answer),
                        ranked_sections=[s.section_id for s in evidence.sections[:5]], answer=answer)
 
@@ -82,11 +83,13 @@ def main() -> None:
         parser.error("a held-out run requires --round, and a dev run must omit it")
     if not args.factory and (args.split != "dev" or args.benchmark or args.baseline):
         parser.error("fixtures are for dev wiring only")
+    composer: Composer
     if args.factory:
         module, separator, name = args.factory.partition(":")
         if not separator:
             parser.error("--factory must be module:function")
-        retriever, composer = getattr(importlib.import_module(module), name)()
+        retriever, verified = getattr(importlib.import_module(module), name)()
+        composer = EvaluationComposer(verified)
     else:
         from .fixture import EmptyRetriever, RefusingComposer
         retriever, composer = EmptyRetriever(), RefusingComposer()
@@ -98,6 +101,7 @@ def main() -> None:
     cases = load_cases(args.split, args.cases)
     encoded = json.dumps([c.model_dump() for c in cases], sort_keys=True).encode()
     run = Run(backend="integrated" if args.factory else "fixture", split=args.split,
+              text_policy="first_section" if args.factory else "verified",
               factory=args.factory, timestamp=now, commit=commit, cases_sha256=hashlib.sha256(encoded).hexdigest(),
               round=args.round, machine=machine_description(),
               observations=[ask(case, mode, retriever, composer) for case in cases for mode in MODES])

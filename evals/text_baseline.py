@@ -1,0 +1,79 @@
+"""Extract a literal answer from the first keyword hit for offline scoring only."""
+
+import re
+
+from equip.answer import refusal
+from equip.answer._text import PART_CODE_RE
+from equip.schemas import Answer, AskRequest, Citation, Composer, Evidence, SectionHit
+
+from .graders import QUANTITY
+
+_SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
+_PART = re.compile(r"\b(?:parts?|kits?|supersed\w*|replacement)\b", re.I)
+_TOOL = re.compile(r"\b(?:tools?|wrench|puller|driver|gauge)\b", re.I)
+
+
+def _extract(question: str, body: str) -> list[str]:
+    """Take the first matching sentence per requested type, in document order."""
+    kind = refusal.asked_kind(question)
+    want_part = bool(_PART.search(question) or PART_CODE_RE.search(question.upper()))
+    want_tool = bool(_TOOL.search(question))
+    want_value = bool(kind or refusal.asks_for_spec(question) or re.search(r"\btight\b", question, re.I))
+    if not (want_value or want_part or want_tool):
+        want_value = want_part = want_tool = True
+
+    selected = []
+    for sentence in _SENTENCE.split(body.strip()):
+        if not 8 <= len(sentence) <= 240:
+            continue
+        matched = False
+        if want_value and any(
+            (kind is None or (kind == "pressure") == (m[2].casefold() == "kpa"))
+            and not sentence[m.end():].startswith(("/", "·", "⋅"))
+            for m in QUANTITY.finditer(sentence)
+        ):
+            matched = True
+            want_value = False
+        if want_part and PART_CODE_RE.search(sentence):
+            matched = True
+            want_part = False
+        if want_tool and _TOOL.search(sentence):
+            matched = True
+            want_tool = False
+        if matched:
+            selected.append(sentence)
+    return selected
+
+
+def first_section(request: AskRequest, hit: SectionHit | None) -> Answer:
+    # No case key, route, graph, secondary hits or serial-based choice of sentence.
+    if decision := refusal.early(request):
+        return refusal.from_decision(decision)
+    if request.machine.serial is None:
+        return refusal.refused("missing_serial")
+    if hit is None or "graph" in hit.found_by:
+        return refusal.refused("no_evidence")
+    quotes = _extract(request.question, hit.body)
+    if not quotes:
+        return refusal.refused("no_evidence")
+    return Answer(
+        status="answered",
+        text="\n".join(quotes),
+        citations=[Citation(section_id=hit.section_id, quote=q) for q in quotes],
+        confidence="low",
+        confidence_reasons=["Unverified extract from the first text hit, for evaluation only."],
+        composer="template",
+        latency_ms=0,
+    )
+
+
+class EvaluationComposer:
+    """Use the same evaluation policy for the quality run and timed requests."""
+
+    def __init__(self, verified: Composer) -> None:
+        self.verified = verified
+
+    def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
+        if request.mode == "text":
+            return first_section(request, evidence.sections[0] if evidence.sections else None)
+        return self.verified.compose(request, evidence)
