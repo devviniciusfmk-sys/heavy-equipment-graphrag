@@ -1,8 +1,10 @@
 """One serial rule for serial_number and machine.serial on POST /v1/ask."""
 
+from collections.abc import Callable, Iterator
 from unittest.mock import patch
 from uuid import uuid4
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
@@ -10,23 +12,24 @@ from equip.api import standalone
 from equip.api.repository import Identity, PostgresRepository
 from equip.integration import from_corpus
 from equip.retrieval import PostgresRetriever
-from equip.schemas import Answer
+from equip.schemas import Answer, AskRequest, Evidence
 
 QUESTION = "What is the swing motor seal torque?"
 AUTH = {"Authorization": "Bearer fixture"}
 
 
 @pytest.fixture
-def ask(monkeypatch: pytest.MonkeyPatch):
+def ask(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[tuple[TestClient, dict[str, AskRequest]]]:
     monkeypatch.setenv("DATABASE_URL", "postgresql://127.0.0.1/fixture")
     app = standalone.build_app()
     memory, _composer = from_corpus()
     tech = Identity(id=uuid4(), role="technician")
-    seen: dict[str, object] = {}
+    seen: dict[str, AskRequest] = {}
 
-    def retrieve(self, request, access):
+    def retrieve(self: PostgresRetriever, request: AskRequest, access: list[str]) -> Evidence:
         seen["request"] = request
-        seen["access"] = access
         return memory.retrieve(request, access)
 
     with (
@@ -37,7 +40,7 @@ def ask(monkeypatch: pytest.MonkeyPatch):
         yield client, seen
 
 
-def _by_number(client: TestClient, serial: object):
+def _by_number(client: TestClient, serial: object) -> httpx2.Response:
     return client.post(
         "/v1/ask",
         json={"question": QUESTION, "machine_model": "PX-210", "serial_number": serial},
@@ -45,7 +48,7 @@ def _by_number(client: TestClient, serial: object):
     )
 
 
-def _by_machine(client: TestClient, serial: object):
+def _by_machine(client: TestClient, serial: object) -> httpx2.Response:
     return client.post(
         "/v1/ask",
         json={"question": QUESTION, "machine": {"model": "PX-210", "serial": serial}},
@@ -55,7 +58,11 @@ def _by_machine(client: TestClient, serial: object):
 
 @pytest.mark.parametrize("send", [_by_number, _by_machine])
 @pytest.mark.parametrize("serial", [4999.9, True, False, [], {}, 0, -1])
-def test_invalid_serial_is_rejected(ask, send, serial) -> None:
+def test_invalid_serial_is_rejected(
+    ask: tuple[TestClient, dict[str, AskRequest]],
+    send: Callable[[TestClient, object], httpx2.Response],
+    serial: object,
+) -> None:
     client, seen = ask
     response = send(client, serial)
     assert response.status_code == 422
@@ -67,7 +74,13 @@ def test_invalid_serial_is_rejected(ask, send, serial) -> None:
     [(4999, 4999, "210 N·m"), ("5200", 5200, "245 N·m")],
 )
 @pytest.mark.parametrize("send", [_by_number, _by_machine])
-def test_positive_serial_is_preserved(ask, send, serial, kept, torque) -> None:
+def test_positive_serial_is_preserved(
+    ask: tuple[TestClient, dict[str, AskRequest]],
+    send: Callable[[TestClient, object], httpx2.Response],
+    serial: object,
+    kept: int,
+    torque: str,
+) -> None:
     client, seen = ask
     response = send(client, serial)
     assert response.status_code == 200
@@ -77,7 +90,9 @@ def test_positive_serial_is_preserved(ask, send, serial, kept, torque) -> None:
     assert seen["request"].machine.serial == kept
 
 
-def test_machine_serial_takes_precedence_over_serial_number(ask) -> None:
+def test_machine_serial_takes_precedence_over_serial_number(
+    ask: tuple[TestClient, dict[str, AskRequest]],
+) -> None:
     client, seen = ask
     response = client.post(
         "/v1/ask",
