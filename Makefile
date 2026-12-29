@@ -4,7 +4,7 @@ demo:
 	bash scripts/demo.sh
 
 test:
-	uv run --frozen pytest --strict-markers tests evals/test_grading.py
+	uv run --frozen pytest --strict-markers tests evals/test_grading.py evals/test_text_baseline.py
 
 lint:
 	uv run --frozen ruff check .
