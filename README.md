@@ -20,7 +20,27 @@ The [demo script](scripts/demo.py) asks both questions, checks the units and the
 The comparison uses the same questions, access rules and answer template throughout. In this measurement, `text` searches by keyword, `graph` follows model- and serial-specific links, and `hybrid` combines the two. PostgreSQL vector search is implemented. Its contribution has yet to be measured.
 
 <!-- eval-results:start -->
-The held-out test is the primary result. Development cases were used for tuning. Run `make report` with the combined results JSON to show both sets separately.
+
+Development cases were used for tuning. The test cases were held out from tuning.
+
+Commit `a81b7fbcd9781e2b1ae1445cafbc77b602e7f2a6`
+
+### Primary result · held-out test (`test`)
+
+| Mode | Correct | Recall@5 | Wrong-machine value | Correct refusals | Undue refusals |
+|---|---:|---:|---:|---:|---:|
+| Text | 3/20 | 0.733 | 0/20 | 3/6 | 3/14 |
+| Graph | 11/20 | 0.467 | 0/20 | 4/6 | 7/14 |
+| Hybrid | 16/20 | 0.933 | 0/20 | 5/6 | 3/14 |
+
+### Development (`dev`)
+
+| Mode | Correct | Recall@5 | Wrong-machine value | Correct refusals | Undue refusals |
+|---|---:|---:|---:|---:|---:|
+| Text | 3/20 | 0.867 | 0/20 | 3/6 | 2/14 |
+| Graph | 13/20 | 0.533 | 0/20 | 5/6 | 6/14 |
+| Hybrid | 20/20 | 1.000 | 0/20 | 6/6 | 0/14 |
+
 <!-- eval-results:end -->
 
 A passage can mention the right part and still give the wrong value for a serial. The [evaluation protocol](docs/EVALS.md) counts that error separately and tracks when the system correctly declines to answer.

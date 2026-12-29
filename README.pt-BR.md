@@ -20,7 +20,27 @@ O [script da demo](scripts/demo.py) faz as duas consultas, confere as unidades e
 A comparação usa as mesmas perguntas, regras de acesso e formato de resposta. Nesta medição, `text` busca por palavras-chave, `graph` segue as relações aplicáveis ao modelo e à série, e `hybrid` combina os dois. A busca vetorial em PostgreSQL está implementada. Sua contribuição ainda não foi medida.
 
 <!-- eval-results:start -->
-O teste reservado é o resultado principal. Os casos de desenvolvimento foram usados nos ajustes. Execute `make report` com o JSON combinado para mostrar os dois conjuntos separadamente.
+
+Apenas os casos de desenvolvimento foram usados nos ajustes. Os casos de teste ficaram reservados.
+
+Commit `a81b7fbcd9781e2b1ae1445cafbc77b602e7f2a6`
+
+### Resultado principal · teste reservado (`test`)
+
+| Modo | Acertos | Recall@5 | Valor de máquina errada | Recusas corretas | Recusas indevidas |
+|---|---:|---:|---:|---:|---:|
+| Texto | 3/20 | 0.733 | 0/20 | 3/6 | 3/14 |
+| Grafo | 11/20 | 0.467 | 0/20 | 4/6 | 7/14 |
+| Híbrido | 16/20 | 0.933 | 0/20 | 5/6 | 3/14 |
+
+### Desenvolvimento (`dev`)
+
+| Modo | Acertos | Recall@5 | Valor de máquina errada | Recusas corretas | Recusas indevidas |
+|---|---:|---:|---:|---:|---:|
+| Texto | 3/20 | 0.867 | 0/20 | 3/6 | 2/14 |
+| Grafo | 13/20 | 0.533 | 0/20 | 5/6 | 6/14 |
+| Híbrido | 20/20 | 1.000 | 0/20 | 6/6 | 0/14 |
+
 <!-- eval-results:end -->
 
 Um trecho pode citar a peça certa e ainda trazer um valor da série errada. O [protocolo de avaliação](docs/EVALS.md) conta esse erro separadamente e registra quando o sistema acerta ao recusar uma pergunta.
