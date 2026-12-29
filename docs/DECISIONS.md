@@ -13,4 +13,4 @@ The choices below explain the intended flow. The [SQL schema](../migrations/001_
 
 In contract v2, each path step carries its own applicability and section ID. Verified repair counts are keyed by cause. A pending report cannot increase confidence. Each returned quote still has to occur in its cited section.
 
-Contract v3 accepts the paired names `machine_model`, `serial_number` and `clearance` on an ask. An empty clearance stays empty and does not become the default access. `Answer.refused` is true when the status is refused.
+Contract v3 accepts the names `machine_model`, `serial_number` and `clearance` on an ask. When clearance is omitted, the local reader uses public and dealer access. An empty clearance stays empty. The HTTP API uses the access of the authenticated profile. `Answer.refused` is true when the status is refused.

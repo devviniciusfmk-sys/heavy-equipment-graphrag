@@ -18,7 +18,7 @@ class CorpusAsker:
         self.composer = composer
 
     def ask(self, request: AskRequest) -> Answer:
-        # None uses the paired default. An empty list stays empty.
+        # Omitted clearance reads public and dealer manuals. An empty list stays empty.
         access = ["public", "dealer"] if request.clearance is None else list(request.clearance)
         return self.composer.compose(request, self.retriever.retrieve(request, access))
 

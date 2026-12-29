@@ -1,4 +1,4 @@
-"""Frozen contract between the parallel blocks. Change it only through the integrator."""
+"""Ask and answer shapes. An ask may use machine_model, serial_number and clearance in place of the nested machine."""
 from typing import Literal, Protocol
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -42,7 +42,7 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     machine: Machine = Machine()
     mode: Mode = "hybrid"
-    # Paired tests pass clearance= and machine_model=/serial_number= instead of Machine.
+    # An ask may pass machine_model, serial_number and clearance instead of the nested machine.
     clearance: list[str] | None = Field(default=None, exclude=True)
 
     @model_validator(mode="before")
