@@ -43,6 +43,8 @@ Commit `a81b7fbcd9781e2b1ae1445cafbc77b602e7f2a6`
 
 <!-- eval-results:end -->
 
+Hybrid answered 20/20 development cases correctly and scored 16/20 on the held-out test, compared with 11/20 for graph and 3/20 for text. All three modes avoided wrong-machine values, but hybrid declined three questions it should have answered (`multi_hop-10`, `serial_break-06`, and `serial_break-07`). In `unsafe_or_conflict-05`, hybrid should have refused and instead returned a low-confidence answer without a value.
+
 A passage can mention the right part and still give the wrong value for a serial. The [evaluation protocol](docs/EVALS.md) counts that error separately and tracks when the system correctly declines to answer.
 
 ## Run locally
@@ -52,6 +54,10 @@ With Python 3.13, uv, Make and Docker Compose v2 installed, run:
 ```sh
 make demo
 ```
+
+![Terminal output for fault E42 on PX-210 serials 4200 and 5200, with the torque and source for each serial.](docs/captures/make-demo.png)
+
+*make demo, commit a81b7fb*
 
 The first run can download the database image and locked Python packages. The demo creates a temporary PostgreSQL database, loads the manuals and prints each answer with its quotation and graph path. It removes its database on exit.
 

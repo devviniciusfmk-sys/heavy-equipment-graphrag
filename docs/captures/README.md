@@ -1,5 +1,5 @@
 # Demo capture
 
-Use this directory for the terminal capture from a real `make demo` run. Keep the question, PX-210 serial, answer, quotation and supporting path legible. Record the commit used for the run in the image caption. Check the image into this directory before linking it from either project README.
+[The terminal capture](make-demo.png) shows the actual output of `make demo` at commit `a81b7fb`. Docker log lines are omitted so the two PX-210 answers, their quotations and their graph paths are easy to read.
 
 [Recording guide](../DEMO.md)
