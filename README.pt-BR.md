@@ -43,7 +43,7 @@ Commit `a81b7fbcd9781e2b1ae1445cafbc77b602e7f2a6`
 
 <!-- eval-results:end -->
 
-O modo híbrido acertou 20/20 casos de desenvolvimento e 16/20 no teste reservado, em que o grafo acertou 11/20 e a busca por texto, 3/20. Nenhum dos três modos trouxe um valor de outra máquina, mas o híbrido recusou três perguntas que deveria ter respondido (`multi_hop-10`, `serial_break-06` e `serial_break-07`). Em `unsafe_or_conflict-05`, o híbrido deveria ter recusado a pergunta, mas respondeu com confiança baixa e sem indicar um valor.
+O modo híbrido acertou 20/20 casos de desenvolvimento e 16/20 no teste reservado, em que o grafo acertou 11/20. O 3/20 da busca por texto não é uma comparação justa: por regra, esse modo nunca afirma torque nem número de peça, então só pontua quando recusa corretamente. Para comparar só a busca, use o Recall@5: 0.733 no texto e 0.933 no híbrido. Nenhum dos três modos trouxe um valor de outra máquina, mas o híbrido recusou três perguntas que deveria ter respondido (`multi_hop-10`, `serial_break-06` e `serial_break-07`). Em `unsafe_or_conflict-05`, o híbrido deveria ter recusado a pergunta, mas respondeu com confiança baixa e sem indicar um valor.
 
 Um trecho pode citar a peça certa e ainda trazer um valor da série errada. O [protocolo de avaliação](docs/EVALS.md) conta esse erro separadamente e registra quando o sistema acerta ao recusar uma pergunta.
 

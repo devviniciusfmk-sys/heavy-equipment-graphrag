@@ -43,7 +43,7 @@ Commit `a81b7fbcd9781e2b1ae1445cafbc77b602e7f2a6`
 
 <!-- eval-results:end -->
 
-Hybrid answered 20/20 development cases correctly and scored 16/20 on the held-out test, compared with 11/20 for graph and 3/20 for text. All three modes avoided wrong-machine values, but hybrid declined three questions it should have answered (`multi_hop-10`, `serial_break-06`, and `serial_break-07`). In `unsafe_or_conflict-05`, hybrid should have refused and instead returned a low-confidence answer without a value.
+Hybrid answered 20/20 development cases correctly and scored 16/20 on the held-out test, against 11/20 for graph. The 3/20 for text is not a fair comparison: by design, text mode never states a torque or a part number, so it only scores on correct refusals. For retrieval alone, compare Recall@5: 0.733 for text and 0.933 for hybrid. All three modes avoided wrong-machine values, but hybrid declined three questions it should have answered (`multi_hop-10`, `serial_break-06`, and `serial_break-07`). In `unsafe_or_conflict-05`, hybrid should have refused and instead returned a low-confidence answer without a value.
 
 A passage can mention the right part and still give the wrong value for a serial. The [evaluation protocol](docs/EVALS.md) counts that error separately and tracks when the system correctly declines to answer.
 
