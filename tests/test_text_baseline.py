@@ -4,15 +4,14 @@ import sys
 from pathlib import Path
 
 import pytest
+from evals.fixture import RefusingComposer
+from evals.graders import grade
+from evals.report import gate, outcome_table, render
+from evals.results import Run
+from evals.run import main
+from evals.text_baseline import EvaluationComposer, first_section
 
 from equip.schemas import Answer, AskRequest, EvalCase, Evidence, Fact, Machine, SectionHit
-
-from .fixture import RefusingComposer
-from .graders import grade
-from .report import gate, outcome_table, render
-from .results import Run
-from .run import main
-from .text_baseline import EvaluationComposer, first_section
 
 MACHINE = Machine(model="PL-150", serial=6201)
 QUESTION = "What torque is printed for this brake bracket?"
