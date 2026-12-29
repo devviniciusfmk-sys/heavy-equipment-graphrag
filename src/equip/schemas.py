@@ -2,7 +2,7 @@
 from typing import Literal, Protocol
 from pydantic import BaseModel, Field, model_validator
 
-CONTRACT_VERSION = "2"
+CONTRACT_VERSION = "3"
 
 Route = Literal["lookup", "diagnose", "parts"]
 Mode = Literal["text", "graph", "hybrid"]
