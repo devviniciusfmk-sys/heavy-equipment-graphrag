@@ -18,27 +18,13 @@ class CorpusAsker:
         self.composer = composer
 
     def ask(self, request: AskRequest) -> Answer:
+        # None uses the paired default. An empty list stays empty.
         access = ["public", "dealer"] if request.clearance is None else list(request.clearance)
-        answer = self.composer.compose(request, self.retriever.retrieve(request, access))
-        # The same torque range must read the same. The serial is already in the request.
-        text = _text_for_range(answer.text, request)
-        if text == answer.text:
-            return answer
-        return answer.model_copy(update={"text": text})
+        return self.composer.compose(request, self.retriever.retrieve(request, access))
 
 
 def from_postgres() -> tuple[PostgresRetriever, TemplateComposer]:
     return PostgresRetriever(os.environ["DATABASE_URL"]), TemplateComposer()
-
-
-def _text_for_range(text: str, request: AskRequest) -> str:
-    model, serial = request.machine.model, request.machine.serial
-    if not model or serial is None:
-        return text
-    prefix = f"{model}, serial {serial}."
-    if text.startswith(prefix):
-        return f"{model}." + text[len(prefix):]
-    return text
 
 
 def _corpus_dir(root: Path) -> Path:
