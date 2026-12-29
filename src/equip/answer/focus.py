@@ -365,7 +365,8 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
     if not starts and not members:
         # Only the model of the request leaves the count. Another model in the question is
         # refused before the focus (refusal.early), never cleaned away.
-        qwords = _question_words(q, {request.machine.model or ""})
+        q_norm = re.sub(r"\block\s+out\b", "lockout", q, flags=re.IGNORECASE)
+        qwords = _question_words(q_norm, {request.machine.model or ""})
         scores = _procedure_scores(evidence, qwords)
         if scores:
             best = max(scores.values())
