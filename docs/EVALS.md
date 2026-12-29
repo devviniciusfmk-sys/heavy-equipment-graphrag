@@ -28,7 +28,7 @@ Release requires zero wrong-machine values in the hybrid test campaign across th
 
 ## Held-out run log
 
-On 29 December 2026 (UTC), the administrator ran the development and held-out cases together (split `all`). [Round 1](../evals/rounds/round-1.json) started at 00:14 UTC on commit `32c1ad8`. After that run, commit messages were edited, which changed the commit ID. The administrator ran [round 2](../evals/rounds/round-2.json) at 00:15 UTC solely to record the measurement against `a81b7fb`. The administrator who ran both evaluations reported that the two commits had identical file trees and that both runs produced the same answers.
+On 29 December 2026 (UTC), I ran the development and held-out cases together (split `all`). [Round 1](../evals/rounds/round-1.json) started at 00:14 UTC on commit `32c1ad8`. After that run, commit messages were edited, which changed the commit ID. I ran [round 2](../evals/rounds/round-2.json) at 00:15 UTC solely to record the measurement against `a81b7fb`. The two commits have identical file trees, and both runs produced the same answers.
 
 The README tables use the [raw results from round 2](../evals/results/round-2.json). The [round 2 report](../evals/results/round-2.md) records the PostgreSQL backend, machine details and results by group.
 
