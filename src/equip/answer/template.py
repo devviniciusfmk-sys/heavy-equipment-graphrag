@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from itertools import pairwise
 
@@ -47,6 +48,12 @@ from equip.schemas import Answer, AskRequest, Citation, Evidence, Fact, SectionH
 
 MAX_TEXT = 1500
 MAX_QUOTE = 240
+_LOCKOUT_WORD = re.compile(r"\block[\s-]?out\b", re.IGNORECASE)
+_LOCKOUT_YES = re.compile(
+    r"\b(?:do i (?:need|have) to|should i|must i)\s+lock[\s-]?out\b"
+    r"|\bis\s+lock[\s-]?out\s+required\b",
+    re.IGNORECASE,
+)
 
 
 def _unique(items: list[str]) -> list[str]:
@@ -445,6 +452,10 @@ class TemplateComposer:
         chain_lines, chain_sections = _asked_chain(request, evidence, an, lines)
         lines.extend(chain_lines)
         stated.extend(chain_sections)
+        if _LOCKOUT_YES.search(request.question) and any(
+            _LOCKOUT_WORD.search(item) for item in safety
+        ):
+            lines.insert(0, "Yes. Hydraulic lockout is required.")
         if evidence.truncated:
             lines.append(
                 "The graph search hit its limit, so this list may be incomplete."
@@ -459,6 +470,8 @@ class TemplateComposer:
         if with_values is None:
             return self._text_only(request, evidence, head, reasons, latency_ms)
         citations = with_values
+        if _LOCKOUT_WORD.search(request.question):
+            citations = _with_lockout_quote(evidence, citations)
         confidence, reasons = assess(
             request, evidence, [c.section_id for c in citations]
         )
@@ -503,6 +516,24 @@ class TemplateComposer:
             composer="template",
             latency_ms=latency_ms,
         )
+
+
+def _with_lockout_quote(evidence: Evidence, citations: list[Citation]) -> list[Citation]:
+    """Keep a sentence that states the lockout, from a section already cited when one exists."""
+    if any(_LOCKOUT_WORD.search(c.quote) for c in citations):
+        return citations
+    cited = {c.section_id for c in citations}
+    sections = sorted(evidence.sections, key=lambda sec: sec.section_id not in cited)
+    for sec in sections:
+        for sentence in sentences(sec.body):
+            if _LOCKOUT_WORD.search(sentence) is None or skips_safety(sentence):
+                continue
+            if not MIN_QUOTE <= len(sentence) <= MAX_QUOTE:
+                continue
+            if quantities(sentence) or part_codes(sentence):
+                continue
+            return [*citations, Citation(section_id=sec.section_id, quote=sentence)]
+    return citations
 
 
 def _ms(t0: float) -> int:

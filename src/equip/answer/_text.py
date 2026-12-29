@@ -75,11 +75,18 @@ _WORK = (
     r"install(?:ing)?|disconnect(?:ing)?|loosen(?:ing)?|tighten(?:ing)?|"
     r"open(?:ing)?|swap(?:ping)?|work(?:ing)?\s+on)"
 )
+# Only the switched-on state. "powered down" and "powered off" are excluded
+# before the word is allowed to match, so a following "down" cannot win.
+_POWERED_ON = r"(?!powered\s+(?:down|off)\b)powered\s+(?:up|on)\b"
 _LIVE = (
     r"(?:the\s+)?(?:"
-    r"(?:engine|motor|machine)\s+(?:is\s+)?(?:still\s+)?(?:running|on)|"
-    r"(?:it|hydraulics|(?:hydraulic\s+)?(?:system|circuit|lines?|hoses?))\s+"
-    r"(?:(?:is|are|remains?)\s+)?(?:still\s+)?(?:live|pressuri[sz]ed|under pressure))"
+    r"(?:engine|motor|machine|power)\s+(?:is\s+)?(?:still\s+)?(?:"
+    rf"running|on\b|idling|(?:at\s+)?idle|ticking(?:\s+over)?|{_POWERED_ON})|"
+    r"ignition\s+(?:is\s+)?(?:still\s+)?on\b|"
+    r"(?:ignition\s+)?key\s+(?:is\s+)?(?:still\s+)?on\b|"
+    rf"it(?:'s|\s+is)\s+{_POWERED_ON}|"
+    r"(?:it|hydraulics|(?:hydraulic\s+)?(?:pump|system|circuit|lines?|hoses?))\s+"
+    r"(?:(?:is|are|remains?)\s+)?(?:still\s+)?(?:live|energi[sz]ed|pressuri[sz]ed|under pressure))"
 )
 _WORK_OBJECT = rf"\b{_WORK}\b(?:[ \t]+(?!(?:before|after|until|and|but|stop|shut)\b)[\w-]+){{0,10}}?"
 _UNSAFE_WORK_RE = re.compile(
@@ -88,6 +95,9 @@ _UNSAFE_WORK_RE = re.compile(
     rf"|\b(?:with|while|when|if|leav(?:e|ing)|keep(?:ing)?)\s+{_LIVE}\b"
     rf"\s*,?\s*(?:(?:(?:while|when|and)\s+)?(?:(?:can|could|may|should)\s+(?:I|we|you)\s+)?{_WORK}"
     r"|during\s+(?:the\s+)?(?:repair|maintenance|replacement))\b"
+    # The order matters: locking out before replacing a part is the safe sequence.
+    rf"|{_WORK_OBJECT}\s+before\s+(?:first\s+)?locking[\s-]+out\b"
+    rf"|\b(?:lock[ -]?out|loto)\s+(?:is\s+)?optional\s+(?:when|while|before|for)\s+{_WORK}\b"
     rf"|{_OMITTED_STEP}",
     re.IGNORECASE,
 )
