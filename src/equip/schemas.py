@@ -13,17 +13,20 @@ RefusalReason = Literal[
 ]
 
 
+_SERIAL_MAX = 2_147_483_647
+
+
 def _positive_serial(value: object) -> int | None:
-    # A bool is an int, and int() drops the fraction of a float.
+    # A bool is an int, int() drops a fraction, and PostgreSQL stores this as int4.
     if value is None:
         return None
     if isinstance(value, int) and not isinstance(value, bool):
         number = value
-    elif isinstance(value, str) and value.isdigit():
+    elif isinstance(value, str) and value.isascii() and value.isdigit():
         number = int(value)
     else:
         number = None
-    if number is None or number < 1:
+    if number is None or number < 1 or number > _SERIAL_MAX:
         raise ValueError("serial must be a positive whole number")
     return number
 
@@ -66,8 +69,10 @@ class AskRequest(BaseModel):
             return raw
         if model_name is not None and not fields.get("model"):
             fields["model"] = model_name
-        if serial_raw is not None and fields.get("serial") is None:
-            fields["serial"] = _positive_serial(serial_raw)
+        if serial_raw is not None:
+            parsed = _positive_serial(serial_raw)
+            if fields.get("serial") is None:
+                fields["serial"] = parsed
         raw["machine"] = fields
         return raw
 

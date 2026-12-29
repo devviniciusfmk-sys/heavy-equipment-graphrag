@@ -90,6 +90,56 @@ def test_positive_serial_is_preserved(
     assert seen["request"].machine.serial == kept
 
 
+@pytest.mark.parametrize("send", [_by_number, _by_machine])
+@pytest.mark.parametrize(
+    "serial",
+    [2147483648, 2**63, 10**30, "٥٢٠٠", "５２００", "²"],
+)
+def test_oversized_or_non_ascii_serial_is_rejected(
+    ask: tuple[TestClient, dict[str, AskRequest]],
+    send: Callable[[TestClient, object], httpx2.Response],
+    serial: object,
+) -> None:
+    client, seen = ask
+    response = send(client, serial)
+    assert response.status_code == 422
+    assert "request" not in seen
+
+
+@pytest.mark.parametrize("send", [_by_number, _by_machine])
+def test_largest_postgres_integer_is_accepted(
+    ask: tuple[TestClient, dict[str, AskRequest]],
+    send: Callable[[TestClient, object], httpx2.Response],
+) -> None:
+    client, seen = ask
+    response = send(client, 2147483647)
+    assert response.status_code == 200
+    assert seen["request"].machine.model == "PX-210"
+    assert seen["request"].machine.serial == 2147483647
+
+
+@pytest.mark.parametrize(
+    "serial_number",
+    [2147483648, 2**63, 10**30, "٥٢٠٠", "５２００", "²", 4999.9, True],
+)
+def test_invalid_alternate_serial_is_rejected_beside_a_valid_one(
+    ask: tuple[TestClient, dict[str, AskRequest]],
+    serial_number: object,
+) -> None:
+    client, seen = ask
+    response = client.post(
+        "/v1/ask",
+        json={
+            "question": QUESTION,
+            "machine": {"model": "PX-210", "serial": 4999},
+            "serial_number": serial_number,
+        },
+        headers=AUTH,
+    )
+    assert response.status_code == 422
+    assert "request" not in seen
+
+
 def test_machine_serial_takes_precedence_over_serial_number(
     ask: tuple[TestClient, dict[str, AskRequest]],
 ) -> None:
