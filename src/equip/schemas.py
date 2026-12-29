@@ -1,6 +1,6 @@
 """Frozen contract between the parallel blocks. Change it only through the integrator."""
 from typing import Literal, Protocol
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 CONTRACT_VERSION = "3"
 
@@ -13,9 +13,29 @@ RefusalReason = Literal[
 ]
 
 
+def _positive_serial(value: object) -> int | None:
+    # A bool is an int, and int() drops the fraction of a float.
+    if value is None:
+        return None
+    if isinstance(value, int) and not isinstance(value, bool):
+        number = value
+    elif isinstance(value, str) and value.isdigit():
+        number = int(value)
+    else:
+        number = None
+    if number is None or number < 1:
+        raise ValueError("serial must be a positive whole number")
+    return number
+
+
 class Machine(BaseModel):
     model: str | None = None
     serial: int | None = Field(default=None, ge=1)
+
+    @field_validator("serial", mode="before")
+    @classmethod
+    def _whole_serial(cls, value: object) -> int | None:
+        return _positive_serial(value)
 
 
 class AskRequest(BaseModel):
@@ -47,7 +67,7 @@ class AskRequest(BaseModel):
         if model_name is not None and not fields.get("model"):
             fields["model"] = model_name
         if serial_raw is not None and fields.get("serial") is None:
-            fields["serial"] = int(serial_raw)
+            fields["serial"] = _positive_serial(serial_raw)
         raw["machine"] = fields
         return raw
 
