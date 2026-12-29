@@ -42,7 +42,7 @@ def checked_request(method: str, path: str, payload: AskRequest | None = None) -
 def ask(
     question: str,
     model: Annotated[str | None, typer.Option()] = None,
-    serial: Annotated[int | None, typer.Option(min=1)] = None,
+    serial: Annotated[int | None, typer.Option(min=1, max=2147483647)] = None,
     mode: Annotated[Mode, typer.Option()] = "hybrid",
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
