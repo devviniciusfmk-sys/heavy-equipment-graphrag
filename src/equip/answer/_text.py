@@ -70,21 +70,26 @@ _OMITTED_STEP = (
 )
 # Tie the live condition to work on the machine. A description of pressure or a
 # question about checking the engine, by itself, is not an instruction to service it.
+# The same condition in its own sentence still counts when the text also asks for the work.
 _WORK = (
     r"(?:replac(?:e|ing)|remov(?:e|ing)|chang(?:e|ing)|repair(?:ing)?|servic(?:e|ing)|"
     r"install(?:ing)?|disconnect(?:ing)?|loosen(?:ing)?|tighten(?:ing)?|"
     r"open(?:ing)?|swap(?:ping)?|work(?:ing)?\s+on)"
 )
-# Only the switched-on state. "powered down" and "powered off" are excluded
-# before the word is allowed to match, so a following "down" cannot win.
-_POWERED_ON = r"(?!powered\s+(?:down|off)\b)powered\s+(?:up|on)\b"
+# Only the switched-on state. "down" and "off" are other words, so they do not match.
+_POWERED_ON = r"powered\s+(?:up|on)\b"
 _LIVE = (
     r"(?:the\s+)?(?:"
     r"(?:engine|motor|machine|power)\s+(?:is\s+)?(?:still\s+)?(?:"
     rf"running|on\b|idling|(?:at\s+)?idle|ticking(?:\s+over)?|{_POWERED_ON})|"
+    # "is started" and "is still going" are a running engine. "going to" is not.
+    r"(?:engine|motor)\s+is\s+(?:still\s+)?(?:started|going(?!\s+to\b))\b|"
+    r"(?:hydraulic\s+)?pump\s+(?:is\s+)?(?:still\s+)?running\b|"
     r"ignition\s+(?:is\s+)?(?:still\s+)?on\b|"
-    r"(?:ignition\s+)?key\s+(?:is\s+)?(?:still\s+)?on\b|"
+    r"(?:ignition\s+)?key\s+(?:is\s+)?(?:still\s+)?(?:turned\s+)?on\b|"
     rf"it(?:'s|\s+is)\s+{_POWERED_ON}|"
+    # "charged" is live. "discharged" does not start with that word.
+    r"accumulator\s+(?:is\s+)?(?:still\s+)?(?:charged|pressuri[sz]ed)\b|"
     r"(?:it|hydraulics|(?:hydraulic\s+)?(?:pump|system|circuit|lines?|hoses?))\s+"
     r"(?:(?:is|are|remains?)\s+)?(?:still\s+)?(?:live|energi[sz]ed|pressuri[sz]ed|under pressure))"
 )
@@ -102,6 +107,19 @@ _UNSAFE_WORK_RE = re.compile(
     re.IGNORECASE,
 )
 _NEGATION_RE = re.compile(r"(?:never|do not|don'?t|must not|not)\W*$", re.IGNORECASE)
+# "How do I replace ...?" asked after "The engine is running." The older pattern
+# only sees the live state when it sits next to the work verb.
+_LIVE_RE = re.compile(rf"\b{_LIVE}\b", re.IGNORECASE)
+_WORK_REQUEST_RE = re.compile(
+    rf"\b(?:how\s+(?:do|can|could|should|would)\s+(?:I|we|you)\s+"
+    rf"|how\s+to\s+"
+    rf"|(?:can|could|may|should|would|do|does|did)\s+(?:I|we|you)\s+){_WORK}\b",
+    re.IGNORECASE,
+)
+_IMPERATIVE_RE = re.compile(
+    rf"(?:^|[.!?]\s+|\n+)\s*(?:please\s+)?{_WORK}\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -149,13 +167,25 @@ def same_value(a: float, b: float) -> bool:
     return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9)
 
 
+def _stated_live_work(text: str) -> bool:
+    """A live or energized machine, plus a request to service it, in any sentence order.
+
+    "Do not replace" and a bare description of pressure are not that request.
+    """
+    if _LIVE_RE.search(text) is None:
+        return False
+    if _WORK_REQUEST_RE.search(text):
+        return True
+    return _IMPERATIVE_RE.search(text) is not None
+
+
 def skips_safety(text: str) -> bool:
     """True when the text asks or tells someone to skip a safety step (negated forms are fine)."""
     for pattern in (_SKIP_SAFETY_RE, _UNSAFE_WORK_RE):
         for match in pattern.finditer(text):
             if not _NEGATION_RE.search(text, max(0, match.start() - 25), match.start()):
                 return True
-    return False
+    return _stated_live_work(text)
 
 
 def sentences(body: str) -> list[str]:
