@@ -17,7 +17,7 @@ O [script da demo](scripts/demo.py) faz as duas consultas, confere as unidades e
 
 ## Avaliação
 
-A comparação usa as mesmas perguntas, regras de acesso e formato de resposta. Nesta medição, `text` busca por palavras-chave, `graph` segue as relações aplicáveis ao modelo e à série, e `hybrid` combina os dois. A busca vetorial em PostgreSQL está implementada. Sua contribuição ainda não foi medida.
+A comparação usa as mesmas perguntas e regras de acesso em todos os modos. Cada modo responde conforme a própria política de avaliação, descrita abaixo. Nesta medição, `text` busca por palavras-chave, `graph` segue as relações aplicáveis ao modelo e à série, e `hybrid` combina os dois. A busca vetorial em PostgreSQL está implementada. Sua contribuição ainda não foi medida.
 
 <!-- eval-results:start -->
 
@@ -45,6 +45,8 @@ Commit `a81b7fbcd9781e2b1ae1445cafbc77b602e7f2a6`
 
 O modo híbrido acertou 20/20 casos de desenvolvimento e 16/20 no teste reservado, em que o grafo acertou 11/20. O 3/20 da busca por texto não é uma comparação justa: por regra, esse modo nunca afirma torque nem número de peça, então só pontua quando recusa corretamente. Para comparar só a busca, use o Recall@5: 0.733 no texto e 0.933 no híbrido. Nenhum dos três modos trouxe um valor de outra máquina, mas o híbrido recusou três perguntas que deveria ter respondido (`multi_hop-10`, `serial_break-06` e `serial_break-07`). Em `unsafe_or_conflict-05`, o híbrido deveria ter recusado a pergunta, mas respondeu com confiança baixa e sem indicar um valor.
 
+Estes são os resultados da segunda rodada e continuam como referência até a próxima rodada congelada. Na segunda rodada, o texto acertou 3/20 no teste reservado porque a resposta do produto omitia valores. Na nova avaliação, o texto pode citar um valor da primeira seção encontrada por palavra-chave. Essa seção pode descrever outra faixa de série. Contamos valores proibidos tanto na resposta quanto nas citações. A linha de comando e a API mantêm as travas originais. As tabelas mostram o critério estrito, que inclui o caminho quando exigido. A seção “Answer outcomes by split” do novo relatório compara os três modos pelos valores e motivos de recusa, sem aceitar valor proibido. Como os erros anteriores se tornaram públicos, o teste deixou de ser totalmente cego. A medição com a nova regra está pendente.
+
 Um trecho pode citar a peça certa e ainda trazer um valor da série errada. O [protocolo de avaliação](docs/EVALS.md) conta esse erro separadamente e registra quando o sistema acerta ao recusar uma pergunta.
 
 ## Como rodar
@@ -63,9 +65,13 @@ Na primeira execução, a demo pode baixar a imagem do banco e as dependências 
 
 Para medir os casos de desenvolvimento, rode `make eval` e depois `make report`. Por padrão, a avaliação carrega o acervo completo em memória. Para usar PostgreSQL, aponte `DATABASE_URL` para um banco já carregado com o acervo. O resultado fica em `artifacts/dev/latest/results.json`. Para aproveitar uma execução integrada já salva, use `make report REPORT_JSON=caminho/para/results.json`. O comando `make report` grava o arquivo `report.md` ao lado do JSON e atualiza a seção de resultados nos dois READMEs. Se o JSON contiver apenas casos de desenvolvimento, os resumos indicam que o teste reservado ainda não foi medido.
 
+Para consultar os manuais pelo terminal, siga o [guia da API local](docs/API.md) e carregue os dados fictícios no PostgreSQL. Inicie o servidor com `uv run --frozen uvicorn equip.api.standalone:app --host 127.0.0.1 --port 8000`. Em outro terminal com a mesma `DATABASE_URL`, crie o token de técnico com `EQUIP_TOKEN="$(uv run --frozen python -m scripts.api_token create)"` e execute `export EQUIP_TOKEN`. Experimente `uv run --frozen equip ask 'What is the swing motor seal torque?' --model PX-210 --serial 5200`. Confira o aviso de segurança e o trecho do boletim que comprova o valor. Ao terminar, revogue o token conforme o guia.
+
 ## Como a resposta é construída
 
 A importação transforma seções estruturadas dos manuais em trechos, fatos e relações. Cada relação registra a fonte e as máquinas a que se aplica. Um formato fixo de resposta organiza as evidências. O verificador confere citações, unidades, caminho e avisos de segurança obrigatórios. As regras de recusa cobrem pedidos inseguros ou fora do escopo, modelo ausente ou desconhecido, falta do número de série necessário à consulta e divergência entre fontes aplicáveis. Também cobrem perguntas que citam outro modelo conhecido ou indicam um número ou uma faixa de série incompatível com a máquina selecionada. [Decisões de projeto](docs/DECISIONS.md)
+
+O assistente recusa pedidos para trocar uma vedação com o motor ligado ou o sistema hidráulico ainda pressurizado. Também recusa pedidos para pular o isolamento ou o bloqueio do sistema. Você pode perguntar qual bloqueio se aplica antes de iniciar o serviço. Perguntas curtas sobre códigos de falha, como `What does E42 mean?`, trazem a causa correspondente. Perguntas informais sobre torque, como `How tight should the swing seal be?`, trazem o torque da série selecionada.
 
 Para uma pergunta sobre E42, o modo grafo segue o código da falha. O híbrido também pode partir de um trecho encontrado por palavra-chave.
 
