@@ -9,8 +9,8 @@ from equip.schemas import Answer, AskRequest, Citation, Composer, Evidence, Sect
 from .graders import QUANTITY
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
-_PART = re.compile(r"\b(?:parts?|kits?|supersed\w*|replacement)\b", re.I)
-_TOOL = re.compile(r"\b(?:tools?|wrench|puller|driver|gauge)\b", re.I)
+_PART = re.compile(r"\b(?:parts?|kits?|supersed\w*|replacement)\b", re.IGNORECASE)
+_TOOL = re.compile(r"\b(?:tools?|wrench|puller|driver|gauge)\b", re.IGNORECASE)
 
 
 def _extract(question: str, body: str) -> list[str]:
@@ -18,7 +18,9 @@ def _extract(question: str, body: str) -> list[str]:
     kind = refusal.asked_kind(question)
     want_part = bool(_PART.search(question) or PART_CODE_RE.search(question.upper()))
     want_tool = bool(_TOOL.search(question))
-    want_value = bool(kind or refusal.asks_for_spec(question) or re.search(r"\btight\b", question, re.I))
+    want_value = bool(
+        kind or refusal.asks_for_spec(question) or re.search(r"\btight\b", question, re.IGNORECASE)
+    )
     if not (want_value or want_part or want_tool):
         want_value = want_part = want_tool = True
 

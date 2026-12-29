@@ -69,9 +69,12 @@ def outcome_table(rows: list[Grade]) -> list[str]:
     """Compare what was said without requiring a graph path from a text extract."""
     lines = [
         "## Answer outcomes by split", "",
-        "Outcome checks the requested values, refusal status and exact reason, and excludes "
-        "any forbidden value. Strict correctness also requires the expected citations, "
-        "measurement support and ordered path. The README tables use strict correctness.", "",
+        (
+            "Outcome checks the requested values, refusal status and exact reason, and excludes "
+            "any forbidden value. Strict correctness also requires the expected citations, "
+            "measurement support and ordered path. The README tables use strict correctness."
+        ),
+        "",
         "| Split | Mode | Outcome | Strict | Wrong-machine/forbidden value |",
         "|---|---|---:|---:|---:|",
     ]
