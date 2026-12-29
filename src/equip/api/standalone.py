@@ -1,13 +1,20 @@
-"""Standalone API wiring. The integrated app injects the real retriever and composer."""
+"""Serve the PostgreSQL manuals through the same pipeline as the demo."""
 
 import os
 
+from fastapi import FastAPI
+
+from equip.answer import TemplateComposer
 from equip.api import create_app
 from equip.api.repository import PostgresRepository
-from equip.schemas import Answer, AskRequest, Evidence
+from equip.integration import from_postgres
+from equip.retrieval import PostgresRetriever
+from equip.schemas import AskRequest, Evidence
 
 
 class EmptyRetriever:
+    """Base for the recording fixture in tests/test_api_cli.py only."""
+
     def retrieve(self, request: AskRequest, access: list[str]) -> Evidence:
         return Evidence(
             route="lookup",
@@ -19,19 +26,14 @@ class EmptyRetriever:
         )
 
 
-class RefusingComposer:
-    def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
-        return Answer(
-            status="refused",
-            text="No service evidence is available.",
-            refusal="no_evidence",
-            composer="template",
-            latency_ms=0,
-        )
+def build_app() -> FastAPI:
+    if os.getenv("DATABASE_URL"):
+        retriever, composer = from_postgres()
+    else:
+        # Keep the Compose default without changing the importing process's environment.
+        retriever = PostgresRetriever("postgresql://equip@127.0.0.1:5432/equip")
+        composer = TemplateComposer()
+    return create_app(PostgresRepository(retriever.dsn), retriever, composer)
 
 
-app = create_app(
-    PostgresRepository(os.getenv("DATABASE_URL", "postgresql://equip@127.0.0.1:5432/equip")),
-    EmptyRetriever(),
-    RefusingComposer(),
-)
+app = build_app()
