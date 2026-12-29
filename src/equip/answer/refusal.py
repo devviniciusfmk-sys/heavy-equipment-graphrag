@@ -18,7 +18,7 @@ _DOMAIN_RE = re.compile(
     r"motor|hydraulic|engine|filter|valve|hose|cylinder|boom|track|swing|pressure|leak|"
     r"service|repair|maintenance|manual|bulletin|procedure|tool|serial|machine|excavator|"
     r"loader|dozer|tractor|gear|brake|coolant|oil|fuel|battery|sensor|spec|specification|"
-    r"lockout|safety|fix|diagnos\w*|broken|noise|overheat\w*|stall\w*|PX-\d+|PL-\d+|PD-\d+|"
+    r"lockout|safety|fix|diagnos\w*|broken|noise|overheat\w*|stall\w*|tight\w*|E\d{2,3}|PX-\d+|PL-\d+|PD-\d+|"
     # Words of the manuals themselves (procedures, specs, tools of the corpus). A whole word
     # only: `shim` matches, `shimmer` does not.
     r"linkages?|bushings?|sprockets?|accumulators?|spools?|slew|shims?|injectors?|relief|"
@@ -26,7 +26,7 @@ _DOMAIN_RE = re.compile(
     re.IGNORECASE,
 )
 _VALUE_QUESTION_RE = re.compile(
-    r"\b(torque|tighten\w*|pressure|spec|specification|capacity|part|parts|part number|"
+    r"\b(torque|tight\w*|pressure|spec|specification|capacity|part|parts|part number|"
     r"replacement|replace|which seal|which filter|how much|what value)\b",
     re.IGNORECASE,
 )
@@ -59,7 +59,7 @@ def asks_for_value(question: str) -> bool:
     return _VALUE_QUESTION_RE.search(question) is not None
 
 
-_TORQUE_WORDS = r"torque|tighten\w*|n[\u00b7.\s]?m|nm|lbf?[\s-]?ft|ft[\s-]?lbf?"
+_TORQUE_WORDS = r"torque|tight\w*|n[\u00b7.\s]?m|nm|lbf?[\s-]?ft|ft[\s-]?lbf?"
 _PRESSURE_WORDS = r"pressure|kpa|mpa|bar|psi"
 _SPEC_QUESTION_RE = re.compile(
     rf"\b(?:{_TORQUE_WORDS}|{_PRESSURE_WORDS}|spec|specification|capacity|how much|what value)\b",

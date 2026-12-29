@@ -17,6 +17,8 @@ def route(question: str, kinds: set[str]) -> Route:
             "diagnose",
             "repair",
             "torque",
+            "tight",
+            "tighten",
             "pressure",
             "bent",
             "tool",
