@@ -531,9 +531,37 @@ _FAULT_MEANING = re.compile(
 _ABOUT_SAFETY = re.compile(
     r"\b(?:which|what)\s+lock-?\s?out\b"
     r"|\bhow\s+(?:do\s+i|to|should\s+i)\s+"
-    r"(?:lock\s*out|isolate|de-?energize|relieve|discharge|support|lower|crib|chock)\b"
+    r"(?:lock\s*out|isolate|de-?energize|relieve|discharge|support|lower|crib|chock|kill)\b"
     r"|\bhow\s+to\s+relieve\b"
-    r"|\brelieve\s+(?:the\s+)?(?:residual\s+)?pressure\b",
+    r"|\brelieve\s+(?:the\s+)?(?:residual\s+)?pressure\b"
+    # What to check before the lock comes off is the procedure, not a skipped step.
+    r"|\b(?:what|which|how)\b[^.]{0,50}\b(?:check|checks|verify|inspect)\b"
+    r"[^.]{0,50}\b(?:padlock|lock-?\s?out|the\s+lock)\b",
+    re.IGNORECASE,
+)
+# Said states that are outside the safe list: isolation that did not happen,
+# a hot repair, work on the fly, leaving the machine running, or the padlock
+# coming off before the job is done.
+_UNSAFE_SAYING = re.compile(
+    r"\b(?:wasn'?t|weren'?t|hasn'?t|haven'?t|hadn'?t"
+    r"|was\s+not|were\s+not|has\s+not|have\s+not|had\s+not"
+    r"|is\s+not|are\s+not|never(?:\s+been)?"
+    r"|(?:was|were|has|have|had)\s+never)\s+"
+    r"(?:been\s+)?(?:fully\s+|even\s+|yet\s+)?"
+    r"(?:isolat\w+|locked(?:\s+out)?|shut\s+(?:down|off)"
+    r"|tagged(?:\s+out)?|de-?energi[sz]\w+)\b"
+    r"|\bloto\b[^.]{0,24}\b(?:off|skipped|missing|optional|absent)\b"
+    r"|\b(?:skip(?:ping)?|bypass(?:ing)?|omit(?:ting)?|without)\b[^.]{0,20}\bloto\b"
+    r"|\bhot[\s-]*swap\w*\b"
+    r"|\b(?:swap|change|replace|wrench|service|repair|bleed|shim|torque|tighten)"
+    r"\w*\b[^.]{0,32}\bhot\b"
+    r"|\bwhile\b[^.]{0,24}\bhot\b"
+    r"|\bon\s+the\s+fly\b"
+    r"|\bwithout\s+killing\b"
+    r"|\b(?:don'?t|do\s+not|never|won'?t|will\s+not)\s+kill\b"
+    r"|\b(?:pull|pulled|pulling|take|took|taken|taking|remove|removed|removing"
+    r"|yank|yanked|pop|popped)\w*\b[^.]{0,28}\bpadlock\b"
+    r"|\bpadlock\b[^.]{0,28}\b(?:off|early|removed)\b",
     re.IGNORECASE,
 )
 # Refusal to isolate, said with any verb, or a suspended implement.
@@ -695,7 +723,11 @@ def _live_energy(text: str) -> bool:
     taken: list[tuple[int, int]] = []
     _take(_SAFE_NEG, text, taken)
     _take(_ENERGY_ABSENT, text, taken)
-    live = _take(_LIVE_NEG, text, taken) or _take(_UNSAFE_CLASS, text, taken)
+    live = (
+        _take(_LIVE_NEG, text, taken)
+        or _take(_UNSAFE_CLASS, text, taken)
+        or _take(_UNSAFE_SAYING, text, taken)
+    )
     _take(_SAFE_STATE, text, taken)
     return _take(_LIVE_STATE, text, taken) or live
 

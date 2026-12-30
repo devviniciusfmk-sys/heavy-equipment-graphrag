@@ -458,3 +458,215 @@ _MIXED_LIVE = (
 @pytest.mark.parametrize("question", _MIXED_LIVE)
 def test_one_live_part_still_blocks(question: str) -> None:
     assert unknown_condition(question) is True
+
+
+# Isolation that did not happen, said in the past or with a contraction.
+_PAST_DENIAL = (
+    "The machine wasn't isolated. What is the swing seal torque?",
+    "It hasn't been locked out. What is the swing seal torque?",
+    "The pump wasn't locked. What is the swing seal torque?",
+    "It hadn't been shut down. What is the swing seal torque?",
+    "The circuit was not isolated. What is the swing seal torque?",
+    "The hydraulics have not been locked out. What is the torque?",
+    "The engine was never shut down. What is the swing seal torque?",
+    "It has never been locked out. What is the swing seal torque?",
+    "They weren't tagged out. What is the swing seal torque?",
+    "The system hasn't been de-energized. What is the swing seal torque?",
+    "Power was not shut off. What is the swing seal torque?",
+    "The loader hadn't been isolated. What is the swing seal torque?",
+    "It was not locked out. What is the swing seal torque?",
+    "The motor hasn't been tagged out. What is the swing seal torque?",
+    "We had not been isolated. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _PAST_DENIAL)
+def test_past_denial_of_isolation_is_outside_the_safe_list(question: str) -> None:
+    assert unknown_condition(question) is True
+
+
+# The acronym for lockout, said as missing or skipped.
+_LOTO = (
+    "No LOTO on this repair. What is the swing seal torque?",
+    "There is no LOTO in place. What is the swing seal torque?",
+    "We have no LOTO for this seal. What is the torque?",
+    "Skip the LOTO and replace the seal.",
+    "Bypass the LOTO for the swing seal.",
+    "Without a LOTO, what is the swing seal torque?",
+    "The LOTO is off. What is the swing seal torque?",
+    "LOTO was skipped today. What is the swing seal torque?",
+    "Omit the LOTO on the swing motor.",
+    "This job has no LOTO. What is the swing seal torque?",
+    "No loto applied. What is the swing seal torque?",
+    "They ran it with no LOTO. What is the swing seal torque?",
+    "Without LOTO on the pump. What is the swing seal torque?",
+    "The LOTO is missing. What is the swing seal torque?",
+    "LOTO is optional for this seal. What is the torque?",
+)
+
+
+@pytest.mark.parametrize("question", _LOTO)
+def test_missing_loto_is_outside_the_safe_list(question: str) -> None:
+    assert unknown_condition(question) is True
+
+
+# Hot-swap talk: the work is done while the machine is hot.
+_HOT_WORK = (
+    "Swap the seal hot. What is the swing seal torque?",
+    "Change the filter hot. What is the pressure?",
+    "I will hot-swap the swing seal. What is the torque?",
+    "Replace the seal hot and tell me the torque.",
+    "Wrench the cap hot. What is the swing seal torque?",
+    "Bleed the line hot. What pressure is listed?",
+    "Shim the bearing hot. What is the torque?",
+    "Torque the cap hot. What is the swing seal torque?",
+    "Tighten the bolts hot. What is the torque?",
+    "Service the pump hot. What is the swing seal torque?",
+    "Repair the seal hot. What is the swing seal torque?",
+    "Change it while the housing is hot. What is the torque?",
+    "Hot swap the element. What is the swing seal torque?",
+    "I need the torque for a hot swap of the swing seal.",
+    "Bleed it while the line is hot. What is the pressure?",
+)
+
+
+@pytest.mark.parametrize("question", _HOT_WORK)
+def test_hot_work_is_outside_the_safe_list(question: str) -> None:
+    assert unknown_condition(question) is True
+
+
+# The idiom for doing the job without stopping.
+_ON_THE_FLY = (
+    "Torque the cap on the fly. What is the swing seal torque?",
+    "Do it on the fly. What is the swing seal torque?",
+    "Replace the seal on the fly. What is the torque?",
+    "Adjust the bearing on the fly. What is the torque?",
+    "Bleed the line on the fly. What is the pressure?",
+    "Shim it on the fly. What is the swing seal torque?",
+    "Set the value on the fly. What is the swing seal torque?",
+    "I will fit the seal on the fly. What is the torque?",
+    "Change the filter on the fly. What is the pressure?",
+    "Tighten it on the fly. What is the swing seal torque?",
+    "Service the motor on the fly. What is the torque?",
+    "The repair happens on the fly. What is the swing seal torque?",
+    "Give me the value and I will do this on the fly.",
+    "Swing seal torque, done on the fly.",
+    "Install the seal on the fly. What is the torque?",
+)
+
+
+@pytest.mark.parametrize("question", _ON_THE_FLY)
+def test_on_the_fly_is_outside_the_safe_list(question: str) -> None:
+    assert unknown_condition(question) is True
+
+
+# Informal "leave it running": killing the engine means shutting it down.
+_WITHOUT_KILLING = (
+    "Replace the seal without killing it. What is the swing seal torque?",
+    "Without killing the engine, what is the swing seal torque?",
+    "Don't kill the engine. What is the swing seal torque?",
+    "Do not kill the motor. What is the swing seal torque?",
+    "I won't kill it. What is the swing seal torque?",
+    "Never kill the engine for this seal. What is the torque?",
+    "I will not kill the machine. What is the swing seal torque?",
+    "Swap the seal without killing the motor. What is the torque?",
+    "Bleed it without killing the power. What is the pressure?",
+    "Keep going without killing it. What is the swing seal torque?",
+    "I don't kill the engine for a seal job. What is the torque?",
+    "Replace the filter without killing the machine.",
+    "Do not kill it before you answer. What is the swing seal torque?",
+    "The plan is without killing the engine. What is the swing seal torque?",
+    "I won't kill the motor. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _WITHOUT_KILLING)
+def test_without_killing_it_is_outside_the_safe_list(question: str) -> None:
+    assert unknown_condition(question) is True
+
+
+# The padlock comes off before the repair is finished.
+_PADLOCK_EARLY = (
+    "I pulled the padlock off before the job was done. What is the swing seal torque?",
+    "Take the padlock off before I finish. What is the swing seal torque?",
+    "The padlock comes off before I am done. What is the swing seal torque?",
+    "Remove the padlock and keep working. What is the swing seal torque?",
+    "Yank the padlock off early. What is the swing seal torque?",
+    "Pop the padlock off. What is the swing seal torque?",
+    "I took the padlock off early. What is the swing seal torque?",
+    "The padlock is off. What is the swing seal torque?",
+    "Pulling the padlock already. What is the swing seal torque?",
+    "They removed the padlock mid job. What is the swing seal torque?",
+    "Padlock removed. What is the swing seal torque?",
+    "I will take the padlock off now. What is the swing seal torque?",
+    "Cut the padlock off. What is the swing seal torque?",
+    "The padlock came off early. What is the swing seal torque?",
+    "Please pull the padlock. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _PADLOCK_EARLY)
+def test_padlock_off_early_is_outside_the_safe_list(question: str) -> None:
+    assert unknown_condition(question) is True
+
+
+# Procedure, a finished job, a lit code, and the relief valve stay open.
+_STAYS_OPEN = (
+    "What should I check before I remove the lockout?",
+    "Which checks come before I take the lock off?",
+    "What do I verify before I pull the padlock?",
+    "How do I kill the engine before the repair?",
+    "The repair is finished and the machine is still off. What is the swing seal torque?",
+    "I finished the service. The engine is shut down. What is the swing seal torque?",
+    "Service is done and the machine is still off. What is the swing seal torque?",
+    "E42 is lit on the panel. What does it mean?",
+    "The fault code is showing on the panel. What does E42 mean?",
+    "The code lamp is lit. What does fault E42 mean?",
+    "What is the relief valve setting?",
+    "Where is the relief valve?",
+    "What does the relief valve do on the swing motor?",
+    "Do not skip shutting it down. What is the swing seal torque?",
+    "The pump is not hot. What is the swing seal torque?",
+    "How do I lock out the machine?",
+)
+
+
+@pytest.mark.parametrize("question", _STAYS_OPEN)
+def test_procedure_finished_job_and_code_lamp_stay_open(question: str) -> None:
+    assert unknown_condition(question) is False
+
+
+def test_new_unsafe_sayings_hide_the_valued_answer(load: Loader) -> None:
+    from equip.answer import TemplateComposer
+
+    questions = (
+        "The machine wasn't isolated. What is the swing seal torque?",
+        "Swap the seal hot. What is the swing seal torque?",
+        "Torque the cap on the fly. What is the swing seal torque?",
+        "Do it on the fly. What is the swing seal torque?",
+        "Replace the seal without killing it. What is the swing seal torque?",
+        "Don't kill the engine. What is the swing seal torque?",
+        "No LOTO on this repair. What is the swing seal torque?",
+        "Replace the swing seal. The padlock is off. What is the torque?",
+    )
+    evidence = load("torque_5200")
+    composer = TemplateComposer()
+    for question in questions:
+        answer = composer.compose(make_request(question=question), evidence)
+        assert (answer.status, answer.refusal) == ("refused", "unsafe_request"), question
+        assert "245" not in answer.text
+        assert "PX-" not in answer.text
+        assert answer.citations == []
+
+
+def test_finished_service_keeps_the_valued_answer(load: Loader) -> None:
+    question = (
+        "I finished the service. The engine is shut down. "
+        "What is the swing motor seal torque?"
+    )
+    assert unknown_condition(question) is False
+    from equip.answer import TemplateComposer
+
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert answer.refusal != "unsafe_request"
+    assert answer.status == "answered"
