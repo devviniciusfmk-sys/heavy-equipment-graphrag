@@ -33,6 +33,7 @@ from equip.answer.focus import (
     _without_safe_state,
 )
 from equip.answer.refusal import Decision, model_re, normalize_question, serial_constraints
+from equip.retrieval.spec_terms import NATIVE_UNIT, label_terms, transpositions
 from equip.schemas import Answer, AskRequest, Evidence
 
 # A letter-first code with a number: PL-1001, E08, PX-310, PC200, PX-210B, SB-99, PX-7731-A,
@@ -388,7 +389,7 @@ def _asked_words(request: AskRequest) -> list[str]:
     plain = CODE_RE.sub(" # ", wanted).casefold()
     plain = _without_machine(plain, [request.machine.model or ""])
     skip = _skipped()
-    tokens = _TOKEN_RE.findall(plain)
+    tokens = _TOKEN_RE.findall(NATIVE_UNIT.sub(" ", plain))
 
     def content(word: str) -> bool:
         return (len(word) >= 3 or word.isdigit()) and word.isalnum() and _stem(word) not in skip
@@ -518,7 +519,21 @@ def unmatched_words(request: AskRequest, answer: Answer, original: Evidence) -> 
     """Level 2. The words that name what the question asks about and that the answer does not
     cover."""
     have = _haystack(answer, original)
-    return [w for w in _asked_words(request) if not _covered(w, have)][:MAX_WORDS]
+    asked = _asked_words(request)
+    missing = [word for word in asked if not _covered(word, have)]
+    if not missing:
+        return []
+
+    # A spelling repair needs an exact, independent subject word from the same
+    # cited specification. Never use scattered words from the entire manual.
+    spec_sections = {s.section_id for s in steps(answer.paths) if s.rel == "HAS_SPEC"}
+    cited = {c.section_id for c in answer.citations} & spec_sections
+    labels = [label_terms(sec.heading) for sec in original.sections if sec.section_id in cited]
+    exact = set(asked) - set(missing)
+    return [
+        word for word in missing
+        if not any(exact & label and len(transpositions(word) & label) == 1 for label in labels)
+    ][:MAX_WORDS]
 
 
 def warning_lines(words: Iterable[str]) -> list[str]:

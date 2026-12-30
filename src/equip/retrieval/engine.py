@@ -29,7 +29,6 @@ class Snapshot:
     repairs: dict[str, int] = field(default_factory=dict)
 
 
-
 def _spec_origins(request: AskRequest, data: Snapshot) -> list[str]:
     """Find candidate procedures in the scoped graph, even outside the first five text hits."""
     if not (VALUE_WORD.search(request.question) or NATIVE_UNIT.search(request.question)):
@@ -83,11 +82,13 @@ def retrieve(
         part_origins = sorted(
             {e.src for e in data.edges if e.rel == "USES_PART" and e.dst in cited_parts}
         )
+        # An explicit part already identifies its procedures through USES_PART.
+        extra_origins = _spec_origins(request, data) if selected != "parts" else []
         seeds = list(
             dict.fromkeys(
                 [
                     *sorted(direct),
-                    *_spec_origins(request, data),
+                    *extra_origins,
                     *(k for e in data.edges if e.section_id in hits for k in (e.src, e.dst)),
                     *part_origins,
                 ]
