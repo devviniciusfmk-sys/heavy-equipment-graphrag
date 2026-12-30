@@ -94,7 +94,7 @@ flowchart TD
 
 ## Limits and v2 roadmap
 
-I use a text filter to flag requests about working on a running machine. It is not a safety system and cannot replace lockout/tagout or the service manual. I keep each value in the unit the manual uses, even when the question asks for a different unit.
+I use a text filter to flag requests about working on a running machine. It is not a safety system and cannot replace lockout/tagout or the service manual. I keep each value in the unit the manual uses, even when the question asks for a different unit. My corpus has neither the lockout procedure nor the pressure-relief procedure, so those questions return `no_evidence`; check the manufacturer's manual.
 
 The first version understands short, direct questions. It may decline to answer a long, conversational question even when the manual contains the answer.
 
