@@ -24,6 +24,7 @@ from equip.answer._text import PART_CODE_RE
 from equip.answer.refusal import asked_kind, asks_for_spec, normalized, unit_kinds
 from equip.answer.refusal import model_re as _model_re
 from equip.retrieval.route import SPEC_UNIT
+from equip.retrieval.spec_terms import NATIVE_UNIT, VALUE_WORD, form, label_terms, match_terms
 from equip.schemas import AskRequest, Evidence, GraphPath
 
 _STOP = frozenset(
@@ -62,7 +63,7 @@ def _words(text: str) -> set[str]:
 
 
 _SERIAL_PHRASE_RE = re.compile(
-    r"\bserials?(?:\s+(?:number|no\.?|#))?\s*[:#]?\s*\d+\b", re.IGNORECASE
+    r"\b(?:serials?(?:\s+(?:number|no\.?|#))?|s\s*[/\.]\s*n|sn)\s*[:#]?\s*\d+\b", re.IGNORECASE
 )
 
 
@@ -310,6 +311,46 @@ def _procedure_scores(
     return out
 
 
+# Grammatical words in a specification lookup. A new match must account for
+# every remaining word against one scoped HAS_SPEC edge.
+_REQUEST_WORDS = frozenset(
+    "am could would their here there doe many much any per book manual listed "
+    "given figure say tell look looking lookup find know rating catalog sheet "
+    "system assembly circuit original".split()
+)
+_CONVERSION = re.compile(
+    r"\b(?:convert\w*|conversion|express|instead|change|alternative|equivalent|"
+    r"mpa|psi|bar|lbf?|feet|foot|pounds?|inch(?:es)?)\b", re.I,
+)
+
+
+def _spec_procedure(question: str, model: str, evidence: Evidence) -> str | None:
+    """A unique fully covered subject can recover a miss in the identifier-only score."""
+    if not (VALUE_WORD.search(question) or NATIVE_UNIT.search(question)):
+        return None
+    if _CONVERSION.search(question) or _NEGATION_RE.search(question):
+        return None
+    sections = {section.section_id: section.heading for section in evidence.sections}
+    labels = [
+        (step.src, label_terms(sections[step.section_id]) | label_terms(code_of(step.src)))
+        for step in steps(evidence.paths)
+        if step.rel == "HAS_SPEC" and step.section_id in sections
+    ]
+    for subject in dict.fromkeys((_value_subject(question), question)):
+        clean = VALUE_WORD.sub(" ", NATIVE_UNIT.sub(" ", subject))
+        words = {form(w) for w in _question_words(clean, [model])} - _REQUEST_WORDS
+        if not words:
+            continue
+        candidates = set()
+        for proc, label in labels:
+            label = label - label_terms(model)
+            if len(match_terms(words, label)) == len(words):
+                candidates.add(proc)
+        if len(candidates) == 1:
+            return candidates.pop()
+    return None
+
+
 _NEGATION_RE = re.compile(
     r"\b(?:not|no|instead\s+of|rather\s+than|except|excluding|other\s+than|without|"
     r"as\s+opposed\s+to)\b",
@@ -438,14 +479,11 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
             # The procedure must cover at least half of the content words of the question
             # (rounded up). One shared word such as "swing" is not enough.
             if best == 0 or best < -(-len(qwords) // 2):
-                paths = []
+                recovered = _spec_procedure(q, request.machine.model or "", evidence)
+                keep = {recovered} if recovered else set()
             else:
                 keep = {p for p, v in scores.items() if v == best}
-                paths = [
-                    p
-                    for p in paths
-                    if any(s.src in keep or s.dst in keep for s in p.steps)
-                ]
+            paths = [p for p in paths if any(s.src in keep or s.dst in keep for s in p.steps)]
             reason = "procedure_words"
     kind = asked_kind(value_question) if wants_spec else None
     if kind is not None and paths:

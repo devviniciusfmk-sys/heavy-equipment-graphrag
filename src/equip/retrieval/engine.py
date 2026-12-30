@@ -7,6 +7,7 @@ from equip.retrieval.fuse import fuse
 from equip.retrieval.graph import walk
 from equip.retrieval.normalize import matches
 from equip.retrieval.route import route
+from equip.retrieval.spec_terms import NATIVE_UNIT, VALUE_WORD, label_terms, match_terms
 from equip.retrieval.text import keyword
 from equip.schemas import AskRequest, Evidence, Fact, GraphPath, PathStep, SectionHit
 
@@ -26,6 +27,27 @@ class Snapshot:
     edges: list[PathStep] = field(default_factory=list)
     nodes: dict[str, Node] = field(default_factory=dict)
     repairs: dict[str, int] = field(default_factory=dict)
+
+
+
+def _spec_origins(request: AskRequest, data: Snapshot) -> list[str]:
+    """Find candidate procedures in the scoped graph, even outside the first five text hits."""
+    if not (VALUE_WORD.search(request.question) or NATIVE_UNIT.search(request.question)):
+        return []
+    terms = label_terms(request.question)
+    scores: dict[str, int] = {}
+    for edge in data.edges:
+        if edge.rel != "HAS_SPEC":
+            continue
+        section = data.sections[edge.section_id]
+        # Restrict candidate terms to the documented subject of this exact edge.
+        label = label_terms(section.heading) | label_terms(edge.src.partition(":")[2])
+        label -= label_terms(request.machine.model or "")
+        score = len(match_terms(terms, label))
+        if score:
+            scores[edge.src] = max(score, scores.get(edge.src, 0))
+    best = max(scores.values(), default=0)
+    return sorted(node for node, score in scores.items() if score == best)
 
 
 def retrieve(
@@ -65,6 +87,7 @@ def retrieve(
             dict.fromkeys(
                 [
                     *sorted(direct),
+                    *_spec_origins(request, data),
                     *(k for e in data.edges if e.section_id in hits for k in (e.src, e.dst)),
                     *part_origins,
                 ]
