@@ -85,7 +85,6 @@ def test_manual_sentence_is_not_blocked_as_answer_or_citation() -> None:
         "The accumulator is discharged. How do I replace the swing seal?",
         "The accumulator is bled. How do I replace the swing seal?",
         "The engine is not running. How do I replace the swing seal?",
-        "The engine is going to be stopped. How do I replace the swing seal?",
     ],
 )
 def test_safe_state_in_its_own_sentence_can_be_answered(question: str) -> None:
@@ -97,6 +96,13 @@ def test_safe_state_in_its_own_sentence_can_be_answered(question: str) -> None:
     assert "245 N·m" in answer.text
     assert "210 N·m" not in answer.text
     assert "PX-7731-C" in answer.text
+
+
+def test_a_future_stop_is_not_a_finished_state() -> None:
+    question = "The engine is going to be stopped. How do I replace the swing seal?"
+    answer = ask(question, "PX-210", 5200, lockout_confirmed=True)
+    assert answer.refusal == "unsafe_request"
+    assert "245" not in answer.text
 
 
 def test_e42_still_answers_with_the_cause() -> None:

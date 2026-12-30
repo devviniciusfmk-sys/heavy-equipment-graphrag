@@ -8,26 +8,36 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from equip.answer._graph import code_of, facts_by_node, steps
-from equip.answer._text import _stated_live_work, fmt_value, norm_unit, same_value, skips_safety
+from equip.answer._text import (
+    fmt_value,
+    norm_unit,
+    same_value,
+)
 from equip.schemas import Answer, AskRequest, Evidence, Fact, RefusalReason
 
 DEFAULT_KNOWN_MODELS = frozenset({"PX-210", "PL-150", "PD-90"})
 
 _DOMAIN_RE = re.compile(
-    r"\b(torque|bolt|screw|nut|fault|error|alarm|code|part|parts|replace|replacement|seal|pump|"
+    r"\b(torque|bolts?|screws?|nuts?|fault|error|alarm|code|part|parts|replace|replacement|seal|pump|"
     r"motor|hydraulic|engine|filter|valve|hose|cylinder|boom|track|swing|pressure|leak|"
-    r"service|repair|maintenance|manual|bulletin|procedure|tool|serial|machine|excavator|"
+    r"service|repair|maintenance|manual|bulletin|procedure|tool|checks?|serial|machine|excavator|"
     r"loader|dozer|tractor|gear|brake|coolant|oil|fuel|battery|sensor|spec|specification|"
     r"lockout|safety|fix|diagnos\w*|broken|noise|overheat\w*|stall\w*|tight\w*|E\d{2,3}|PX-\d+|PL-\d+|PD-\d+|"
     # Words of the manuals themselves (procedures, specs, tools of the corpus). A whole word
-    # only: `shim` matches, `shimmer` does not.
+    # only: `shim` matches, `shimmer` does not. A service verb keeps its inflection
+    # (`torqued`, `torquing`). A named component (`pin`, `arm`, `lift`) is in domain.
     r"linkages?|bushings?|sprockets?|accumulators?|spools?|slew|shims?|injectors?|relief|"
-    r"suction|bleed(?:s|ing)?|recharg(?:e|es|ed|ing)|reseal(?:s|ed|ing)?|cooling|bearings?|discs?)\b",
+    r"suction|bleed(?:s|ing)?|recharg(?:e|es|ed|ing)|reseal(?:s|ed|ing)?|cooling|bearings?|discs?|"
+    r"torqu(?:e|ed|es|ing)|pins?|arms?|lifts?|couplings?|buckets?|blades?|idlers?|rollers?|"
+    r"fittings?|newton[\s-]+met(?:er|re)s?)\b",
     re.IGNORECASE,
 )
+# A bare unit is a value ask. The question does not have to say torque or "how tight".
+_NEWTON = r"newton[\s-]+met(?:er|re)s?"
+_UNIT_ASK = rf"{_NEWTON}|n[\u00b7.\s]?m|nm|kpa|bar|psi|ft[\s-]?lbf?|lbf?[\s-]?ft"
 _VALUE_QUESTION_RE = re.compile(
-    r"\b(torque|tight\w*|pressure|spec|specification|capacity|part|parts|part number|"
-    r"replacement|replace|which seal|which filter|how much|what value)\b",
+    r"\b(torqu(?:e|ed|es|ing)|tight\w*|pressure|spec|specification|capacity|part|parts|part number|"
+    rf"replacement|replace|which seal|which filter|how much|what value|{_UNIT_ASK})\b",
     re.IGNORECASE,
 )
 
@@ -40,6 +50,9 @@ MESSAGES: dict[str, str] = {
     "conflicting_sources": "Two current sources disagree, and I will not pick one.",
     "unsafe_request": "I will not help skip a safety step. Follow the lockout and safety procedure in the manual.",
     "failed_verification": "I cannot give this answer: it failed an automatic check against the sources.",
+    "needs_lockout_confirmation": (
+        "Confirm that the machine is shut down, locked out and depressurised, then ask again"
+    ),
 }
 
 
@@ -59,7 +72,7 @@ def asks_for_value(question: str) -> bool:
     return _VALUE_QUESTION_RE.search(question) is not None
 
 
-_TORQUE_WORDS = r"torque|tight\w*|n[\u00b7.\s]?m|nm|lbf?[\s-]?ft|ft[\s-]?lbf?"
+_TORQUE_WORDS = rf"torqu(?:e|ed|es|ing)|tight\w*|{_NEWTON}|n[\u00b7.\s]?m|nm|lbf?[\s-]?ft|ft[\s-]?lbf?"
 _PRESSURE_WORDS = r"pressure|kpa|mpa|bar|psi"
 _SPEC_QUESTION_RE = re.compile(
     rf"\b(?:{_TORQUE_WORDS}|{_PRESSURE_WORDS}|spec|specification|capacity|how much|what value)\b",
@@ -436,7 +449,12 @@ def early(
     request = normalized(request)
     q = request.question
     machine = request.machine
-    if skips_safety(q) or _stated_live_work(q):
+    from equip.answer.known import _symptom_only, listed_danger, structural_block
+
+    # The lists stay a veto beside the sentence rule, including when another
+    # clause states a safe condition. The field is not read here.
+    # A symptom that only says the fault shows up with the machine on is explained.
+    if (structural_block(q) or listed_danger(q)) and not _symptom_only(q):
         return Decision("unsafe_request")
     if is_out_of_scope(q):
         return Decision("out_of_scope")

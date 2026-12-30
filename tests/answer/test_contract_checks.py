@@ -75,7 +75,11 @@ def test_late_serial():
 def test_threshold(subject,expected):
     ev = real(22)
     q,a = ask(ev, f"What is the {subject} torque?")
-    assert (a.refusal or a.status)==expected
+    if a.refusal == "needs_lockout_confirmation":
+        a = TemplateComposer().compose(q.model_copy(update={"lockout_confirmed": True}), ev)
+    assert (a.refusal or a.status)==expected, (subject, a.text)
+    if expected == "no_evidence":
+        assert "210" not in a.text and "245" not in a.text
 
 def test_conflict_real():
     ev = real(10)

@@ -709,7 +709,11 @@ def _suction() -> tuple[AskRequest, Evidence, Answer]:
     )
     retriever, composer = CORPUS
     ev = retriever.retrieve(request, ACCESS)
-    return request, ev, composer.compose(request, ev)
+    answer = composer.compose(request, ev)
+    if answer.refusal == "needs_lockout_confirmation":
+        request = request.model_copy(update={"lockout_confirmed": True})
+        answer = composer.compose(request, ev)
+    return request, ev, answer
 
 
 def test_a_value_carries_the_safety_of_its_procedure_even_without_paths() -> None:

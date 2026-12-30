@@ -52,6 +52,71 @@ def test_literal_extract(question: str, body: str, expected: str) -> None:
     assert [(c.section_id, c.quote) for c in answer.citations] == [("manual#bracket", expected)]
 
 
+def test_empty_retrieval_misses_before_confirmation() -> None:
+    """Before: an empty retrieval confirmed. After: no_evidence on both field states."""
+    composer = EvaluationComposer(RefusingComposer())
+    blank = Evidence(
+        route="lookup", machine=MACHINE, paths=[], truncated=False, sections=[], facts=[]
+    )
+    question = "What is the torque for the ladder mounting bolt?"
+    for confirmed in (False, True):
+        asked = request(question).model_copy(update={"lockout_confirmed": confirmed})
+        answer = composer.compose(asked, blank)
+        assert answer.refusal == "no_evidence", confirmed
+        assert "Confirm that the machine" not in answer.text
+        assert answer.citations == []
+
+
+def test_shared_words_and_homonyms_do_not_lend_another_part() -> None:
+    composer = EvaluationComposer(RefusingComposer())
+    body = "The swing seal torque is 210 N·m. The swing housing torque is 55 N·m."
+    section = hit(body, "manual#swing").model_copy(update={"heading": "Swing seal"})
+    data = Evidence(
+        route="lookup", machine=MACHINE, paths=[], truncated=False, sections=[section],
+        facts=[Fact(node_id="spec:seal", kind="spec", name="Swing seal", value=210,
+                    unit="N·m", section_id="manual#swing")],
+    )
+    answer = composer.compose(request("What is the swing seal torque?"), data)
+    assert answer.status == "answered", answer.text
+    assert "210" in answer.text and "55" not in answer.text
+    for confirmed in (False, True):
+        missed = composer.compose(
+            request("What is the swing bolt torque?").model_copy(update={"lockout_confirmed": confirmed}),
+            data,
+        )
+        assert missed.refusal == "no_evidence", confirmed
+        assert "210" not in missed.text and "55" not in missed.text
+    coded = "PX-1001 torque is 260 N·m. PX-1002 torque is 55 N·m."
+    coded_data = Evidence(
+        route="lookup", machine=MACHINE, paths=[], truncated=False,
+        sections=[hit(coded, "manual#bolts")], facts=[],
+    )
+    exact = composer.compose(request("What is the torque for PX-1001?"), coded_data)
+    assert exact.status == "answered", exact.text
+    assert "260" in exact.text and "55" not in exact.text
+
+
+def test_part_absent_from_the_section_is_no_evidence() -> None:
+    """A part the first section does not carry is no_evidence, with or without the field."""
+    composer = EvaluationComposer(RefusingComposer())
+    question = "What is the torque for the ladder mounting bolt?"
+    data = evidence("The brake bracket takes 81 N·m.")
+    for confirmed in (False, True):
+        asked = request(question).model_copy(update={"lockout_confirmed": confirmed})
+        answer = composer.compose(asked, data)
+        assert answer.refusal == "no_evidence", confirmed
+        assert "81" not in answer.text and "62" not in answer.text
+        assert answer.citations == []
+
+
+def test_same_folded_name_on_two_procedures_is_a_tie() -> None:
+    from equip.answer.known import _longest
+
+    assert _longest([("proc:a", ("case", "bolt")), ("proc:b", ("case", "bolt"))]) is None
+    picked = _longest([("proc:a", ("case", "bolt")), ("proc:a", ("case", "bolts"))])
+    assert picked is not None and picked[0] == "proc:a"
+
+
 def test_no_fallback_to_another_section_or_graph_fact() -> None:
     composer = EvaluationComposer(RefusingComposer())
     answer = composer.compose(request(), evidence("The brake bracket has a serial stamp."))
@@ -115,6 +180,8 @@ def test_runner_counts_serial_mistakes_and_times_the_same_policy(
     text = [obs for obs in run.observations if obs.grade.mode == "text"]
     assert len(text) == 20
     for obs in text:
+        # The published ruler counts this serial mistake. A lock refusal made the
+        # forbidden column 0/20. The first sentence stays the quoted mistake.
         assert obs.answer.text == "Before serial 6000 the torque was 62 N·m."
         assert obs.grade.forbidden == ["62 N·m"] and not obs.grade.correct
         assert obs.ranked_sections == ["manual#bracket", "manual#later"]

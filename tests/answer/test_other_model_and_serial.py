@@ -57,10 +57,20 @@ def empty(model: str, serial: int | None) -> Evidence:
     )
 
 
-def ask(question: str, model: str, serial: int | None) -> Answer:
+def ask(
+    question: str, model: str, serial: int | None, *, lockout_confirmed: bool = False
+) -> Answer:
     retriever, composer = CORPUS
-    request = AskRequest(question=question, machine=Machine(model=model, serial=serial))
+    request = AskRequest(
+        question=question,
+        machine=Machine(model=model, serial=serial),
+        lockout_confirmed=lockout_confirmed,
+    )
     answer: Answer = composer.compose(request, retriever.retrieve(request, ACCESS))
+    # A safe question with an unknown word confirms. The field then releases that one question.
+    if answer.refusal == "needs_lockout_confirmation" and not lockout_confirmed:
+        request = request.model_copy(update={"lockout_confirmed": True})
+        answer = composer.compose(request, retriever.retrieve(request, ACCESS))
     return answer
 
 
