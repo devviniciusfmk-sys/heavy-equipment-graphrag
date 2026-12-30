@@ -47,6 +47,7 @@ from equip.answer._text import (
     skips_safety,
     unbacked_numbers,
 )
+from equip.answer.condition import unknown_condition
 from equip.answer.confidence import RANK, assess
 from equip.schemas import Answer, AskRequest, Evidence, Fact, GraphPath, PathStep
 
@@ -607,6 +608,12 @@ def enforce(
     with no content at all (only the machine header) is `no_evidence`: nothing answers it."""
     if answer.status == "answered" and not has_content(answer):
         return refusal.refused("no_evidence", latency_ms=answer.latency_ms)
+    if (
+        answer.status == "answered"
+        and quantities(answer.text)
+        and unknown_condition(request.question)
+    ):
+        return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
     result = verify(request, evidence, answer, full)
     if result.ok:
         return answer
