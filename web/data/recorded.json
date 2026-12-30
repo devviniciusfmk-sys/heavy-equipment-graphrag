@@ -1,5 +1,5 @@
 {
- "commit": "5abc626a0de65482f8ad803647277493c94ef52d",
+ "commit": "75e80bfaa4a9a16c5923271412ab759ae07482c1",
  "answers": {
   "swing-seal@px210-4200": {
    "request": {
@@ -593,7 +593,8 @@
     "machine": {
      "model": "PX-210",
      "serial": 4200
-    }
+    },
+    "lockout_confirmed": true
    },
    "response": {
     "status": "answered",
@@ -878,6 +879,29 @@
      "part:PX-7731-C": "Swing seal kit C"
     },
     "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "slow-swing",
+     "machine": {
+      "model": "PX-210",
+      "serial": 4200
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
    }
   },
   "slow-swing@px210-5200": {
@@ -886,7 +910,8 @@
     "machine": {
      "model": "PX-210",
      "serial": 5200
-    }
+    },
+    "lockout_confirmed": true
    },
    "response": {
     "status": "answered",
@@ -1171,6 +1196,29 @@
      "part:PX-7731-C": "Swing seal kit C"
     },
     "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "slow-swing",
+     "machine": {
+      "model": "PX-210",
+      "serial": 5200
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
    }
   },
   "track-tension@pd90-7999": {
@@ -1179,7 +1227,8 @@
     "machine": {
      "model": "PD-90",
      "serial": 7999
-    }
+    },
+    "lockout_confirmed": true
    },
    "response": {
     "status": "answered",
@@ -1194,21 +1243,6 @@
      }
     ],
     "paths": [
-     {
-      "steps": [
-       {
-        "edge_id": 33,
-        "src": "cause:stretched-track-chain",
-        "rel": "FIXED_BY",
-        "dst": "procedure:adjust-track-tension",
-        "section_id": "service-manual-pd90#track-tension",
-        "model": "PD-90",
-        "serial_from": 1,
-        "serial_to": null
-       }
-      ],
-      "ends_at": "procedure:adjust-track-tension"
-     },
      {
       "steps": [
        {
@@ -1268,6 +1302,21 @@
        }
       ],
       "ends_at": "part:PD-1507"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:adjust-track-tension"
      },
      {
       "steps": [
@@ -1660,16 +1709,39 @@
     "composer": "template",
     "latency_ms": 0,
     "names": {
-     "cause:stretched-track-chain": "Stretched track chain",
      "procedure:adjust-track-tension": "Adjust the track tension",
      "spec:pd90-track-low": "PD-90 track tension before serial 8000",
      "safety:hydraulic-lockout": "Hydraulic lockout",
      "tool:track-pump": "Track pump",
      "part:PD-1507": "Track adjuster seal current",
+     "cause:stretched-track-chain": "Stretched track chain",
      "cause:track-tension-loss": "Low track tension",
      "fault:E42": "E42"
     },
     "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "track-tension",
+     "machine": {
+      "model": "PD-90",
+      "serial": 7999
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
    }
   },
   "track-tension@pd90-8210": {
@@ -1678,7 +1750,8 @@
     "machine": {
      "model": "PD-90",
      "serial": 8210
-    }
+    },
+    "lockout_confirmed": true
    },
    "response": {
     "status": "answered",
@@ -1700,21 +1773,6 @@
      {
       "steps": [
        {
-        "edge_id": 33,
-        "src": "cause:stretched-track-chain",
-        "rel": "FIXED_BY",
-        "dst": "procedure:adjust-track-tension",
-        "section_id": "service-manual-pd90#track-tension",
-        "model": "PD-90",
-        "serial_from": 1,
-        "serial_to": null
-       }
-      ],
-      "ends_at": "procedure:adjust-track-tension"
-     },
-     {
-      "steps": [
-       {
         "edge_id": 82,
         "src": "procedure:adjust-track-tension",
         "rel": "HAS_SPEC",
@@ -1771,6 +1829,21 @@
        }
       ],
       "ends_at": "part:PD-1507"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:adjust-track-tension"
      },
      {
       "steps": [
@@ -2163,16 +2236,39 @@
     "composer": "template",
     "latency_ms": 0,
     "names": {
-     "cause:stretched-track-chain": "Stretched track chain",
      "procedure:adjust-track-tension": "Adjust the track tension",
      "spec:pd90-track-high": "PD-90 track tension from serial 8000",
      "safety:hydraulic-lockout": "Hydraulic lockout",
      "tool:track-pump": "Track pump",
      "part:PD-1507": "Track adjuster seal current",
+     "cause:stretched-track-chain": "Stretched track chain",
      "cause:track-tension-loss": "Low track tension",
      "fault:E42": "E42"
     },
     "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "track-tension",
+     "machine": {
+      "model": "PD-90",
+      "serial": 8210
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
    }
   },
   "sprocket-nut@px210-4200": {
@@ -3735,21 +3831,6 @@
      {
       "steps": [
        {
-        "edge_id": 5,
-        "src": "cause:clogged-return-filter",
-        "rel": "FIXED_BY",
-        "dst": "procedure:replace-return-filter",
-        "section_id": "service-manual-px210#return-filter",
-        "model": "PX-210",
-        "serial_from": 1,
-        "serial_to": null
-       }
-      ],
-      "ends_at": "procedure:replace-return-filter"
-     },
-     {
-      "steps": [
-       {
         "edge_id": 144,
         "src": "procedure:replace-return-filter",
         "rel": "HAS_SPEC",
@@ -3806,6 +3887,21 @@
        }
       ],
       "ends_at": "part:PX-2205"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-return-filter"
      },
      {
       "steps": [
@@ -4083,12 +4179,12 @@
     "composer": "template",
     "latency_ms": 0,
     "names": {
-     "cause:clogged-return-filter": "Clogged return filter",
      "procedure:replace-return-filter": "Replace the return filter",
      "spec:px210-filter-pressure": "PX-210 return filter pressure",
      "safety:hydraulic-lockout": "Hydraulic lockout",
      "tool:filter-wrench": "Filter wrench",
      "part:PX-2205": "Return filter element current",
+     "cause:clogged-return-filter": "Clogged return filter",
      "fault:E17": "E17"
     },
     "facts": null
@@ -4118,21 +4214,6 @@
      {
       "steps": [
        {
-        "edge_id": 5,
-        "src": "cause:clogged-return-filter",
-        "rel": "FIXED_BY",
-        "dst": "procedure:replace-return-filter",
-        "section_id": "service-manual-px210#return-filter",
-        "model": "PX-210",
-        "serial_from": 1,
-        "serial_to": null
-       }
-      ],
-      "ends_at": "procedure:replace-return-filter"
-     },
-     {
-      "steps": [
-       {
         "edge_id": 144,
         "src": "procedure:replace-return-filter",
         "rel": "HAS_SPEC",
@@ -4189,6 +4270,21 @@
        }
       ],
       "ends_at": "part:PX-2205"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-return-filter"
      },
      {
       "steps": [
@@ -4466,12 +4562,12 @@
     "composer": "template",
     "latency_ms": 0,
     "names": {
-     "cause:clogged-return-filter": "Clogged return filter",
      "procedure:replace-return-filter": "Replace the return filter",
      "spec:px210-filter-pressure": "PX-210 return filter pressure",
      "safety:hydraulic-lockout": "Hydraulic lockout",
      "tool:filter-wrench": "Filter wrench",
      "part:PX-2205": "Return filter element current",
+     "cause:clogged-return-filter": "Clogged return filter",
      "fault:E17": "E17"
     },
     "facts": null
@@ -4887,7 +4983,8 @@
     "machine": {
      "model": "PX-210",
      "serial": 4200
-    }
+    },
+    "lockout_confirmed": true
    },
    "response": {
     "status": "answered",
@@ -5128,6 +5225,29 @@
      "part:PX-1011": "Thermostat"
     },
     "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "cooling-tool",
+     "machine": {
+      "model": "PX-210",
+      "serial": 4200
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
    }
   },
   "cooling-tool@px210-5200": {
@@ -5136,7 +5256,8 @@
     "machine": {
      "model": "PX-210",
      "serial": 5200
-    }
+    },
+    "lockout_confirmed": true
    },
    "response": {
     "status": "answered",
@@ -5377,6 +5498,29 @@
      "part:PX-1011": "Thermostat"
     },
     "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "cooling-tool",
+     "machine": {
+      "model": "PX-210",
+      "serial": 5200
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
    }
   }
  },

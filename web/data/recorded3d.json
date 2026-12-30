@@ -1,5 +1,5 @@
 {
- "commit": "5abc626a0de65482f8ad803647277493c94ef52d",
+ "commit": "75e80bfaa4a9a16c5923271412ab759ae07482c1",
  "answers": {
   "swing-motor-seal|4200": {
    "status": "answered",
@@ -351,21 +351,6 @@
     {
      "steps": [
       {
-       "edge_id": 51,
-       "src": "cause:worn-swing-seal",
-       "rel": "FIXED_BY",
-       "dst": "procedure:replace-swing-seal",
-       "section_id": "service-manual-px210#swing-motor-seal",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:replace-swing-seal"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 163,
        "src": "procedure:replace-swing-seal",
        "rel": "HAS_SPEC",
@@ -422,6 +407,21 @@
       }
      ],
      "ends_at": "part:PX-7731-C"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 51,
+       "src": "cause:worn-swing-seal",
+       "rel": "FIXED_BY",
+       "dst": "procedure:replace-swing-seal",
+       "section_id": "service-manual-px210#swing-motor-seal",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:replace-swing-seal"
     },
     {
      "steps": [
@@ -902,21 +902,6 @@
     {
      "steps": [
       {
-       "edge_id": 51,
-       "src": "cause:worn-swing-seal",
-       "rel": "FIXED_BY",
-       "dst": "procedure:replace-swing-seal",
-       "section_id": "service-manual-px210#swing-motor-seal",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:replace-swing-seal"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 163,
        "src": "procedure:replace-swing-seal",
        "rel": "HAS_SPEC",
@@ -973,6 +958,21 @@
       }
      ],
      "ends_at": "part:PX-7731-C"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 51,
+       "src": "cause:worn-swing-seal",
+       "rel": "FIXED_BY",
+       "dst": "procedure:replace-swing-seal",
+       "section_id": "service-manual-px210#swing-motor-seal",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:replace-swing-seal"
     },
     {
      "steps": [
@@ -1453,21 +1453,6 @@
     {
      "steps": [
       {
-       "edge_id": 51,
-       "src": "cause:worn-swing-seal",
-       "rel": "FIXED_BY",
-       "dst": "procedure:replace-swing-seal",
-       "section_id": "service-manual-px210#swing-motor-seal",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:replace-swing-seal"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 164,
        "src": "procedure:replace-swing-seal",
        "rel": "HAS_SPEC",
@@ -1524,6 +1509,21 @@
       }
      ],
      "ends_at": "part:PX-7731-C"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 51,
+       "src": "cause:worn-swing-seal",
+       "rel": "FIXED_BY",
+       "dst": "procedure:replace-swing-seal",
+       "section_id": "service-manual-px210#swing-motor-seal",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:replace-swing-seal"
     },
     {
      "steps": [
@@ -2004,21 +2004,6 @@
     {
      "steps": [
       {
-       "edge_id": 51,
-       "src": "cause:worn-swing-seal",
-       "rel": "FIXED_BY",
-       "dst": "procedure:replace-swing-seal",
-       "section_id": "service-manual-px210#swing-motor-seal",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:replace-swing-seal"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 164,
        "src": "procedure:replace-swing-seal",
        "rel": "HAS_SPEC",
@@ -2075,6 +2060,21 @@
       }
      ],
      "ends_at": "part:PX-7731-C"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 51,
+       "src": "cause:worn-swing-seal",
+       "rel": "FIXED_BY",
+       "dst": "procedure:replace-swing-seal",
+       "section_id": "service-manual-px210#swing-motor-seal",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:replace-swing-seal"
     },
     {
      "steps": [
@@ -2221,21 +2221,6 @@
     {
      "steps": [
       {
-       "edge_id": 45,
-       "src": "cause:worn-slew-bearing",
-       "rel": "FIXED_BY",
-       "dst": "procedure:shim-slew-bearing",
-       "section_id": "service-manual-px210-systems#slew-bearing",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:shim-slew-bearing"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 189,
        "src": "procedure:shim-slew-bearing",
        "rel": "HAS_SPEC",
@@ -2292,6 +2277,21 @@
       }
      ],
      "ends_at": "part:PX-1010"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 45,
+       "src": "cause:worn-slew-bearing",
+       "rel": "FIXED_BY",
+       "dst": "procedure:shim-slew-bearing",
+       "section_id": "service-manual-px210-systems#slew-bearing",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:shim-slew-bearing"
     },
     {
      "steps": [
@@ -2569,12 +2569,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:worn-slew-bearing": "Worn slew bearing",
     "procedure:shim-slew-bearing": "Shim the slew bearing",
     "spec:px210-slew": "PX-210 slew bearing torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:feeler-gauge": "Feeler gauge",
     "part:PX-1010": "Slew shim",
+    "cause:worn-slew-bearing": "Worn slew bearing",
     "fault:E31": "E31"
    },
    "facts": [
@@ -2602,21 +2602,6 @@
     {
      "steps": [
       {
-       "edge_id": 45,
-       "src": "cause:worn-slew-bearing",
-       "rel": "FIXED_BY",
-       "dst": "procedure:shim-slew-bearing",
-       "section_id": "service-manual-px210-systems#slew-bearing",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:shim-slew-bearing"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 189,
        "src": "procedure:shim-slew-bearing",
        "rel": "HAS_SPEC",
@@ -2673,6 +2658,21 @@
       }
      ],
      "ends_at": "part:PX-1010"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 45,
+       "src": "cause:worn-slew-bearing",
+       "rel": "FIXED_BY",
+       "dst": "procedure:shim-slew-bearing",
+       "section_id": "service-manual-px210-systems#slew-bearing",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:shim-slew-bearing"
     },
     {
      "steps": [
@@ -2950,12 +2950,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:worn-slew-bearing": "Worn slew bearing",
     "procedure:shim-slew-bearing": "Shim the slew bearing",
     "spec:px210-slew": "PX-210 slew bearing torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:feeler-gauge": "Feeler gauge",
     "part:PX-1010": "Slew shim",
+    "cause:worn-slew-bearing": "Worn slew bearing",
     "fault:E31": "E31"
    },
    "facts": [
@@ -2983,21 +2983,6 @@
     {
      "steps": [
       {
-       "edge_id": 45,
-       "src": "cause:worn-slew-bearing",
-       "rel": "FIXED_BY",
-       "dst": "procedure:shim-slew-bearing",
-       "section_id": "service-manual-px210-systems#slew-bearing",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:shim-slew-bearing"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 189,
        "src": "procedure:shim-slew-bearing",
        "rel": "HAS_SPEC",
@@ -3054,6 +3039,21 @@
       }
      ],
      "ends_at": "part:PX-1010"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 45,
+       "src": "cause:worn-slew-bearing",
+       "rel": "FIXED_BY",
+       "dst": "procedure:shim-slew-bearing",
+       "section_id": "service-manual-px210-systems#slew-bearing",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:shim-slew-bearing"
     },
     {
      "steps": [
@@ -3331,12 +3331,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:worn-slew-bearing": "Worn slew bearing",
     "procedure:shim-slew-bearing": "Shim the slew bearing",
     "spec:px210-slew": "PX-210 slew bearing torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:feeler-gauge": "Feeler gauge",
     "part:PX-1010": "Slew shim",
+    "cause:worn-slew-bearing": "Worn slew bearing",
     "fault:E31": "E31"
    },
    "facts": [
@@ -3364,21 +3364,6 @@
     {
      "steps": [
       {
-       "edge_id": 45,
-       "src": "cause:worn-slew-bearing",
-       "rel": "FIXED_BY",
-       "dst": "procedure:shim-slew-bearing",
-       "section_id": "service-manual-px210-systems#slew-bearing",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:shim-slew-bearing"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 189,
        "src": "procedure:shim-slew-bearing",
        "rel": "HAS_SPEC",
@@ -3435,6 +3420,21 @@
       }
      ],
      "ends_at": "part:PX-1010"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 45,
+       "src": "cause:worn-slew-bearing",
+       "rel": "FIXED_BY",
+       "dst": "procedure:shim-slew-bearing",
+       "section_id": "service-manual-px210-systems#slew-bearing",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:shim-slew-bearing"
     },
     {
      "steps": [
@@ -3712,12 +3712,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:worn-slew-bearing": "Worn slew bearing",
     "procedure:shim-slew-bearing": "Shim the slew bearing",
     "spec:px210-slew": "PX-210 slew bearing torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:feeler-gauge": "Feeler gauge",
     "part:PX-1010": "Slew shim",
+    "cause:worn-slew-bearing": "Worn slew bearing",
     "fault:E31": "E31"
    },
    "facts": [
@@ -5269,21 +5269,6 @@
     {
      "steps": [
       {
-       "edge_id": 17,
-       "src": "cause:leaking-swivel",
-       "rel": "FIXED_BY",
-       "dst": "procedure:reseal-cylinder",
-       "section_id": "service-manual-px210#cylinder",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:reseal-cylinder"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 171,
        "src": "procedure:reseal-cylinder",
        "rel": "HAS_SPEC",
@@ -5340,6 +5325,21 @@
       }
      ],
      "ends_at": "part:PX-1007"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 17,
+       "src": "cause:leaking-swivel",
+       "rel": "FIXED_BY",
+       "dst": "procedure:reseal-cylinder",
+       "section_id": "service-manual-px210#cylinder",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:reseal-cylinder"
     },
     {
      "steps": [
@@ -5567,12 +5567,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:leaking-swivel": "Leaking swivel",
     "procedure:reseal-cylinder": "Reseal the cylinder",
     "spec:px210-cylinder": "PX-210 cylinder gland torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:seal-kit": "Seal kit",
     "part:PX-1007": "Cylinder seal",
+    "cause:leaking-swivel": "Leaking swivel",
     "cause:scored-cylinder-rod": "Scored cylinder rod"
    },
    "facts": [
@@ -5600,21 +5600,6 @@
     {
      "steps": [
       {
-       "edge_id": 17,
-       "src": "cause:leaking-swivel",
-       "rel": "FIXED_BY",
-       "dst": "procedure:reseal-cylinder",
-       "section_id": "service-manual-px210#cylinder",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:reseal-cylinder"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 171,
        "src": "procedure:reseal-cylinder",
        "rel": "HAS_SPEC",
@@ -5671,6 +5656,21 @@
       }
      ],
      "ends_at": "part:PX-1007"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 17,
+       "src": "cause:leaking-swivel",
+       "rel": "FIXED_BY",
+       "dst": "procedure:reseal-cylinder",
+       "section_id": "service-manual-px210#cylinder",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:reseal-cylinder"
     },
     {
      "steps": [
@@ -5898,12 +5898,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:leaking-swivel": "Leaking swivel",
     "procedure:reseal-cylinder": "Reseal the cylinder",
     "spec:px210-cylinder": "PX-210 cylinder gland torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:seal-kit": "Seal kit",
     "part:PX-1007": "Cylinder seal",
+    "cause:leaking-swivel": "Leaking swivel",
     "cause:scored-cylinder-rod": "Scored cylinder rod"
    },
    "facts": [
@@ -5931,21 +5931,6 @@
     {
      "steps": [
       {
-       "edge_id": 17,
-       "src": "cause:leaking-swivel",
-       "rel": "FIXED_BY",
-       "dst": "procedure:reseal-cylinder",
-       "section_id": "service-manual-px210#cylinder",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:reseal-cylinder"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 171,
        "src": "procedure:reseal-cylinder",
        "rel": "HAS_SPEC",
@@ -6002,6 +5987,21 @@
       }
      ],
      "ends_at": "part:PX-1007"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 17,
+       "src": "cause:leaking-swivel",
+       "rel": "FIXED_BY",
+       "dst": "procedure:reseal-cylinder",
+       "section_id": "service-manual-px210#cylinder",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:reseal-cylinder"
     },
     {
      "steps": [
@@ -6229,12 +6229,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:leaking-swivel": "Leaking swivel",
     "procedure:reseal-cylinder": "Reseal the cylinder",
     "spec:px210-cylinder": "PX-210 cylinder gland torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:seal-kit": "Seal kit",
     "part:PX-1007": "Cylinder seal",
+    "cause:leaking-swivel": "Leaking swivel",
     "cause:scored-cylinder-rod": "Scored cylinder rod"
    },
    "facts": [
@@ -6262,21 +6262,6 @@
     {
      "steps": [
       {
-       "edge_id": 17,
-       "src": "cause:leaking-swivel",
-       "rel": "FIXED_BY",
-       "dst": "procedure:reseal-cylinder",
-       "section_id": "service-manual-px210#cylinder",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:reseal-cylinder"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 171,
        "src": "procedure:reseal-cylinder",
        "rel": "HAS_SPEC",
@@ -6333,6 +6318,21 @@
       }
      ],
      "ends_at": "part:PX-1007"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 17,
+       "src": "cause:leaking-swivel",
+       "rel": "FIXED_BY",
+       "dst": "procedure:reseal-cylinder",
+       "section_id": "service-manual-px210#cylinder",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:reseal-cylinder"
     },
     {
      "steps": [
@@ -6560,12 +6560,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:leaking-swivel": "Leaking swivel",
     "procedure:reseal-cylinder": "Reseal the cylinder",
     "spec:px210-cylinder": "PX-210 cylinder gland torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:seal-kit": "Seal kit",
     "part:PX-1007": "Cylinder seal",
+    "cause:leaking-swivel": "Leaking swivel",
     "cause:scored-cylinder-rod": "Scored cylinder rod"
    },
    "facts": [
@@ -9373,21 +9373,6 @@
     {
      "steps": [
       {
-       "edge_id": 25,
-       "src": "cause:misadjusted-linkage",
-       "rel": "FIXED_BY",
-       "dst": "procedure:adjust-linkage",
-       "section_id": "service-manual-px210-systems#linkage",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:adjust-linkage"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 75,
        "src": "procedure:adjust-linkage",
        "rel": "HAS_SPEC",
@@ -9444,6 +9429,21 @@
       }
      ],
      "ends_at": "part:PX-1001"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 25,
+       "src": "cause:misadjusted-linkage",
+       "rel": "FIXED_BY",
+       "dst": "procedure:adjust-linkage",
+       "section_id": "service-manual-px210-systems#linkage",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:adjust-linkage"
     },
     {
      "steps": [
@@ -9556,12 +9556,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:misadjusted-linkage": "Misadjusted linkage",
     "procedure:adjust-linkage": "Adjust the linkage",
     "spec:px210-linkage": "PX-210 linkage lock torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:linkage-gauge": "Linkage gauge",
-    "part:PX-1001": "Case bolt"
+    "part:PX-1001": "Case bolt",
+    "cause:misadjusted-linkage": "Misadjusted linkage"
    },
    "facts": [
     {
@@ -9588,21 +9588,6 @@
     {
      "steps": [
       {
-       "edge_id": 25,
-       "src": "cause:misadjusted-linkage",
-       "rel": "FIXED_BY",
-       "dst": "procedure:adjust-linkage",
-       "section_id": "service-manual-px210-systems#linkage",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:adjust-linkage"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 75,
        "src": "procedure:adjust-linkage",
        "rel": "HAS_SPEC",
@@ -9659,6 +9644,21 @@
       }
      ],
      "ends_at": "part:PX-1001"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 25,
+       "src": "cause:misadjusted-linkage",
+       "rel": "FIXED_BY",
+       "dst": "procedure:adjust-linkage",
+       "section_id": "service-manual-px210-systems#linkage",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:adjust-linkage"
     },
     {
      "steps": [
@@ -9771,12 +9771,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:misadjusted-linkage": "Misadjusted linkage",
     "procedure:adjust-linkage": "Adjust the linkage",
     "spec:px210-linkage": "PX-210 linkage lock torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:linkage-gauge": "Linkage gauge",
-    "part:PX-1001": "Case bolt"
+    "part:PX-1001": "Case bolt",
+    "cause:misadjusted-linkage": "Misadjusted linkage"
    },
    "facts": [
     {
@@ -9803,21 +9803,6 @@
     {
      "steps": [
       {
-       "edge_id": 25,
-       "src": "cause:misadjusted-linkage",
-       "rel": "FIXED_BY",
-       "dst": "procedure:adjust-linkage",
-       "section_id": "service-manual-px210-systems#linkage",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:adjust-linkage"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 75,
        "src": "procedure:adjust-linkage",
        "rel": "HAS_SPEC",
@@ -9874,6 +9859,21 @@
       }
      ],
      "ends_at": "part:PX-1001"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 25,
+       "src": "cause:misadjusted-linkage",
+       "rel": "FIXED_BY",
+       "dst": "procedure:adjust-linkage",
+       "section_id": "service-manual-px210-systems#linkage",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:adjust-linkage"
     },
     {
      "steps": [
@@ -9986,12 +9986,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:misadjusted-linkage": "Misadjusted linkage",
     "procedure:adjust-linkage": "Adjust the linkage",
     "spec:px210-linkage": "PX-210 linkage lock torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:linkage-gauge": "Linkage gauge",
-    "part:PX-1001": "Case bolt"
+    "part:PX-1001": "Case bolt",
+    "cause:misadjusted-linkage": "Misadjusted linkage"
    },
    "facts": [
     {
@@ -10018,21 +10018,6 @@
     {
      "steps": [
       {
-       "edge_id": 25,
-       "src": "cause:misadjusted-linkage",
-       "rel": "FIXED_BY",
-       "dst": "procedure:adjust-linkage",
-       "section_id": "service-manual-px210-systems#linkage",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:adjust-linkage"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 75,
        "src": "procedure:adjust-linkage",
        "rel": "HAS_SPEC",
@@ -10089,6 +10074,21 @@
       }
      ],
      "ends_at": "part:PX-1001"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 25,
+       "src": "cause:misadjusted-linkage",
+       "rel": "FIXED_BY",
+       "dst": "procedure:adjust-linkage",
+       "section_id": "service-manual-px210-systems#linkage",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:adjust-linkage"
     },
     {
      "steps": [
@@ -10201,12 +10201,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:misadjusted-linkage": "Misadjusted linkage",
     "procedure:adjust-linkage": "Adjust the linkage",
     "spec:px210-linkage": "PX-210 linkage lock torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:linkage-gauge": "Linkage gauge",
-    "part:PX-1001": "Case bolt"
+    "part:PX-1001": "Case bolt",
+    "cause:misadjusted-linkage": "Misadjusted linkage"
    },
    "facts": [
     {
@@ -11093,21 +11093,6 @@
     {
      "steps": [
       {
-       "edge_id": 31,
-       "src": "cause:sticking-injector",
-       "rel": "FIXED_BY",
-       "dst": "procedure:service-injectors",
-       "section_id": "service-manual-px210#injector",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:service-injectors"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 185,
        "src": "procedure:service-injectors",
        "rel": "HAS_SPEC",
@@ -11164,6 +11149,21 @@
       }
      ],
      "ends_at": "part:PX-1020"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 31,
+       "src": "cause:sticking-injector",
+       "rel": "FIXED_BY",
+       "dst": "procedure:service-injectors",
+       "section_id": "service-manual-px210#injector",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:service-injectors"
     },
     {
      "steps": [
@@ -11441,12 +11441,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:sticking-injector": "Sticking injector",
     "procedure:service-injectors": "Service the injectors",
     "spec:px210-injector": "PX-210 injector torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:injector-socket": "Injector socket",
     "part:PX-1020": "Injector seal",
+    "cause:sticking-injector": "Sticking injector",
     "fault:E63": "E63"
    },
    "facts": [
@@ -11474,21 +11474,6 @@
     {
      "steps": [
       {
-       "edge_id": 31,
-       "src": "cause:sticking-injector",
-       "rel": "FIXED_BY",
-       "dst": "procedure:service-injectors",
-       "section_id": "service-manual-px210#injector",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:service-injectors"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 185,
        "src": "procedure:service-injectors",
        "rel": "HAS_SPEC",
@@ -11545,6 +11530,21 @@
       }
      ],
      "ends_at": "part:PX-1020"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 31,
+       "src": "cause:sticking-injector",
+       "rel": "FIXED_BY",
+       "dst": "procedure:service-injectors",
+       "section_id": "service-manual-px210#injector",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:service-injectors"
     },
     {
      "steps": [
@@ -11822,12 +11822,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:sticking-injector": "Sticking injector",
     "procedure:service-injectors": "Service the injectors",
     "spec:px210-injector": "PX-210 injector torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:injector-socket": "Injector socket",
     "part:PX-1020": "Injector seal",
+    "cause:sticking-injector": "Sticking injector",
     "fault:E63": "E63"
    },
    "facts": [
@@ -11855,21 +11855,6 @@
     {
      "steps": [
       {
-       "edge_id": 31,
-       "src": "cause:sticking-injector",
-       "rel": "FIXED_BY",
-       "dst": "procedure:service-injectors",
-       "section_id": "service-manual-px210#injector",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:service-injectors"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 185,
        "src": "procedure:service-injectors",
        "rel": "HAS_SPEC",
@@ -11926,6 +11911,21 @@
       }
      ],
      "ends_at": "part:PX-1020"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 31,
+       "src": "cause:sticking-injector",
+       "rel": "FIXED_BY",
+       "dst": "procedure:service-injectors",
+       "section_id": "service-manual-px210#injector",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:service-injectors"
     },
     {
      "steps": [
@@ -12203,12 +12203,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:sticking-injector": "Sticking injector",
     "procedure:service-injectors": "Service the injectors",
     "spec:px210-injector": "PX-210 injector torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:injector-socket": "Injector socket",
     "part:PX-1020": "Injector seal",
+    "cause:sticking-injector": "Sticking injector",
     "fault:E63": "E63"
    },
    "facts": [
@@ -12236,21 +12236,6 @@
     {
      "steps": [
       {
-       "edge_id": 31,
-       "src": "cause:sticking-injector",
-       "rel": "FIXED_BY",
-       "dst": "procedure:service-injectors",
-       "section_id": "service-manual-px210#injector",
-       "model": "PX-210",
-       "serial_from": 1,
-       "serial_to": null
-      }
-     ],
-     "ends_at": "procedure:service-injectors"
-    },
-    {
-     "steps": [
-      {
        "edge_id": 185,
        "src": "procedure:service-injectors",
        "rel": "HAS_SPEC",
@@ -12307,6 +12292,21 @@
       }
      ],
      "ends_at": "part:PX-1020"
+    },
+    {
+     "steps": [
+      {
+       "edge_id": 31,
+       "src": "cause:sticking-injector",
+       "rel": "FIXED_BY",
+       "dst": "procedure:service-injectors",
+       "section_id": "service-manual-px210#injector",
+       "model": "PX-210",
+       "serial_from": 1,
+       "serial_to": null
+      }
+     ],
+     "ends_at": "procedure:service-injectors"
     },
     {
      "steps": [
@@ -12584,12 +12584,12 @@
    "composer": "template",
    "latency_ms": 0,
    "names": {
-    "cause:sticking-injector": "Sticking injector",
     "procedure:service-injectors": "Service the injectors",
     "spec:px210-injector": "PX-210 injector torque",
     "safety:hydraulic-lockout": "Hydraulic lockout",
     "tool:injector-socket": "Injector socket",
     "part:PX-1020": "Injector seal",
+    "cause:sticking-injector": "Sticking injector",
     "fault:E63": "E63"
    },
    "facts": [

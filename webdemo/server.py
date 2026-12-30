@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.requests import Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from equip.answer import TemplateComposer
 from equip.ingest import MemoryStore, ingest
@@ -44,11 +44,13 @@ class DemoMachine(BaseModel):
 
 
 class DemoRequest(BaseModel):
-    """What a visitor may send: three values, all from lists. There is no text field."""
+    """What a visitor may send: values from lists and one yes or no. There is no text field."""
 
     model_config = ConfigDict(extra="forbid")
     question_id: str
     machine: DemoMachine
+    # The person says the machine is locked out. It opens no question that is not listed.
+    lockout_confirmed: StrictBool = False
 
 
 class DemoAnswer(Answer):
@@ -203,6 +205,7 @@ def create_demo_app(data_dir: Path = ROOT / "data", rate_limit: int | None = Non
             machine={"model": machine.model, "serial": serial},
             clearance=list(ACCESS),
             mode="hybrid",
+            lockout_confirmed=query.lockout_confirmed,
         )
         answer = corpus.ask(request)
         steps = [step for path in answer.paths for step in path.steps]

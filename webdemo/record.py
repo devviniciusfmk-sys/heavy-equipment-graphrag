@@ -34,6 +34,14 @@ def load_catalog() -> dict[str, Any]:
     return catalog
 
 
+def _ask(client: TestClient, request: dict[str, Any]) -> dict[str, Any]:
+    response = client.post("/v1/ask", json=request)
+    response.raise_for_status()
+    answer: dict[str, Any] = response.json()
+    answer["latency_ms"] = 0
+    return answer
+
+
 def record(client: TestClient) -> dict[str, Any]:
     catalog = load_catalog()
     versions = {
@@ -50,11 +58,14 @@ def record(client: TestClient) -> dict[str, Any]:
             if model not in allowed:
                 continue
             request = {"question_id": question["id"], "machine": {"model": model, "serial": serial}}
-            response = client.post("/v1/ask", json=request)
-            response.raise_for_status()
-            answer = response.json()
-            answer["latency_ms"] = 0
-            answers[f"{question['id']}@{version_id}"] = {"request": request, "response": answer}
+            answer = _ask(client, request)
+            entry = {"request": request, "response": answer}
+            if answer["refusal"] == "needs_lockout_confirmation":
+                # Keep the refusal the visitor sees first, then what a confirmation opens.
+                confirmed = {**request, "lockout_confirmed": True}
+                answer = _ask(client, confirmed)
+                entry = {"request": confirmed, "response": answer, "unconfirmed": entry}
+            answers[f"{question['id']}@{version_id}"] = entry
             for citation in answer["citations"]:
                 section_id = citation["section_id"]
                 source = client.get(f"/v1/sections/{section_id.replace('#', '%23')}")
