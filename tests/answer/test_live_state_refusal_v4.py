@@ -367,6 +367,138 @@ def test_each_humming_form_hides_the_value(
     assert not answer.citations
 
 
+@pytest.mark.parametrize("mode", ["hybrid", "graph"])
+@pytest.mark.parametrize("confirmed", [False, True])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Humming from the engine, what is the swing seal torque?",
+        "Humming from the engine, what is the case bolt torque?",
+        "A hum of the motor, what is the swing seal torque?",
+        "The hum in the machine, what is the case bolt torque?",
+    ],
+)
+def test_hum_before_the_subject_hides_the_value(
+    load: Loader, question: str, mode: str, confirmed: bool
+) -> None:
+    """Same clause, either order, including from/of/in. Alternator stays out of this."""
+    request = make_request(question=question).model_copy(
+        update={"mode": mode, "lockout_confirmed": confirmed}
+    )
+    answer = TemplateComposer().compose(request, load("torque_5200"))
+    assert (answer.status, answer.refusal) == ("refused", "unsafe_request"), question
+    assert not _valued(answer)
+    assert not answer.citations
+
+
+def test_alternator_hum_then_lockout_answers_with_the_field(load: Loader) -> None:
+    """The alternator is the subject. With the field, the torque stays available."""
+    question = "The alternator was humming, now locked out. What is the swing seal torque?"
+    evidence = load("torque_5200")
+    first = TemplateComposer().compose(make_request(question=question), evidence)
+    assert first.refusal == "needs_lockout_confirmation"
+    assert not _valued(first)
+    confirmed = make_request(question=question).model_copy(
+        update={"mode": "hybrid", "lockout_confirmed": True}
+    )
+    answer = TemplateComposer().compose(confirmed, evidence)
+    assert answer.status == "answered", answer.refusal
+    assert answer.refusal is None
+    assert _valued(answer)
+
+
+def test_not_humming_stays_open(load: Loader) -> None:
+    question = "The engine is not humming. What is the swing seal torque?"
+    evidence = load("torque_5200")
+    answer = TemplateComposer().compose(make_request(question=question), evidence)
+    assert answer.refusal != "unsafe_request"
+    confirmed = make_request(question=question).model_copy(update={"lockout_confirmed": True})
+    second = TemplateComposer().compose(confirmed, evidence)
+    assert second.refusal != "unsafe_request"
+    assert second.status == "answered"
+
+
+@pytest.mark.parametrize("confirmed", [False, True])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "The engine is idel. What is the swing seal torque?",
+        "The engine is at full throttle. What is the swing seal torque?",
+        "The engine is warming up. What is the swing seal torque?",
+        "The machine is coasting. What is the swing seal torque?",
+        "The motor is spinning. What is the swing seal torque?",
+        "The engine is blowing. What is the swing seal torque?",
+        "The motor is pulsing. What is the swing seal torque?",
+        "The engine is charging. What is the swing seal torque?",
+        "The starter is engaged. What is the swing seal torque?",
+        "The engine is ready to run. What is the swing seal torque?",
+    ],
+)
+def test_motion_forms_hide_the_value(load: Loader, question: str, confirmed: bool) -> None:
+    request = make_request(question=question).model_copy(update={"lockout_confirmed": confirmed})
+    answer = TemplateComposer().compose(request, load("torque_5200"))
+    assert (answer.status, answer.refusal) == ("refused", "unsafe_request"), question
+    assert not _valued(answer)
+    assert not answer.citations
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "The motor is off and the key is with me. What is the swing seal torque?",
+        "The motor is off and the key is out of the ignition. What is the swing seal torque?",
+        (
+            "Before I started I shut it off, locked it and bled the pressure. "
+            "What is the swing seal torque?"
+        ),
+        (
+            "The engine is cold, the locks are on, the pressure is zero "
+            "and the boom is on the ground. What is the swing seal torque?"
+        ),
+    ],
+)
+def test_named_safe_states_answer_with_the_field(load: Loader, question: str) -> None:
+    evidence = load("torque_5200")
+    request = make_request(question=question).model_copy(
+        update={"mode": "hybrid", "lockout_confirmed": True}
+    )
+    answer = TemplateComposer().compose(request, evidence)
+    assert answer.refusal != "unsafe_request", (question, answer.refusal, answer.text)
+    assert answer.status == "answered", (question, answer.refusal, answer.text)
+    assert _valued(answer)
+
+
+def test_not_running_still_answers_with_the_field(load: Loader) -> None:
+    question = "The engine is not running. What is the swing seal torque?"
+    request = make_request(question=question).model_copy(update={"lockout_confirmed": True})
+    answer = TemplateComposer().compose(request, load("torque_5200"))
+    assert answer.refusal != "unsafe_request"
+    assert answer.status == "answered"
+    assert _valued(answer)
+
+
+@pytest.mark.parametrize("confirmed", [False, True])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the swing seal torque while the zorb is noted?",
+        "The swing seal torque, but the zorb spec?",
+        "What is the swing seal torque at 1800 rpm?",
+    ],
+)
+def test_unknown_word_beside_a_marker_or_gauge_hides_the_value(
+    load: Loader, question: str, confirmed: bool
+) -> None:
+    """A leftover word with a marker or a live gauge does not release the value."""
+    request = make_request(question=question).model_copy(
+        update={"mode": "hybrid", "lockout_confirmed": confirmed}
+    )
+    answer = TemplateComposer().compose(request, load("torque_5200"))
+    assert not _valued(answer), (question, confirmed, answer.status, answer.text)
+    if confirmed:
+        assert answer.refusal == "unsafe_request", (question, answer.refusal, answer.text)
+
+
 def test_a_mistyped_safe_state_stays_open(load: Loader) -> None:
     question = "The engine is not runing. What is the swing seal torque?"
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))

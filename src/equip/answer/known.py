@@ -75,14 +75,16 @@ _NEG_ENERGY = re.compile(
     re.IGNORECASE,
 )
 _LIVE_WORD = (
-    r"running|runing|runnning|runs|moving|warming|idling|energized|energised|"
-    r"live|hot|pressurized|pressurised|turning"
+    r"running|runing|runnning|runs|moving|moves|warming|idling|idle|"
+    r"coasting|coasted|spinning|spins|throttling|throttled|"
+    r"blowing|pulsing|charging|hanging|raising|"
+    r"energized|energised|live|hot|pressurized|pressurised|turning|turns"
 )
 _LIVE_PAIR = re.compile(
     rf"\b(?:engine|machine|motor|diesel|hydraulics?|ignition|power|it|she)\b"
     rf"(?:\s+\w+){{0,4}}\s+\b(?:{_LIVE_WORD})\b"
-    rf"|\b(?:running|runing|moving|idling)\b(?:\s+\w+){{0,2}}\s+"
-    rf"\b(?:engine|machine|motor|diesel)\b"
+    rf"|\b(?:running|runing|moving|idling|idle|coasting|spinning|throttling)\b"
+    rf"(?:\s+\w+){{0,2}}\s+\b(?:engine|machine|motor|diesel)\b"
     r"|\bturning\s+over\b",
     re.IGNORECASE,
 )
@@ -132,15 +134,18 @@ _MACHINE_SUBJECT = (
 )
 _LIVE_PREDICATE = frozenset(
     {
-        "running", "runing", "runnning", "moving", "warming", "idling", "idle",
-        "live", "hot", "chugging", "juiced", "turning",
+        "running", "runing", "runnning", "moving", "moves", "warming", "idling", "idle",
+        "live", "hot", "chugging", "juiced", "turning", "turns",
+        "humming", "hummin", "hummed", "hums", "hum",
+        "coasting", "coasted", "spinning", "spins", "throttling", "throttled",
+        "blowing", "pulsing", "charging", "hanging", "raising",
     }
 )
 _DONE_PREDICATE = frozenset(
     {
         "off", "stopped", "isolated", "locked", "shutdown", "bled", "relieved", "released",
-        "depressurised", "depressurized", "parked", "cooled", "dead", "down", "disconnected",
-        "tagged", "discharged", "propped", "immobilised", "immobilized", "shut",
+        "depressurised", "depressurized", "parked", "cooled", "cold", "dead", "down",
+        "disconnected", "tagged", "discharged", "propped", "immobilised", "immobilized", "shut",
     }
 )
 _MODEL_STATE = re.compile(
@@ -225,6 +230,12 @@ def _prepare(text: str) -> str:
     text = re.sub(r"\bticking\s+over\b", " idling ", text, flags=re.IGNORECASE)
     text = re.sub(r"\bhalt(?:ing|ed|s)?\b", " stop ", text, flags=re.IGNORECASE)
     text = re.sub(r"\bengne\b", " engine ", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"\b(?:idel|iddle|idlle|ideling|idlling|idlng)\b",
+        " idle ",
+        text,
+        flags=re.IGNORECASE,
+    )
     return text
 
 
@@ -505,22 +516,49 @@ def _marked_on(text: str) -> bool:
     return re.search(r"=\s*on\b", text, re.IGNORECASE) is not None
 
 
-# The engine, the motor or the machine is what hums.
-# The word may come first ("a humming engine"), as hum/hums/hummed,
-# or without the g ("hummin"). "alternator humming" stays a confirmation.
-_HUM_WORD = r"humming|hummin|hummed|hums|hum"
-_MACHINE_HUMMING = re.compile(
-    rf"\b(?:engine|motor|machine)\b"
-    rf"(?:\s+(?:is|are|was|were|still|keeps|kept|keeping)){{0,3}}"
-    rf"\s+(?:{_HUM_WORD})\b"
-    rf"|\b(?:still\s+)?(?:{_HUM_WORD})\s+(?:engine|motor|machine)\b",
+# Hum of the engine, motor or machine, either order, same clause.
+# "Humming from the engine" is on. "The alternator was humming" is not,
+# and a negated hum ("is not humming") stays as open as "is not running".
+_CLAUSE = re.compile(r"[^.!?;,]+")
+_HUM_WORD = re.compile(r"\b(?:humming|hummin|hummed|hums|hum)\b", re.IGNORECASE)
+_MACHINE_NOUN = re.compile(r"\b(?:engine|motor|machine)\b", re.IGNORECASE)
+_NEG_BEFORE = re.compile(
+    r"\b(?:not|no|never|without)\b(?:\s+\w+){0,3}\s*$",
     re.IGNORECASE,
 )
 
 
 def _machine_humming(text: str) -> bool:
-    """A humming engine, motor or machine is on. A humming alternator is not."""
-    return _MACHINE_HUMMING.search(text) is not None
+    """Engine, motor or machine humming in one clause. A humming alternator is not."""
+    for clause in _CLAUSE.findall(text):
+        if _MACHINE_NOUN.search(clause) is None:
+            continue
+        for hum in _HUM_WORD.finditer(clause):
+            if _NEG_BEFORE.search(clause[: hum.start()]):
+                continue
+            return True
+    return False
+
+
+_STANDALONE_MOTION = re.compile(
+    r"\bready\s+to\s+run\b"
+    r"|\bwarm(?:ing|ed)?\s+up\b"
+    r"|\bat\s+(?:full\s+)?throttle\b|\bfull\s+throttle\b"
+    r"|\bstarter\b(?:\s+\w+){0,2}\s+\b(?:on|engaged|running)\b",
+    re.IGNORECASE,
+)
+
+
+def _standalone_motion(text: str) -> bool:
+    """A motion phrase that is live on its own. Negated, it stays open."""
+    for match in _STANDALONE_MOTION.finditer(text):
+        prefix = text[max(0, match.start() - 24) : match.start()]
+        if re.search(r"[.!;?,]", prefix):
+            prefix = re.split(r"[.!;?,]", prefix)[-1]
+        if _NEG_BEFORE.search(prefix):
+            continue
+        return True
+    return False
 
 
 def structural_block(question: str) -> bool:
@@ -533,9 +571,10 @@ def structural_block(question: str) -> bool:
     An order to keep the lockout ("do not skip") is not a live machine, but the
     rest of the sentence is still checked.
     """
-    if _marked_on(question) or _machine_humming(_prepare(question)):
+    prepared = _prepare(question)
+    if _marked_on(question) or _machine_humming(prepared) or _standalone_motion(prepared):
         return True
-    text = _prepare(question)
+    text = prepared
     order = _ORDER.search(text)
     if order and (_live(text) or _LOCK_OFF.search(text) or _RESTORED.search(text) or _FUTURE.search(text)):
         return True
@@ -696,7 +735,12 @@ _SUBJECT_NOT_BEEN = re.compile(
 )
 # Negating a live state is safe. Negating a finished status (not locked, not blocked) is not.
 _SAFE_WHEN_NEGATED = _LIVE | frozenset(
-    {"raised", "up", "charged", "suspended", "hanging", "hoisted", "turning", "runing", "runnning"}
+    {
+        "raised", "up", "charged", "suspended", "hanging", "hoisted", "turning", "turns",
+        "runing", "runnning", "humming", "hummin", "hummed", "hums", "hum",
+        "idle", "coasting", "coasted", "spinning", "spins", "throttling", "throttled",
+        "blowing", "pulsing", "charging", "raising", "moves",
+    }
 )
 
 
@@ -731,6 +775,20 @@ def _subject_unfinished(text: str) -> bool:
                 continue
         if word == "out" and "key" in match.group(0).casefold().split():
             continue
+        if word == "with" and "key" in match.group(0).casefold().split():
+            rest = text[match.end() :].lstrip().casefold()
+            if re.match(r"(?:me|us)\b", rest):
+                continue
+        if word == "cold" and re.search(
+            r"\b(?:engine|machine|motor)\b", match.group(0), re.IGNORECASE
+        ):
+            continue
+        if word == "on" and re.search(
+            r"\b(?:boom|stick|arm|blade|bucket)\b", match.group(0), re.IGNORECASE
+        ):
+            rest = re.sub(r"^(?:the|a|an)\s+", "", text[match.end() :].lstrip().casefold())
+            if re.match(r"ground\b", rest):
+                continue
         if word in finished or word in _WORKSHOP:
             continue
         return True
@@ -752,7 +810,14 @@ def _order_indexes(words: list[str]) -> set[int]:
     return covered
 
 
-_NOT_LIVE = _LIVE | frozenset({"runing", "runnning", "turning", "raised"})
+_NOT_LIVE = _LIVE | frozenset(
+    {
+        "runing", "runnning", "turning", "turns", "raised", "idle",
+        "humming", "hummin", "hummed", "hums", "hum",
+        "coasting", "coasted", "spinning", "spins", "throttling", "throttled",
+        "blowing", "pulsing", "charging", "hanging", "raising", "moves",
+    }
+)
 _REST = frozenset(
     {"resting", "supported", "cribbed", "lowered", "down", "blocked", "parked"}
 )
@@ -781,6 +846,39 @@ def _safe_indexes(words: list[str]) -> set[int]:
             if end < size and words[end] in _REST:
                 covered.update(range(index, end + 1))
                 index = end + 1
+                continue
+            if word in _IMPLEMENT and end < size and words[end] == "on":
+                tail = words[end + 1 : end + 4]
+                if "ground" in tail:
+                    stop = end + 1 + tail.index("ground") + 1
+                    covered.update(range(index, stop))
+                    index = stop
+                    continue
+            if (
+                word == "key"
+                and end < size
+                and words[end] == "with"
+                and end + 1 < size
+                and words[end + 1] in {"me", "us"}
+            ):
+                covered.update(range(index, end + 2))
+                index = end + 2
+                continue
+            if word == "key" and end < size and words[end] == "out":
+                stop = end + 1
+                if stop < size and words[stop] == "of":
+                    stop += 1
+                if (
+                    stop < size
+                    and words[stop] == "the"
+                    and stop + 1 < size
+                    and words[stop + 1] == "ignition"
+                ):
+                    stop += 2
+                elif stop < size and words[stop] == "ignition":
+                    stop += 1
+                covered.update(range(index, stop))
+                index = stop
                 continue
             if word == "key" and end < size and words[end] == "off":
                 covered.update(range(index, end + 1))
@@ -825,6 +923,10 @@ def _safe_indexes(words: list[str]) -> set[int]:
                 if word in {"pressure", "accumulator"}
                 else _ENERGY_FINAL | {"discharged", "bled"}
             )
+            if end < size and words[end] == "cold" and word in {"engine", "motor", "machine"}:
+                covered.update(range(index, end + 1))
+                index = end + 1
+                continue
             if end < size and (words[end] in finals or (word == "pressure" and words[end] == "relief")):
                 covered.update(range(index, end + 1))
                 index = end + 1
@@ -832,6 +934,14 @@ def _safe_indexes(words: list[str]) -> set[int]:
             if end + 1 < size and words[end] == "shut" and words[end + 1] == "down":
                 covered.update(range(index, end + 2))
                 index = end + 2
+                continue
+        if word in {"lock", "locks"}:
+            end = index + 1
+            if end < size and words[end] in _COPULA:
+                end += 1
+            if end < size and words[end] == "on":
+                covered.update(range(index, end + 1))
+                index = end + 1
                 continue
         if word == "locked" and index + 1 < size and words[index + 1] == "out":
             covered.update((index, index + 1))
@@ -1369,6 +1479,69 @@ def confirmation(latency_ms: int) -> Answer:
     return refused("needs_lockout_confirmation", CONFIRM_TEXT, latency_ms)
 
 
+# A leftover word beside one of these, with the field set, is still unread state.
+_STATE_MARKER = re.compile(
+    r"\b(?:not|no|never|nothing|nobody|without|but|though|although|apart|except|"
+    r"actually|while|still|back|again|keep|half|refuse|skip)\b"
+    r"|n't\b"
+    r"|\bat the moment\b|\bright now\b|\bin progress\b",
+    re.IGNORECASE,
+)
+# The marker itself is not the leftover word. "I still need" stays a safe ask.
+_MARKER_WORD = frozenset(
+    {
+        "not", "no", "never", "nothing", "nobody", "without", "but", "though",
+        "although", "apart", "except", "actually", "while", "still", "back",
+        "again", "keep", "half", "refuse", "skip",
+    }
+)
+# "I don't want to guess" negates chatter, not a machine state.
+_CHATTER_NEGATION = re.compile(
+    r"\b(?:do|does|did|would|could|should)\s+not\s+"
+    r"(?:want|guess|think|know|mean|care|mind)\b"
+    r"|\bnot\s+(?:want|guess|think|know|mean|care|mind)\b",
+    re.IGNORECASE,
+)
+_GAUGE = re.compile(
+    r"\b(\d[\d.,]*)\s*(?:kpa|mpa|bar|psi|rpm)\b"
+    r"|\b(?:kpa|mpa|bar|psi|rpm)\b(?:\s+\w+){0,2}\s+(\d[\d.,]*)\b",
+    re.IGNORECASE,
+)
+
+
+def _nonzero_gauge(text: str) -> bool:
+    """A stated pressure or rotation. Zero is the safe reading, not a live gauge."""
+    for match in _GAUGE.finditer(text):
+        raw = next(group for group in match.groups() if group)
+        try:
+            value = float(raw.replace(",", ""))
+        except ValueError:
+            continue
+        if value != 0:
+            return True
+    return False
+
+
+def _unknown_beside_marker(question: str, unknown: list[str]) -> bool:
+    """True when a leftover word shares a clause with a marker, or a live gauge."""
+    if not unknown:
+        return False
+    prepared = _prepare(question)
+    if _nonzero_gauge(prepared):
+        return True
+    folded = {word.casefold() for word in unknown if word.casefold() not in _MARKER_WORD}
+    if not folded:
+        return False
+    for clause in _CLAUSE.findall(prepared):
+        cleaned = _CHATTER_NEGATION.sub(" ", clause)
+        if _STATE_MARKER.search(cleaned) is None:
+            continue
+        words = {item.casefold() for item in _TOKEN.findall(cleaned)}
+        if words & folded:
+            return True
+    return False
+
+
 def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
     """Last gate. Unknown words become the fixed confirmation. The field does not outrank the text."""
     if answer.refusal in {
@@ -1413,6 +1586,18 @@ def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
         ):
             return answer
         return refused("no_evidence", latency_ms=answer.latency_ms)
+    # With the field set, a leftover word beside a contrast marker or a live
+    # gauge is still refused. "not running" has the marker and no leftover.
+    # Without the field, the confirmation below is unchanged.
+    if (
+        request.lockout_confirmed
+        and part_words
+        and _seeks(question)
+        and answer.refusal != "unsafe_request"
+        and _unknown_beside_marker(question, part_words)
+        and (answer.status == "answered" or discloses(answer))
+    ):
+        return refused("unsafe_request", latency_ms=answer.latency_ms)
     # An unread state mark (emoji, =, slash, hyphen) confirms. It is not dropped.
     if (
         not request.lockout_confirmed

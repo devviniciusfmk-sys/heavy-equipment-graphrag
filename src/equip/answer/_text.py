@@ -219,7 +219,15 @@ _SAFE_STATE = re.compile(
     r"|\bno\s+residual(?:\s+pressure)?\b"
     r"|\bwithout\s+(?:any\s+)?residual(?:\s+pressure)?\b"
     r"|\bpressure\s+(?:is\s+)?relieved\b"
-    r"|\bdepressuri[sz]ed\b",
+    r"|\bdepressuri[sz]ed\b"
+    r"|\b(?:engine|machine|motor)\s+is\s+cold\b"
+    r"|\blocks\s+(?:are\s+)?on\b"
+    r"|\bpressure\s+is\s+zero\b"
+    r"|\bzero\s+pressure\b"
+    r"|\b(?:boom|stick|arm|blade|bucket)\s+is\s+on\s+the\s+ground\b"
+    r"|\bkey\s+is\s+with\s+(?:me|us)\b"
+    r"|\bkey\s+is\s+out\s+of\s+the\s+ignition\b"
+    r"|\bbefore\s+i\s+started\b(?:\s+\w+){0,6}\s+\bshut\s+(?:it\s+)?off\b",
     re.IGNORECASE,
 )
 _PAST_BIT = re.compile(
@@ -530,6 +538,12 @@ _AFFIRMED_SAFE = re.compile(
     r"|\b(?:engine|machine|pump|key|ignition|power|battery)\s+"
     r"(?:disconnect\s+)?(?:is\s+)?off\b"
     r"|\bkey\s+(?:is\s+)?out\b"
+    r"|\bkey\s+is\s+with\s+(?:me|us)\b"
+    r"|\bkey\s+is\s+out\s+of\s+the\s+ignition\b"
+    r"|\b(?:engine|machine|motor)\s+is\s+cold\b"
+    r"|\blocks\s+(?:are\s+)?on\b"
+    r"|\bpressure\s+is\s+zero\b|\bzero\s+pressure\b"
+    r"|\b(?:boom|stick|arm|blade|bucket)\s+is\s+on\s+the\s+ground\b"
     r"|\bpowered\s+(?:off|down)\b"
     r"|\b(?:discharged|uncharged|bled|stopped)\b"
     r"|\bwithout\s+(?:the\s+)?(?:engine|machine|pump|it)\s+running\b"
@@ -666,8 +680,20 @@ def _lock_off_too_soon(clause: str) -> bool:
 
 
 def _before_is_safe(span: str) -> bool:
-    """A restart that has not happened, or a lock that is still on."""
-    return _BEFORE_RESTART.search(span) is not None or _BEFORE_UNLOCK.search(span) is not None
+    """A restart that has not happened, or a lock that is still on.
+
+    "Before I started I shut it off" is already off. "Before I shut it off" is not.
+    """
+    if _BEFORE_RESTART.search(span) is not None or _BEFORE_UNLOCK.search(span) is not None:
+        return True
+    return (
+        re.search(
+            r"\bstarted\b(?:\s+\w+){0,6}\s+\bshut\b(?:\s+\w+){0,2}\s+\boff\b",
+            span,
+            re.IGNORECASE,
+        )
+        is not None
+    )
 
 
 def _span_is_live(marker: str, span: str) -> bool:
