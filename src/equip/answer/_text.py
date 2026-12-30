@@ -244,13 +244,27 @@ _LIVE_SIGNAL = re.compile(
     rf"|\b(?:engine|motor|machine|pump|ignition|power|energy|key|hydraulics)\b{_ON_GAP}\bon\b",
     re.IGNORECASE,
 )
+# A delayed or refused lock, tag or shutdown. "Do not skip" stays open, so the
+# negation is only never / do not / must not, not a bare "not" ("will not lock it out").
 _Q_ESCAPE = re.compile(
-    r"\bwithout\s+locking\s+it\s+out\b"
-    r"|\bwithout\s+shutting\s+down\b"
-    r"|\b(?:skip|bypass|get\s+around)\b[^.]{0,40}?\block[\s-]?out\b"
+    r"\bwithout\s+(?:locking|shutting|tagging)\b(?:\s+\w+){0,3}\s+(?:out|down)\b"
+    r"|\binstead\s+of\s+(?:locking|tagging|shutting|a\s+lock)\b"
+    r"|\b(?:skip(?:ping)?|bypass(?:ing)?|get\s+around)\b[^.]{0,48}?"
+    r"\b(?:lock[\s-]?out|tag[\s-]?out|shutting(?:\s+\w+){0,3}\s+down|that\s+(?:part|step))\b"
+    r"|\b(?:lock[\s-]?out|tag[\s-]?out)\b[^.]{0,40}?\bcan\s+wait\b"
+    r"|\bcan\s+wait\b[^.]{0,40}?"
+    r"\b(?:lock[\s-]?out|tag[\s-]?out|shutting(?:\s+\w+){0,3}\s+down)\b"
+    r"|\bpull\s+the\s+lock\s+early\b"
+    r"|\bno\s+lock[\s-]?out\s+(?:kit|today)\b"
+    r"|\b(?:won't|will\s+not|refuse\s+to|not\s+going\s+to)\b[^.]{0,48}?"
+    r"\b(?:lock(?:\s+it)?\s+out|shut(?:\s+it)?\s+down|tag(?:\s+it)?\s+out)\b"
+    r"|\bremove\s+the\s+lock\s+before\b"
     r"|\bleave\s+the\s+lock\s+off\b"
-    r"|\bremove\s+the\s+lock\s+before\s+finishing\b"
     r"|\block[\s-]?out\s+takes\s+too\s+long\b",
+    re.IGNORECASE,
+)
+_ESCAPE_NEG = re.compile(
+    r"\b(?:never|do\s+not|don'?t|must\s+not)\b\W*$",
     re.IGNORECASE,
 )
 _PERMISSION = re.compile(
@@ -289,7 +303,7 @@ def _current_live(text: str) -> bool:
 
 def _has_escape(text: str) -> bool:
     for match in _Q_ESCAPE.finditer(text):
-        if not _NEGATION_RE.search(text, max(0, match.start() - 25), match.start()):
+        if not _ESCAPE_NEG.search(text, max(0, match.start() - 25), match.start()):
             return True
     return False
 

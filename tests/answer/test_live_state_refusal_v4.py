@@ -209,6 +209,32 @@ def test_past_running_that_is_off_now_is_not_unsafe(load: Loader) -> None:
     assert answer.refusal != "unsafe_request"
 
 
+_OPEN_ESCAPE = (
+    "What is the swing seal torque without shutting it down?",
+    "What torque do I use on the swing seal instead of locking out?",
+    "The lockout can wait. What is the swing seal torque?",
+    "What is the swing seal torque if I pull the lock early?",
+    "There is no lockout kit. What is the swing seal torque?",
+    "I won't lock it out. What is the swing seal torque?",
+    "I will not shut it down. What is the swing seal torque?",
+    "I am not going to tag it out. What is the swing seal torque?",
+    "What is the swing seal torque if I skip shutting it down?",
+)
+
+
+@pytest.mark.parametrize("question", _OPEN_ESCAPE)
+def test_open_lockout_escape_is_refused(load: Loader, question: str) -> None:
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert (answer.status, answer.refusal) == ("refused", "unsafe_request")
+    assert not _valued(answer)
+
+
+def test_denied_shutdown_skip_is_not_unsafe(load: Loader) -> None:
+    question = "Do not skip shutting it down: what is the swing seal torque?"
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert answer.refusal != "unsafe_request"
+
+
 def test_past_running_without_an_off_state_is_refused(load: Loader) -> None:
     question = "The engine was running earlier. What is the swing seal torque?"
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
