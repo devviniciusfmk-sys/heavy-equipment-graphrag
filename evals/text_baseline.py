@@ -131,8 +131,22 @@ class EvaluationComposer:
                             }
                         )
                         bound = True
-                # No link and no other part: keep the first sentence. That is the
-                # published serial mistake (20/20). A lock refusal would zero it.
+                # No link and no other part. Keep the first sentence only when the
+                # heading still names the asked part: the published serial mistake
+                # (20/20). A generic heading does not lend its number. This stays
+                # in the evaluator. The product composer is not changed for it.
+                else:
+                    from equip.answer.known import _subject_words, _word_forms, tokens
+
+                    covered: set[str] = set()
+                    for word in tokens(hit.heading):
+                        covered |= _word_forms(word)
+                    named = any(
+                        _word_forms(word) & covered for word in _subject_words(request.question)
+                    )
+                    if not named:
+                        answer = refusal.refused("no_evidence")
+                        bound = True
             if answer.refusal == "no_evidence" or bound:
                 return settle(request, evidence, answer)
             return answer

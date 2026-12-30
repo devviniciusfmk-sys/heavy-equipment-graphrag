@@ -154,6 +154,7 @@ Tests changed in this round. None were deleted.
 | `test_reason_questions_with_procedure_or_service_wording_are_answered` | answered at once | confirmation, then the documented text and no value | an unknown word confirms; a why-question is not a bare lockout |
 | `_suction` in `test_serial_and_part_values` | one compose | a confirmation is asked once more with the field | `bleeding` is not a neutral filler |
 | `test_runner_counts_serial_mistakes_and_times_the_same_policy` | text mode quoted `62 N·m` and counted 20/20 forbidden | that ruler is restored; the confirmation that hid `62` had set the column to `0/20` | the published comparison counts the serial mistake |
+| `test_an_unread_mark_confirms_until_the_field_is_set` | `ENGINE=ON` confirmed, then 81 with the field | `PALAVRA=VALOR` keeps that pair of assertions | `ENGINE=ON` and `PALAVRA=ON` moved to the veto test: `unsafe_request` with and without the field, and no value |
 
 New checks live in `tests/answer/test_known_round.py`. No old test was deleted.
 

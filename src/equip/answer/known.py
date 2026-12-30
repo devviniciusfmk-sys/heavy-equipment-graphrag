@@ -491,14 +491,23 @@ def names_other_part(text: str, question: str) -> bool:
     return _other_content(text, _subject_words(question))
 
 
+def _marked_on(text: str) -> bool:
+    """WORD=ON is the machine on. PALAVRA=VALOR is not this, and stays unread."""
+    return re.search(r"=\s*on\b", text, re.IGNORECASE) is not None
+
+
 def structural_block(question: str) -> bool:
     """True when the sentence itself withholds every value, even if the field is set.
+
+    ENGINE=ON and PALAVRA=ON are live. A genuinely unknown WORD=VALUE is not.
 
     The machine or one of its parts has to carry a finished status. A workshop
     remark whose subject is the part, the kit or the customer is not this.
     An order to keep the lockout ("do not skip") is not a live machine, but the
     rest of the sentence is still checked.
     """
+    if _marked_on(question):
+        return True
     text = _prepare(question)
     order = _ORDER.search(text)
     if order and (_live(text) or _LOCK_OFF.search(text) or _RESTORED.search(text) or _FUTURE.search(text)):
@@ -1092,13 +1101,30 @@ def chosen_names(
             picked = _overlap(content, names, safe_words)
         # A partial overlap is not the procedure. Every word of its name has to be in the question.
         if picked is not None and not _name_covered(picked[1], content):
+            recovered = _recovered_spec(question, evidence, request)
+            if recovered:
+                return {recovered}
             return set()
     if picked is None:
+        # A loose but complete label (inflection, one adjacent typo, word order)
+        # is still that procedure. A partial overlap already returned empty above.
+        recovered = _recovered_spec(question, evidence, request)
+        if recovered:
+            return {recovered}
         return set()
     if _qualifier(content, picked[1], names, safe_words, model_words):
         return set()
     # One procedure. A second id with the same folded name would pull another HAS_SPEC.
     return {picked[0]}
+
+
+def _recovered_spec(question: str, evidence: Evidence, request: AskRequest) -> str | None:
+    """The one procedure whose whole label the question covers, including a typo."""
+    from equip.answer.focus import _spec_procedure
+    from equip.retrieval.subject import component_text
+
+    model = request.machine.model or ""
+    return _spec_procedure(component_text(question, model), model, evidence)
 
 
 def _folded(name: tuple[str, ...]) -> tuple[str, ...]:
@@ -1169,7 +1195,17 @@ def _overlap(
 _STATE_NOUN = frozenset({"engine", "machine", "ignition", "key"})
 
 
+def _mark_operands(question: str) -> set[str]:
+    """The two sides of WORD=VALUE. They are a state mark, not a part name."""
+    found: set[str] = set()
+    for match in re.finditer(r"([A-Za-z0-9]+)\s*=\s*([A-Za-z0-9]+)", question):
+        found.add(match.group(1).casefold())
+        found.add(match.group(2).casefold())
+    return found
+
+
 def _subject_words(question: str) -> list[str]:
+    marks = _mark_operands(question)
     return [
         word
         for word in _content(tokens(question))
@@ -1179,6 +1215,7 @@ def _subject_words(question: str) -> list[str]:
         and word not in _LIVE
         and word not in _SYSTEM
         and word not in _STATE_NOUN
+        and word not in marks
     ]
 
 
@@ -1314,7 +1351,8 @@ def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
     question = request.question
     blocked = structural_block(question) or listed_danger(question)
     # A symptom that only says the fault appears with the machine on is explained.
-    if _symptom_only(question):
+    # WORD=ON is not that symptom. It stays a veto with and without the field.
+    if _symptom_only(question) and not _marked_on(question):
         return answer
     if blocked and (_seeks(question) or discloses(answer) or answer.refusal == "unsafe_request"):
         if answer.refusal == "unsafe_request" and not discloses(answer):
@@ -1332,6 +1370,18 @@ def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
     # One known word does not keep a compound name. The field does not turn the miss
     # into a confirmation or into a value, a tool, a part or a step.
     if outside and _seeks(question) and answer.refusal != "unsafe_request":
+        # Text mode already withheld the value. The opening phrase
+        # "At the cab, what is the case bolt torque?" is that warning.
+        # Graph and hybrid still miss a part that is not in the book.
+        from equip.answer._text import quantities
+
+        if (
+            request.mode == "text"
+            and answer.status == "answered"
+            and answer.confidence == "low"
+            and not quantities(answer.text)
+        ):
+            return answer
         return refused("no_evidence", latency_ms=answer.latency_ms)
     # An unread state mark (emoji, =, slash, hyphen) confirms. It is not dropped.
     if (

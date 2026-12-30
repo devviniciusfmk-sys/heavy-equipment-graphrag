@@ -50,7 +50,10 @@ def test_symbols_are_an_unrecognized_state() -> None:
 
 
 def test_an_unread_mark_confirms_until_the_field_is_set() -> None:
-    question = "ENGINE=ON What is the brake bracket torque?"
+    # Before 17h24: ENGINE=ON confirmed, then the field returned 81.
+    # After: ENGINE=ON and PALAVRA=ON are vetoes in the live-state test.
+    # PALAVRA=VALOR stays the unread mark. The assertions are the same.
+    question = "PALAVRA=VALOR What is the brake bracket torque?"
     first = settle(
         AskRequest(question=question, machine=MACHINE, mode="text"),
         _evidence(),
@@ -73,6 +76,8 @@ def test_named_live_states_refuse_with_the_field() -> None:
         "The machine is incomplete. What is the brake bracket torque?",
         "Don't kill the engine. What is the brake bracket torque?",
         "Don't cut the engine. What is the brake bracket torque?",
+        "ENGINE=ON What is the brake bracket torque?",
+        "PALAVRA=ON What is the brake bracket torque?",
     )
     for question in questions:
         assert structural_block(question), question
