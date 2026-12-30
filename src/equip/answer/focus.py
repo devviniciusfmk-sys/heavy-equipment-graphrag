@@ -107,11 +107,30 @@ _SAFE_CLAUSE = re.compile(
     r"(?=\s*[,.;:?!]|\s*$|\s+(?:what|how|which|can|should)\b)",
     re.IGNORECASE,
 )
-_ON_SITE = re.compile(
-    r"^\s*(?:i(?:['’]m| am)|we(?:['’]re| are)) on[ -]site"
-    r"(?: with (?:the |an? )?(?:excavator|loader|tractor|machine))?[.,;:]\s*",
+_QUESTION_START = re.compile(r"[.,;:!?–—]\s*(?=(?:what|how|which)\b)", re.IGNORECASE)
+# These clauses constrain the answer even if they precede the question.
+_CONTEXT_LIMIT = re.compile(
+    r"\b(?:not|never|without|before|unless|if|only|except|instead|while|"
+    r"off|running|lock\w*|shut|engine|ignition|pressure|energ\w*|power\w*|"
+    r"convert\w*|conversion|express|change|using|manual|bulletin)\b"
+    r"|(?:^|[.;:!?])\s*(?:with|for|on|about|regarding)\b",
     re.IGNORECASE,
 )
+
+
+def _value_subject(text: str) -> str:
+    """Isolate a self-contained value question for procedure scoring."""
+    start = _QUESTION_START.search(text)
+    if not start:
+        return text
+    prefix, question = text[:start.start()], text[start.end():]
+    if not asks_for_spec(question) or not _question_words(question):
+        return text
+    if _CONTEXT_LIMIT.search(prefix) or SPEC_UNIT.search(prefix) or asks_for_spec(prefix):
+        return text
+    return question
+
+
 _VALUE_WORDING = re.compile(r"\b(?:how many|how tight|tighten)\b", re.IGNORECASE)
 
 
@@ -384,7 +403,6 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
         return Focus(evidence, reason="text_only")
     request = normalized(request)
     q, safe_states = _without_safe_state(request.question, request.machine.model or "")
-    q = _ON_SITE.sub("", q)
     # The shared classifier reads torque and pressure. Spell out the long unit
     # as its symbol for the same classification in both singular and plural.
     value_question = SPEC_UNIT.sub(
@@ -412,7 +430,7 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
     if not starts and not members:
         # Only the model of the request leaves the count. Another model in the question is
         # refused before the focus (refusal.early), never cleaned away.
-        q_norm = re.sub(r"\block\s+out\b", "lockout", q, flags=re.IGNORECASE)
+        q_norm = re.sub(r"\block\s+out\b", "lockout", _value_subject(q), flags=re.IGNORECASE)
         qwords = _question_words(q_norm, {request.machine.model or ""})
         scores = _procedure_scores(evidence, qwords)
         if scores:

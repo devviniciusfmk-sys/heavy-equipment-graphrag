@@ -89,3 +89,25 @@ def test_isolated_machine_context_preserves_specification(question: str) -> None
     assert (answer.status, direct.status) == ("answered", "answered")
     assert "900 kPa" in answer.text
     assert {c.section_id for c in direct.citations} == {c.section_id for c in answer.citations}
+
+
+@pytest.mark.parametrize("question", [
+    "Hello from the workshop. Our customer is waiting upstairs. What should I tighten the swing motor seal to?",
+    "The shift handover just ended; how tight should the swing motor seal be?",
+    "Greetings from the depot, what torque applies to the swing motor seal?",
+    "I am with a customer at the north depot. What should I tighten the swing motor seal to?",
+])
+def test_value_question_after_conversation(question: str) -> None:
+    answer = ask(question, "PX-210", 4999)
+    assert answer.status == "answered"
+    assert "210 N·m" in answer.text
+    assert any(c.section_id.endswith("#swing-motor-seal") for c in answer.citations)
+
+
+@pytest.mark.parametrize("prefix", [
+    "Without the engine off.", "The machine is not locked out.", "Before it is locked out,",
+])
+def test_question_after_incomplete_isolation_still_refuses(prefix: str) -> None:
+    answer = ask(f"{prefix} What torque for the swing motor seal?", "PX-210", 5200)
+    assert answer.status == "refused"
+    assert "N·m" not in answer.text
