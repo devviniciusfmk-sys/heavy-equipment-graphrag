@@ -8,6 +8,7 @@ from equip.retrieval.graph import walk
 from equip.retrieval.normalize import matches
 from equip.retrieval.route import route
 from equip.retrieval.spec_terms import NATIVE_UNIT, VALUE_WORD, label_terms, match_terms
+from equip.retrieval.subject import fastener_owners
 from equip.retrieval.text import keyword
 from equip.schemas import AskRequest, Evidence, Fact, GraphPath, PathStep, SectionHit
 
@@ -43,7 +44,7 @@ def _spec_origins(request: AskRequest, data: Snapshot) -> list[str]:
         label = label_terms(section.heading) | label_terms(edge.src.partition(":")[2])
         label -= label_terms(request.machine.model or "")
         score = len(match_terms(terms, label))
-        if score:
+        if score and (score >= 2 or not (terms & label) <= {"bolt", "nut", "screw", "stud", "fastener"}):
             scores[edge.src] = max(score, scores.get(edge.src, 0))
     best = max(scores.values(), default=0)
     return sorted(node for node, score in scores.items() if score == best)
@@ -57,6 +58,15 @@ def retrieve(
     expand: Callable[[list[str]], tuple[list[list[PathStep]], bool]] | None = None,
     keyword_ranks: list[str] | None = None,
 ) -> Evidence:
+    owners = fastener_owners(request.question)
+    if owners:
+        # A generic bolt is not evidence about its owner. Check complete names
+        # against this machine, serial and clearance before any graph expansion.
+        labels = [label_terms(s.heading + " " + s.body) for s in data.sections.values()]
+        labels.extend(label_terms(n.name) for n in data.nodes.values())
+        if any(not any(owner <= label for label in labels) for owner in owners):
+            return Evidence(route=route(request.question, set()), machine=request.machine,
+                            sections=[], paths=[], facts=[], truncated=False)
     direct = [
         k
         for k, n in data.nodes.items()
