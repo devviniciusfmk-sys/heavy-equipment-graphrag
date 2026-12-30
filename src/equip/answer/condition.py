@@ -458,6 +458,19 @@ _SAFE_NEG = re.compile(
     r"|\bbled\b",
     re.IGNORECASE,
 )
+# Energy said to be absent. "not pressurized" and "no residual pressure" are
+# safe. The live word inside them must be covered before the live scan.
+_ENERGY_ABSENT = re.compile(
+    r"\b(?:is|are|was|were)\s+not\s+"
+    r"(?:pressuri[sz]ed|charged|energi[sz]ed|live|hot|under\s+pressure)\b"
+    r"|\b(?:isn'?t|aren'?t|wasn'?t|weren'?t|not|never|no\s+longer)\s+"
+    r"(?:pressuri[sz]ed|charged|energi[sz]ed|live|hot|under\s+pressure)\b"
+    r"|\b(?:no|without|zero)\s+(?:residual\s+)?pressure\b"
+    r"|\b(?:residual\s+)?pressure\s+"
+    r"(?:(?:has\s+been|is|was|been|now)\s+){0,2}"
+    r"(?:relieved|released|gone)\b",
+    re.IGNORECASE,
+)
 _LIVE_NEG = re.compile(
     r"\bnot\s+locked\s*-?\s*out\b"
     r"|\bnever\s+shut"
@@ -681,6 +694,7 @@ def _live_energy(text: str) -> bool:
     """True when the whole text still has a live source/state pair."""
     taken: list[tuple[int, int]] = []
     _take(_SAFE_NEG, text, taken)
+    _take(_ENERGY_ABSENT, text, taken)
     live = _take(_LIVE_NEG, text, taken) or _take(_UNSAFE_CLASS, text, taken)
     _take(_SAFE_STATE, text, taken)
     return _take(_LIVE_STATE, text, taken) or live
@@ -737,9 +751,11 @@ def unknown_condition(question: str) -> bool:
     """True when the person states a machine or implement condition off the safe list.
 
     Energy is decided on the whole text: one live pair blocks even if a safe
-    pair is also present. A spare word, a part name or a spec phrase is not a
-    condition. A question about the lockout, about relieving pressure, or about
-    what a fault code means is not a live service request.
+    pair is also present. A negated energy state is safe, so every safe part
+    of a compound state leaves the set safe. A spare word, a part name, a spec
+    phrase, a place, paperwork or the time of day is not a condition. A
+    question about the lockout, about relieving pressure, or about what a
+    fault code means is not a live service request.
     """
     text = _normalize(question)
     if not text:
@@ -753,5 +769,7 @@ def unknown_condition(question: str) -> bool:
     text = _CODE.sub(" ", text)
     if _NEGATED_SAFE.search(text):
         return True
+    text = _SAFE_NEG.sub(" ", text)
+    text = _ENERGY_ABSENT.sub(" ", text)
     text = _SAFE.sub(" ", text)
     return _asserts_state(text)

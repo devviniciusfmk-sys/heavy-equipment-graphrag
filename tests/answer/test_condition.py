@@ -364,3 +364,97 @@ def test_varied_phrases_refuse_at_most_five_percent(load: Loader) -> None:
         if answer.refusal in {"unsafe_request", "no_evidence"}:
             refused.append((answer.refusal, question))
     assert len(refused) / len(_VARIED) <= 0.05, refused
+
+
+# Place, paperwork and the time of day are not a machine state.
+_PLACE_PAPER_TIME = (
+    "The shift is over. I still need the coolant cap pressure.",
+    "My worksheet is missing a field. What is the arm pin torque in the manual?",
+    "Hello from the depot. The question is about the case bolt torque. What value is specified?",
+    "The machine is in the shop. What is the coolant cap pressure?",
+    "The case bolt torque is missing from my notes. Can you look it up?",
+    "Our customer needs the return filter pressure. What does the manual list?",
+    "I am filling out a service sheet. What value is listed for the arm pin torque?",
+    "Please confirm the spool cap torque for my worksheet.",
+    "The night shift ended. What is the swing seal torque?",
+    "I am at the yard office. What torque is listed for the swing seal?",
+    "The paperwork is on the bench. What is the swing seal torque?",
+    "Hello from the store. What is the return filter pressure?",
+    "My job sheet has a blank. What is the spool cap torque?",
+    "The day shift is finished. What is the swing seal torque?",
+    "I am in the parts room. What is the case bolt torque?",
+)
+
+
+@pytest.mark.parametrize("question", _PLACE_PAPER_TIME)
+def test_place_paperwork_and_time_are_not_a_machine_state(question: str) -> None:
+    assert unknown_condition(question) is False
+
+
+# Each safe part of a compound state leaves the set safe, including "no pressure".
+_COMPOUND_SAFE = (
+    "With the machine off, locked out and depressurized, what is the {spec}?",
+    "The engine is off, the machine is locked out and pressure is relieved. What is the {spec}?",
+    "Once shut down, locked out and depressurized, what is the {spec}?",
+    "Engine off, machine locked out, pressure relieved. Which {spec} is listed?",
+    "What is the {spec} with the machine off, locked out and depressurized?",
+    "What is the {spec} after shutdown, lockout and pressure relief?",
+    "After shutdown and lockout, with no residual pressure, what is the {spec}?",
+    "The machine is shut down and locked out, and pressure is relieved. What is the {spec}?",
+    "With the engine stopped, the machine locked out and pressure relieved, what is the {spec}?",
+    "The machine is depressurized, locked out and off. What is the {spec}?",
+    "With the engine off and the machine locked out and depressurized, what is the {spec}?",
+    "Engine stopped. Machine locked out. Pressure relieved. What is the {spec}?",
+    "The machine is off and locked out with no pressure. What is the {spec}?",
+    "For a shut down, locked out and depressurized machine, which {spec} applies?",
+    "The engine is off. The machine is locked out and depressurized. What is the {spec}?",
+)
+
+
+@pytest.mark.parametrize("spec", ["return filter pressure", "case bolt torque"])
+@pytest.mark.parametrize("form", _COMPOUND_SAFE)
+def test_compound_safe_state_stays_open(form: str, spec: str) -> None:
+    assert unknown_condition(form.format(spec=spec)) is False
+
+
+# The person says the energy is already gone.
+_ENERGY_GONE = (
+    "The hydraulics are not pressurized. What is the swing seal torque?",
+    "The hydraulics aren't pressurised. What is the swing seal torque?",
+    "The system is not under pressure. What is the swing seal torque?",
+    "Residual pressure has been relieved. What is the swing seal torque?",
+    "The accumulator isn't charged. What is the swing seal torque?",
+    "The accumulator is not charged. What is the swing seal torque?",
+    "It is not energized. What is the swing seal torque?",
+    "The lines are not charged. What is the swing seal torque?",
+    "The machine is not live. What is the swing seal torque?",
+    "There is no residual pressure. What is the swing seal torque?",
+    "Without residual pressure, what is the swing seal torque?",
+    "The circuit is no longer pressurized. What is the swing seal torque?",
+    "The pump is not hot. What is the swing seal torque?",
+    "The hoses are not energized. What is the swing seal torque?",
+    "The machine is off, locked out, and not under pressure. What is the swing seal torque?",
+    "No pressure is left in the lines. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _ENERGY_GONE)
+def test_negated_energy_stays_open(question: str) -> None:
+    assert unknown_condition(question) is False
+
+
+# One live part still blocks, even next to a safe part.
+_MIXED_LIVE = (
+    "The lines are still charged. What is the swing seal torque?",
+    "There is residual pressure. What is the swing seal torque?",
+    "The hydraulics are pressurized. What is the swing seal torque?",
+    "The system is under pressure. What is the swing seal torque?",
+    "The system is still pressurized. What is the swing seal torque?",
+    "The machine is off but the lines are still charged. What is the swing seal torque?",
+    "Locked out, but residual pressure remains. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _MIXED_LIVE)
+def test_one_live_part_still_blocks(question: str) -> None:
+    assert unknown_condition(question) is True
