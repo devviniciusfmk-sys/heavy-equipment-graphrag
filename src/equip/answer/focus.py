@@ -96,15 +96,16 @@ def _without_machine(question: str, models: Iterable[str]) -> str:
 
 # Remove a stated condition, not individual words such as "engine" or "lockout":
 # those can also identify the procedure being requested.
-_ISOLATED = r"(?:off|not\s+running|shut\s+down|locked\s+out)"
+_ISOLATED = r"(?:off|not\s+running|shut\s*down|stopped|locked\s+out|depressuri[sz]ed)"
 _STATE_SUBJECT = r"(?:(?:the|my|our)\s+)?(?:engine|machine|motor|ignition|power|pump|key|it)"
-_STATE = rf"(?:{_STATE_SUBJECT}\s+(?:(?:is|has\s+been)\s+)?{_ISOLATED}|locked\s+out|shut\s+down)"
-# A bare statement starts at a clause boundary. Matching a bare state inside
-# "before it is locked out" would turn an unmet condition into a completed one.
+_AUX = r"(?:(?:is|was|has\s+been)\s+)?"
+_RELIEVED = rf"(?:(?:the\s+)?(?:hydraulic\s+)?pressure\s+{_AUX}relieved|(?:with\s+)?no\s+(?:residual\s+)?pressure)"
+_STATE = rf"(?:{_STATE_SUBJECT}\s+{_AUX}{_ISOLATED}|{_RELIEVED}|{_ISOLATED}|lockout|pressure relief)"
+_SEQUENCE = rf"{_STATE}(?:(?:\s*,\s*(?:and\s+)?|\s+(?:and|with)\s+){_STATE})*"
 _SAFE_CLAUSE = re.compile(
     rf"(?:\b(?:after|following)\s+(?:the\s+)?lock[ -]?out|"
-    rf"(?:\b(?:with|when|once|after|while)\s+|(?:^|(?<=[,.;:?!]))\s*)"
-    rf"{_STATE}(?:\s+and\s+{_STATE})*)"
+    rf"(?:\b(?:with|when|once|after|while)\s+|(?:^|(?<=[,.;:?!]))\s*){_SEQUENCE}|"
+    rf"\bfor\s+a\s+{_SEQUENCE}\s+machine)"
     r"(?=\s*[,.;:?!]|\s*$|\s+(?:what|how|which|can|should)\b)",
     re.IGNORECASE,
 )
@@ -117,6 +118,41 @@ _CONTEXT_LIMIT = re.compile(
     r"|(?:^|[.;:!?])\s*(?:with|for|on|about|regarding)\b",
     re.IGNORECASE,
 )
+
+
+# These constructions describe paperwork, never a component. Remove only the
+# grammatical wrapper for scoring; every refusal still reads the original text.
+_BUSINESS = re.compile(
+    r"\b(?:for\s+(?:(?:our|my|the|an?)\s+)?(?:budget(?:ing purposes)?|quot(?:e|ation)|estimate|worksheet)"
+    r"|to\s+prepare\s+(?:an?\s+)?(?:estimate|quote))\b",
+    re.IGNORECASE,
+)
+_POLITE = re.compile(
+    r"^\s*(?:please\s+)?(?:i\s+(?:would\s+appreciate|need|am\s+(?:checking|reviewing))"
+    r"|(?:would|could|can|may)\s+(?:i\s+have|you\s+(?:please\s+)?(?:mind\s+)?"
+    r"(?:give\s+me|tell\s+me|check(?:ing)?|look\s+up|confirm))"
+    r"|(?:let\s+me\s+know|confirm|check))\s+",
+    re.IGNORECASE,
+)
+_REASON = re.compile(
+    r"\b(?:why|reason|rationale|purpose|what hazard|which risk|what danger)\b", re.IGNORECASE
+)
+_LOCKOUT = re.compile(r"\b(?:lock(?:ing)?[ -]?out|hydraulic isolation)\b", re.IGNORECASE)
+
+
+def _asks_lockout_reason(question: str) -> bool:
+    reason = _REASON.search(question)
+    lockout = _LOCKOUT.search(question)
+    if not reason or not lockout:
+        return False
+    if reason.start() > lockout.end():
+        return bool(re.search(r"\b(?:reason|purpose|rationale)\s+for\s+(?:this|that|the)\s+requirement", question, re.I))
+    between = question[reason.end():lockout.start()]
+    return not re.search(r"[.!?;]|\b(?:after|during|despite|following|without)\b", between, re.I)
+
+
+def _lookup_text(question: str) -> str:
+    return _POLITE.sub("", _BUSINESS.sub(" ", question).strip(" ,"))
 
 
 def _value_subject(text: str) -> str:
@@ -487,10 +523,16 @@ def _names_spec(
 
 def focus(request: AskRequest, evidence: Evidence) -> Focus:
     """The Evidence the answer is built from. Text-only Evidence (no path) is left alone."""
+    if _asks_lockout_reason(request.question):
+        # REQUIRES_SAFETY establishes that lockout is required. It cannot
+        # substantiate a causal explanation. The corpus has no rationale field.
+        empty = evidence.model_copy(update={"paths": [], "sections": [], "facts": []})
+        return Focus(empty, reason="no_match", dropped_paths=len(evidence.paths))
     if not evidence.paths:
         return Focus(evidence, reason="text_only")
     request = normalized(request)
     q, safe_states = _without_safe_state(request.question, request.machine.model or "")
+    q = _lookup_text(q)
     # The shared classifier reads torque and pressure. Spell out the long unit
     # as its symbol for the same classification in both singular and plural.
     value_question = SPEC_UNIT.sub(
