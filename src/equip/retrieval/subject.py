@@ -15,18 +15,21 @@ _BOUNDARY = frozenset(
         "can", "could", "would", "should", "must", "i", "we", "you", "me", "please",
         "give", "check", "confirm", "use", "need", "require", "apply", "applies",
         "value", "setting", "specified", "listed", "serial", "s", "n", "size",
-        "tight", "tighten", "tightened", "tightening", "torque", "torqued", "spec",
+        "pressure", "tight", "tighten", "tightened", "tightening", "torque", "torqued", "spec",
         "reusing", "reuse", "holding", "securing", "attaching", "mounting", "called",
-        "old", "new", "original", "extra", "loose", "bent", "replacement", "current",
+        "quote", "quotation", "estimate", "worksheet", "budget", "manual", "model",
+        "unit", "units", "number", "machine", "tractor", "loader", "excavator", "paperwork",
+        "nm", "kpa", "bolt", "bolts", "specification", "figure", "as",
+        "early", "late", "step", "page", "part", "old", "new", "original", "extra", "loose", "bent", "replacement", "current",
         "it", "they", "them", "has", "have", "does", "there", "take",
     }
 )
 _POST = re.compile(
     r"^(?:\s+(?:torque|tightening\s+torque))?(?:\s+(?:is\s+)?(?:listed|specified|required))?"
     r"\s+(?:on|of|for|holding|securing|attaching|in)\s+(?:(?:the|a|an|my|our)\s+)?",
-    re.I,
+    re.IGNORECASE,
 )
-_REFERENCE = re.compile(r"\b(?:concerns|regarding|about|working on)\s+(?:the\s+)?([^.!?;]+)[.!?;]", re.I)
+_REFERENCE = re.compile(r"\b(?:concerns|regarding|about|working on)\s+(?:the\s+)?([^.!?;]+)[.!?;]", re.IGNORECASE)
 
 
 def _noun(tokens: list[str]) -> set[str]:
@@ -53,7 +56,7 @@ def fastener_owners(question: str) -> list[set[str]]:
         if left:
             owners.append(left)
         tail = text[token.end():]
-        if match := _POST.match(tail):
+        if not left and (match := _POST.match(tail)):
             words = _noun(re.findall(r"[a-z]+|[^\w\s]", tail[match.end():]))
             if words:
                 owners.append(words)
@@ -63,3 +66,45 @@ def fastener_owners(question: str) -> list[set[str]]:
                 if words:
                     owners.append(words)
     return owners
+
+
+def quantity_subjects(question: str) -> list[set[str]]:
+    """Capture an explicit noun phrase immediately adjoining a measured quantity."""
+    tokens = re.findall(r"[a-z]+\d+|[a-z]+|\d+|[^\w\s]", question.casefold())
+    subjects = []
+    for i, word in enumerate(tokens):
+        if word not in {"torque", "pressure"}:
+            continue
+        # A bolt can be the noun of a specification even though it cannot
+        # identify its own owner. Keep it in the direct subject.
+        end = i
+        while end and tokens[end - 1] in {"bolt", "bolts"}:
+            end -= 1
+        noun = _noun(list(reversed(tokens[:end])))
+        if end < i:
+            noun.add("bolt")
+        if noun:
+            subjects.append(noun)
+    return subjects
+
+
+_DIRECT_SPEC = re.compile(
+    r"^\s*(?:(?:what|which)\s+(?:is\s+)?(?:the\s+)?)?"
+    r"(?:(?P<before>[\w -]+?)\s+(?:torque|pressure)|"
+    r"(?:torque|pressure)\s+(?:goes\s+)?(?:for|of|on)\s+(?:the\s+)?(?P<after>[\w -]+)|"
+    r"for\s+(?:the\s+)?(?P<lead>[\w -]+),\s*(?:what|which)\s+(?:torque|pressure))"
+    r"\s*[?.!]?\s*$",
+    re.IGNORECASE,
+)
+
+
+def direct_subject(question: str) -> set[str]:
+    """Complete noun phrase in a standalone direct value question, when unambiguous."""
+    match = _DIRECT_SPEC.fullmatch(question)
+    if not match:
+        return set()
+    noun = next(group for group in match.groups() if group)
+    words = re.sub(r"\s+of\s+(?:the\s+)?", " ", noun.casefold()).replace("-", " ").split()
+    if any(not w.isalpha() or (w in _BOUNDARY and form(w) != "bolt") for w in words):
+        return set()
+    return {form(w) for w in words}

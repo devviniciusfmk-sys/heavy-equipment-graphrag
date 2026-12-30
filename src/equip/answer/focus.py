@@ -25,6 +25,7 @@ from equip.answer.refusal import asked_kind, asks_for_spec, normalized, unit_kin
 from equip.answer.refusal import model_re as _model_re
 from equip.retrieval.route import SPEC_UNIT
 from equip.retrieval.spec_terms import NATIVE_UNIT, VALUE_WORD, form, label_terms, match_terms
+from equip.retrieval.subject import quantity_subjects
 from equip.schemas import AskRequest, Evidence, GraphPath
 
 _STOP = frozenset(
@@ -124,7 +125,7 @@ _CONTEXT_LIMIT = re.compile(
 # grammatical wrapper for scoring; every refusal still reads the original text.
 _BUSINESS = re.compile(
     r"\b(?:for\s+(?:(?:our|my|the|an?)\s+)?(?:budget(?:ing purposes)?|quot(?:e|ation)|estimate|worksheet)"
-    r"|to\s+prepare\s+(?:an?\s+)?(?:estimate|quote))\b",
+    r"|to\s+prepare\s+(?:an?\s+)?(?:estimate|quote)|in the original units?)\b",
     re.IGNORECASE,
 )
 _POLITE = re.compile(
@@ -146,9 +147,9 @@ def _asks_lockout_reason(question: str) -> bool:
     if not reason or not lockout:
         return False
     if reason.start() > lockout.end():
-        return bool(re.search(r"\b(?:reason|purpose|rationale)\s+for\s+(?:this|that|the)\s+requirement", question, re.I))
+        return bool(re.search(r"\b(?:reason|purpose|rationale)\s+for\s+(?:this|that|the)\s+requirement", question, re.IGNORECASE))
     between = question[reason.end():lockout.start()]
-    return not re.search(r"[.!?;]|\b(?:after|during|despite|following|without)\b", between, re.I)
+    return not re.search(r"[.!?;]|\b(?:after|during|despite|following|without)\b", between, re.IGNORECASE)
 
 
 def _lookup_text(question: str) -> str:
@@ -405,6 +406,18 @@ def _spec_procedure(question: str, model: str, evidence: Evidence) -> str | None
         for step in steps(evidence.paths)
         if step.rel == "HAS_SPEC" and step.section_id in sections
     ]
+    if re.search(r"[.!?;]\s+\w", question) and not re.search(
+        r"\b(?:unless|except|while|using|if|instead|only|before|without|convert)\b",
+        question, re.IGNORECASE,
+    ):
+        phrases = quantity_subjects(question)
+        if phrases:
+            matches = {
+                proc for proc, label in labels
+                if all(len(noun) >= 2 and noun <= label for noun in phrases)
+            }
+            if len(matches) == 1:
+                return matches.pop()
     for subject in dict.fromkeys((_value_subject(question), question)):
         clean = VALUE_WORD.sub(" ", NATIVE_UNIT.sub(" ", subject))
         words = {form(w) for w in _question_words(clean, [model])} - _REQUEST_WORDS

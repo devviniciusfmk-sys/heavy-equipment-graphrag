@@ -9,7 +9,7 @@ from equip.integration import from_corpus
 from equip.schemas import AskRequest, Machine
 
 ASKER = from_corpus(Path("data"))
-VALUE = re.compile(r"\d+(?:\.\d+)?\s*(?:N·m|kPa)", re.I)
+VALUE = re.compile(r"\d+(?:\.\d+)?\s*(?:N·m|kPa)", re.IGNORECASE)
 
 # Different quantities, machines and serial applicability under the same request forms.
 SPECS = [

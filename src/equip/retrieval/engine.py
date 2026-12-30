@@ -8,7 +8,7 @@ from equip.retrieval.graph import walk
 from equip.retrieval.normalize import matches
 from equip.retrieval.route import route
 from equip.retrieval.spec_terms import NATIVE_UNIT, VALUE_WORD, label_terms, match_terms
-from equip.retrieval.subject import fastener_owners
+from equip.retrieval.subject import direct_subject, fastener_owners
 from equip.retrieval.text import keyword
 from equip.schemas import AskRequest, Evidence, Fact, GraphPath, PathStep, SectionHit
 
@@ -65,6 +65,15 @@ def retrieve(
         labels = [label_terms(s.heading + " " + s.body) for s in data.sections.values()]
         labels.extend(label_terms(n.name) for n in data.nodes.values())
         if any(not any(owner <= label for label in labels) for owner in owners):
+            return Evidence(route=route(request.question, set()), machine=request.machine,
+                            sections=[], paths=[], facts=[], truncated=False)
+    subject = direct_subject(request.question)
+    if len(subject) >= 3:
+        # Generic fasteners and two correct words in a longer name still do
+        # not identify an undocumented variant, guard or cover.
+        titles = (label_terms(section.heading) for section in data.sections.values())
+        names = (label_terms(node.name) for node in data.nodes.values())
+        if not any(subject <= label for label in titles) and not any(subject <= label for label in names):
             return Evidence(route=route(request.question, set()), machine=request.machine,
                             sections=[], paths=[], facts=[], truncated=False)
     direct = [
