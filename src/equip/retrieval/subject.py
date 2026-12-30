@@ -32,6 +32,47 @@ _POST = re.compile(
 _REFERENCE = re.compile(r"\b(?:concerns|regarding|about|working on)\s+(?:the\s+)?([^.!?;]+)[.!?;]", re.IGNORECASE)
 
 
+# Remove a complete administrative clause only. Words between the document
+# name and the lookup may describe a component, a condition, or a source.
+_DOCUMENT = (
+    r"(?:(?:job|repair|service|shop|customer|cost|parts|written)\s+)?"
+    r"(?:work[ -]orders?|service[ -]orders?|job[ -]cards?|quotes?|quotations?|"
+    r"estimates?|worksheets?|budgets?|paperwork|service sheets?)"
+)
+_ARTICLE = r"(?:(?:an?|the|this|my|our|their)\s+)?"
+_ADMIN = (
+    rf"(?:(?:for|on)\s+{_ARTICLE}{_DOCUMENT}|"
+    rf"(?:i(?:'m| am)|we(?:'re| are))\s+"
+    rf"(?:preparing|writing(?: up)?|filling (?:in|out)|completing|reviewing|pricing|drafting)\s+"
+    rf"{_ARTICLE}(?:{_DOCUMENT}|job|repair)|"
+    rf"(?:i|we)\s+(?:have|need)\s+{_ARTICLE}{_DOCUMENT}(?:\s+ready)?)"
+)
+_ADMIN_PREFIX = re.compile(rf"^\s*{_ADMIN}\s*[,;:.!?–—-]\s*", re.IGNORECASE)
+_ADMIN_TAIL = re.compile(
+    rf"\s+(?:for\s+{_ARTICLE}{_DOCUMENT}|to (?:prepare|complete)\s+{_ARTICLE}{_DOCUMENT})"
+    r"(?=\s*[?.!]?\s*$)", re.IGNORECASE,
+)
+
+
+def lookup_clause(question: str) -> str:
+    """Identify the technical clause for matching. Safety checks use the full request."""
+    if not (VALUE_WORD.search(question) or NATIVE_UNIT.search(question)):
+        return question
+    return _ADMIN_TAIL.sub("", _ADMIN_PREFIX.sub("", question))
+
+
+_LIFT_ARM_PIN = re.compile(
+    r"\blift[ -]arm (pins?)\b|\b(pins?) (?:on|of) (?:the )?lift[ -]arm\b", re.IGNORECASE
+)
+
+
+def component_text(question: str, model: str) -> str:
+    """The PL-150 manual calls the lift arm pin the arm pin at both serial ranges."""
+    if model.upper() == "PL-150":
+        return _LIFT_ARM_PIN.sub(lambda m: "arm " + (m[1] or m[2]), question)
+    return question
+
+
 def _noun(tokens: list[str]) -> set[str]:
     result = set()
     for token in tokens:

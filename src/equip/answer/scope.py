@@ -35,6 +35,7 @@ from equip.answer.focus import (
 )
 from equip.answer.refusal import Decision, model_re, normalize_question, serial_constraints
 from equip.retrieval.spec_terms import NATIVE_UNIT, label_terms, transpositions
+from equip.retrieval.subject import component_text
 from equip.schemas import Answer, AskRequest, Evidence
 
 # A letter-first code with a number: PL-1001, E08, PX-310, PC200, PX-210B, SB-99, PX-7731-A,
@@ -386,7 +387,7 @@ def _asked_words(request: AskRequest) -> list[str]:
     replaces cab") and the source ("in the 2019 manual"). Machine, serial and codes are out."""
     question = tidy_question(normalize_question(request.question))
     subject, _ = _without_safe_state(question, request.machine.model or "")
-    wanted, _ = _split_negated(_lookup_text(subject))
+    wanted, _ = _split_negated(component_text(_lookup_text(subject), request.machine.model or ""))
     plain = CODE_RE.sub(" # ", wanted).casefold()
     plain = _without_machine(plain, [request.machine.model or ""])
     skip = _skipped()

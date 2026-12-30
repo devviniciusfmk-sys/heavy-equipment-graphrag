@@ -26,7 +26,7 @@ from equip.answer.refusal import asked_kind, asks_for_spec, normalized, unit_kin
 from equip.answer.refusal import model_re as _model_re
 from equip.retrieval.route import SPEC_UNIT
 from equip.retrieval.spec_terms import NATIVE_UNIT, VALUE_WORD, form, label_terms, match_terms
-from equip.retrieval.subject import quantity_subjects
+from equip.retrieval.subject import component_text, lookup_clause, quantity_subjects
 from equip.schemas import AskRequest, Evidence, GraphPath
 
 _STOP = frozenset(
@@ -98,12 +98,22 @@ def _without_machine(question: str, models: Iterable[str]) -> str:
 
 # Remove a stated condition, not individual words such as "engine" or "lockout":
 # those can also identify the procedure being requested.
-_ISOLATED = r"(?:off|not\s+running|shut\s*down|stopped|locked\s+out|depressuri[sz]ed)"
-_STATE_SUBJECT = r"(?:(?:the|my|our)\s+)?(?:engine|machine|motor|ignition|power|pump|key|it)"
+_ISOLATED = (
+    r"(?:off|not\s+running|shut\s*down|stopped|switched\s+off|powered\s+down|"
+    r"locked\s+out|isolated|de-?energi[sz]ed|depressuri[sz]ed)"
+)
+_STATE_SUBJECT = r"(?:(?:the|my|our)\s+)?(?:engine|machine|motor|ignition|power|pump|key|unit|it)"
 _AUX = r"(?:(?:is|was|has\s+been)\s+)?"
-_RELIEVED = rf"(?:(?:the\s+)?(?:hydraulic\s+)?pressure\s+{_AUX}relieved|(?:with\s+)?no\s+(?:residual\s+)?pressure)"
-_STATE = rf"(?:{_STATE_SUBJECT}\s+{_AUX}{_ISOLATED}|{_RELIEVED}|{_ISOLATED}|lockout|pressure relief)"
-_SEQUENCE = rf"{_STATE}(?:(?:\s*,\s*(?:and\s+)?|\s+(?:and|with)\s+){_STATE})*"
+_RELIEVED = (
+    rf"(?:(?:the\s+)?(?:hydraulic\s+|residual\s+)?pressure\s+{_AUX}"
+    r"(?:relieved|released|bled(?:\s+(?:off|down))?|at\s+zero)|"
+    r"(?:with\s+|at\s+)?(?:no|zero)\s+(?:residual\s+|hydraulic\s+)?pressure)"
+)
+_STATE = (
+    rf"(?:{_STATE_SUBJECT}\s+{_AUX}{_ISOLATED}|{_RELIEVED}|{_ISOLATED}|"
+    r"(?:lockout|loto)(?:\s+(?:applied|completed?|done))?|pressure relief)"
+)
+_SEQUENCE = rf"{_STATE}(?:(?:\s*[,;]\s*(?:and\s+)?|\s+(?:and|with)\s+){_STATE})*"
 _SAFE_CLAUSE = re.compile(
     rf"(?:\b(?:after|following)\s+(?:the\s+)?lock[ -]?out|"
     rf"(?:\b(?:with|when|once|after|while)\s+|(?:^|(?<=[,.;:?!]))\s*){_SEQUENCE}|"
@@ -129,11 +139,16 @@ _BUSINESS = re.compile(
     r"|to\s+prepare\s+(?:an?\s+)?(?:estimate|quote)|in the original units?)\b",
     re.IGNORECASE,
 )
+_COURTESY = re.compile(r"^\s*(?:if (?:possible|you don['’]t mind)|please)[, ]+",
+                       re.IGNORECASE)
+_LOOKUP_VERB = (
+    r"(?:give(?: me| us)?|tell(?: me| us)?|share|provide|advise|check(?:ing)?|look up|"
+    r"confirm|let (?:me|us) know)"
+)
 _POLITE = re.compile(
-    r"^\s*(?:please\s+)?(?:i\s+(?:would\s+appreciate|need|am\s+(?:checking|reviewing))"
-    r"|(?:would|could|can|may)\s+(?:i\s+have|you\s+(?:please\s+)?(?:mind\s+)?"
-    r"(?:give\s+me|tell\s+me|check(?:ing)?|look\s+up|confirm))"
-    r"|(?:let\s+me\s+know|confirm|check))\s+",
+    rf"^\s*(?:i\s+(?:would appreciate|need|am (?:checking|reviewing))|"
+    rf"(?:would|could|can|may)\s+(?:(?:i|we)\s+(?:have|get)|"
+    rf"you\s+(?:(?:please|kindly|mind)\s+)*{_LOOKUP_VERB})|{_LOOKUP_VERB})\s+",
     re.IGNORECASE,
 )
 _REASON = re.compile(
@@ -189,7 +204,8 @@ _UNISOLATED = re.compile(
 
 
 def _lookup_text(question: str) -> str:
-    return _POLITE.sub("", _BUSINESS.sub(" ", question).strip(" ,"))
+    text = _BUSINESS.sub(" ", lookup_clause(question)).strip(" ,")
+    return _POLITE.sub("", _COURTESY.sub("", text))
 
 
 def _value_subject(text: str) -> str:
@@ -427,6 +443,44 @@ _CONVERSION = re.compile(
 )
 
 
+# These describe reporting a value. Component nouns, technical modifiers and
+# words describing operating conditions must still match the selected section.
+_REPORT_WORDS = frozenset(
+    "advise confirm could exactly figure give kindly list listed may much numerical "
+    "please provide quote read record report share show stated supply tell unit write".split()
+)
+
+
+def _complete_spec(question: str, model: str, evidence: Evidence) -> str | None:
+    """Match a complete manual heading to the complete technical clause, in the requested unit kind."""
+    kind = asked_kind(question)
+    if not kind or _CONVERSION.search(question) or _NEGATION_RE.search(question):
+        return None
+    plain = _without_machine(question, [model])
+    words = _question_words(VALUE_WORD.sub(" ", NATIVE_UNIT.sub(" ", plain))) - _REPORT_WORDS
+    if not words:
+        return None
+    sections = {sec.section_id: sec.heading for sec in evidence.sections}
+    units = {fact.node_id: fact.unit for fact in evidence.facts}
+    candidates = set()
+    for step in steps(evidence.paths):
+        if step.rel != "HAS_SPEC" or kind not in unit_kinds(units.get(step.dst)):
+            continue
+        heading = _without_machine(sections.get(step.section_id, ""), [model])
+        heading = re.sub(r"\s+(?:from|before|after)\s+serial\b.*$", "", heading, flags=re.I)
+        subject = label_terms(heading)
+        if not subject or not subject <= words:
+            continue
+        procedure = label_terms(code_of(step.src))
+        # These can identify different valves or settings. A nearby graph
+        # node cannot supply a modifier missing from the specification title.
+        if (words & {"main", "set", "port"}) - subject:
+            continue
+        if words <= subject | procedure:
+            candidates.add(step.src)
+    return candidates.pop() if len(candidates) == 1 else None
+
+
 def _spec_procedure(question: str, model: str, evidence: Evidence) -> str | None:
     """A unique fully covered subject can recover a miss in the identifier-only score."""
     if not (VALUE_WORD.search(question) or NATIVE_UNIT.search(question)):
@@ -570,7 +624,7 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
         return Focus(evidence, reason="text_only")
     request = normalized(request)
     q, safe_states = _without_safe_state(request.question, request.machine.model or "")
-    q = _lookup_text(q)
+    q = component_text(_lookup_text(q).strip(" ,;:."), request.machine.model or "")
     # The shared classifier reads torque and pressure. Spell out the long unit
     # as its symbol for the same classification in both singular and plural.
     value_question = SPEC_UNIT.sub(
@@ -607,11 +661,10 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
             # (rounded up). One shared word such as "swing" is not enough.
             if best == 0 or best < -(-len(qwords) // 2):
                 # A condition outside the safe list keeps the value hidden, as before.
-                recovered = (
-                    None
-                    if unknown_condition(request.question)
-                    else _spec_procedure(q, request.machine.model or "", evidence)
-                )
+                model = request.machine.model or ""
+                recovered = _complete_spec(q, model, evidence)
+                if not recovered and not unknown_condition(request.question):
+                    recovered = _spec_procedure(q, model, evidence)
                 keep = {recovered} if recovered else set()
             else:
                 keep = {p for p, v in scores.items() if v == best}

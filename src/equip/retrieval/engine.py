@@ -8,7 +8,7 @@ from equip.retrieval.graph import walk
 from equip.retrieval.normalize import matches
 from equip.retrieval.route import asks_lockout_reason, route
 from equip.retrieval.spec_terms import NATIVE_UNIT, VALUE_WORD, label_terms, match_terms
-from equip.retrieval.subject import direct_subject, fastener_owners
+from equip.retrieval.subject import component_text, direct_subject, fastener_owners, lookup_clause
 from equip.retrieval.text import keyword
 from equip.schemas import AskRequest, Evidence, Fact, GraphPath, PathStep, SectionHit
 
@@ -34,7 +34,7 @@ def _spec_origins(request: AskRequest, data: Snapshot) -> list[str]:
     """Find candidate procedures in the scoped graph, even outside the first five text hits."""
     if not (VALUE_WORD.search(request.question) or NATIVE_UNIT.search(request.question)):
         return []
-    terms = label_terms(request.question)
+    terms = label_terms(lookup_clause(request.question))
     scores: dict[str, int] = {}
     for edge in data.edges:
         if edge.rel != "HAS_SPEC":
@@ -67,7 +67,7 @@ def retrieve(
         if any(not any(owner <= label for label in labels) for owner in owners):
             return Evidence(route=route(request.question, set()), machine=request.machine,
                             sections=[], paths=[], facts=[], truncated=False)
-    subject = direct_subject(request.question)
+    subject = direct_subject(component_text(lookup_clause(request.question), request.machine.model or ""))
     if len(subject) >= 3:
         # Generic fasteners and two correct words in a longer name still do
         # not identify an undocumented variant, guard or cover.
