@@ -761,6 +761,12 @@ def _residual_condition(text: str) -> bool:
     A past residue does not count when the text also says the machine is safe now.
     """
     body = _prepare(text)
+    # Off, lock and bleed already read as one finished sequence. A live motion
+    # in the same question still blocks. "Before I shut it off" is not this.
+    from equip.answer.known import _completed_isolation, _live, _machine_humming
+
+    if _completed_isolation(body) and not _live(body) and not _machine_humming(body):
+        return False
     if _SAFE_STATE.search(body) or re.search(r"\boff\b", body, re.IGNORECASE):
         body = _PAST_BIT.sub(" ", body)
     clauses = [part.strip() for part in re.split(r"[,:;]+|(?<=[.!])\s+", body) if part.strip()]

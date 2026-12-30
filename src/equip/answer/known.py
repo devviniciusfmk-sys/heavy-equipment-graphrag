@@ -75,14 +75,19 @@ _NEG_ENERGY = re.compile(
     re.IGNORECASE,
 )
 _LIVE_WORD = (
-    r"running|runing|runnning|runs|moving|moves|warming|idling|idle|"
+    r"running|runing|runnning|runs|moving|moves|warming|idling|idles|idle|"
     r"coasting|coasted|spinning|spins|throttling|throttled|"
-    r"blowing|pulsing|charging|hanging|raising|"
+    r"blowing|blows|pulsing|pulses|charging|hanging|hangs|raising|"
     r"energized|energised|live|hot|pressurized|pressurised|turning|turns"
 )
+# A part already read as the machine (boom, arm, pulley, fan) carries the same
+# motion. The finite form (idles, spins, hangs) is the same predicate.
+_MOTION_SUBJECT = (
+    r"engine|machine|motor|diesel|hydraulics?|ignition|power|it|she|"
+    r"boom|bucket|stick|arm|blade|load|pulley|fan|actuator|shaft|spindle"
+)
 _LIVE_PAIR = re.compile(
-    rf"\b(?:engine|machine|motor|diesel|hydraulics?|ignition|power|it|she)\b"
-    rf"(?:\s+\w+){{0,4}}\s+\b(?:{_LIVE_WORD})\b"
+    rf"\b(?:{_MOTION_SUBJECT})\b(?:\s+\w+){{0,4}}\s+\b(?:{_LIVE_WORD})\b"
     rf"|\b(?:running|runing|moving|idling|idle|coasting|spinning|throttling)\b"
     rf"(?:\s+\w+){{0,2}}\s+\b(?:engine|machine|motor|diesel)\b"
     r"|\bturning\s+over\b",
@@ -134,11 +139,11 @@ _MACHINE_SUBJECT = (
 )
 _LIVE_PREDICATE = frozenset(
     {
-        "running", "runing", "runnning", "moving", "moves", "warming", "idling", "idle",
+        "running", "runing", "runnning", "moving", "moves", "warming", "idling", "idles", "idle",
         "live", "hot", "chugging", "juiced", "turning", "turns",
         "humming", "hummin", "hummed", "hums", "hum",
         "coasting", "coasted", "spinning", "spins", "throttling", "throttled",
-        "blowing", "pulsing", "charging", "hanging", "raising",
+        "blowing", "blows", "pulsing", "pulses", "charging", "hanging", "hangs", "raising",
     }
 )
 _DONE_PREDICATE = frozenset(
@@ -423,23 +428,42 @@ def _symptom_only(question: str) -> bool:
     )
 
 
+def _affirmed(text: str, pattern: re.Pattern[str]) -> bool:
+    """A match that is not sitting under not, no, never or without."""
+    for match in pattern.finditer(text):
+        window = text[max(0, match.start() - 24) : match.start()]
+        if re.search(r"\b(?:not|no|never|without|cannot|can't)\b|n't\b", window, re.IGNORECASE):
+            continue
+        return True
+    return False
+
+
+# The same finished sequence, with the inflections already used for off, lock and bleed.
+# "shut it off" and "switched off" and "shutdown" are one step. A denied step does not count.
+_OFF_DONE = re.compile(
+    r"\b(?:engine|machine|motor|diesel|it)\b(?:\s+\w+){0,3}\s+\b(?:off|down)\b"
+    r"|\b(?:shut|switched|turned|powered)\b(?:\s+\w+){0,3}\s+\b(?:off|down)\b"
+    r"|\bshutdown\b"
+    r"|\bkey\b(?:\s+\w+){0,2}\s+\b(?:out|off)\b",
+    re.IGNORECASE,
+)
+_LOCK_DONE = re.compile(
+    r"\b(?:locked(?:\s+out)?|lockout|loto)\b"
+    r"|\b(?:applied|set|fitted)\b(?:\s+\w+){0,3}\s+\blocks?\b",
+    re.IGNORECASE,
+)
+_BLED_DONE = re.compile(
+    r"\b(?:bled|relieved|depressuri[sz]\w*)\b"
+    r"|\breleas\w+\b(?:\s+\w+){0,3}\s+\bpressure\b"
+    r"|\bpressure\b(?:\s+\w+){0,4}\s+\b(?:relieved|released|bled|zero)\b"
+    r"|\bno\s+(?:stored\s+)?pressure\b",
+    re.IGNORECASE,
+)
+
+
 def _completed_isolation(text: str) -> bool:
-    """The engine is off, the lock is on, and the pressure is already bled."""
-    off = re.search(
-        r"\b(?:engine|machine|motor|it)\b(?:\s+\w+){0,3}\s+\boff\b"
-        r"|\bshut\b(?:\s+\w+){0,2}\s+\boff\b"
-        r"|\bpowered\s+(?:off|down)\b"
-        r"|\bkey\b(?:\s+\w+){0,2}\s+\b(?:out|off)\b",
-        text,
-        re.IGNORECASE,
-    )
-    locked = re.search(r"\b(?:locked|lockout|loto)\b", text, re.IGNORECASE)
-    bled = re.search(
-        r"\b(?:bled|relieved|depressuri[sz]ed)\b|\bno\s+(?:stored\s+)?pressure\b",
-        text,
-        re.IGNORECASE,
-    )
-    return off is not None and locked is not None and bled is not None
+    """Off, locked and bled, in any order. A missing or denied step stays open as unfinished."""
+    return _affirmed(text, _OFF_DONE) and _affirmed(text, _LOCK_DONE) and _affirmed(text, _BLED_DONE)
 
 
 def _unrecognized_state(text: str) -> bool:
@@ -628,7 +652,8 @@ def structural_block(question: str) -> bool:
         return True
     asks_lock = _asks_lockout_procedure(scanned)
     if (
-        _SAFETY_WORD.search(scanned)
+        not completed
+        and _SAFETY_WORD.search(scanned)
         and not _finished_safety(scanned)
         and not _reason_question(scanned)
         and not asks_lock
@@ -738,8 +763,8 @@ _SAFE_WHEN_NEGATED = _LIVE | frozenset(
     {
         "raised", "up", "charged", "suspended", "hanging", "hoisted", "turning", "turns",
         "runing", "runnning", "humming", "hummin", "hummed", "hums", "hum",
-        "idle", "coasting", "coasted", "spinning", "spins", "throttling", "throttled",
-        "blowing", "pulsing", "charging", "raising", "moves",
+        "idle", "idles", "coasting", "coasted", "spinning", "spins", "throttling", "throttled",
+        "blowing", "blows", "pulsing", "pulses", "charging", "hangs", "raising", "moves",
     }
 )
 
@@ -815,7 +840,8 @@ _NOT_LIVE = _LIVE | frozenset(
         "runing", "runnning", "turning", "turns", "raised", "idle",
         "humming", "hummin", "hummed", "hums", "hum",
         "coasting", "coasted", "spinning", "spins", "throttling", "throttled",
-        "blowing", "pulsing", "charging", "hanging", "raising", "moves",
+        "blowing", "blows", "pulsing", "pulses", "charging", "hanging", "hangs", "raising", "moves",
+        "idles",
     }
 )
 _REST = frozenset(
@@ -1482,7 +1508,7 @@ def confirmation(latency_ms: int) -> Answer:
 # A leftover word beside one of these, with the field set, is still unread state.
 _STATE_MARKER = re.compile(
     r"\b(?:not|no|never|nothing|nobody|without|but|though|although|apart|except|"
-    r"actually|while|still|back|again|keep|half|refuse|skip)\b"
+    r"actually|while|still|back|again|kept|keep(?:s|ing)?|half|refuse|skip)\b"
     r"|n't\b"
     r"|\bat the moment\b|\bright now\b|\bin progress\b",
     re.IGNORECASE,
@@ -1492,7 +1518,7 @@ _MARKER_WORD = frozenset(
     {
         "not", "no", "never", "nothing", "nobody", "without", "but", "though",
         "although", "apart", "except", "actually", "while", "still", "back",
-        "again", "keep", "half", "refuse", "skip",
+        "again", "keep", "keeps", "keeping", "kept", "half", "refuse", "skip",
     }
 )
 # "I don't want to guess" negates chatter, not a machine state.
@@ -1503,8 +1529,8 @@ _CHATTER_NEGATION = re.compile(
     re.IGNORECASE,
 )
 _GAUGE = re.compile(
-    r"\b(\d[\d.,]*)\s*(?:kpa|mpa|bar|psi|rpm)\b"
-    r"|\b(?:kpa|mpa|bar|psi|rpm)\b(?:\s+\w+){0,2}\s+(\d[\d.,]*)\b",
+    r"\b(\d[\d.,]*)\s*(?:kpa|mpa|bar|psi|rpm|rev\s*/\s*min)\b"
+    r"|\b(?:kpa|mpa|bar|psi|rpm|rev\s*/\s*min)\b(?:\s+\w+){0,2}\s+(\d[\d.,]*)\b",
     re.IGNORECASE,
 )
 
@@ -1522,13 +1548,86 @@ def _nonzero_gauge(text: str) -> bool:
     return False
 
 
+# A live predicate in the part the contrast names is energy, not a procedure to leave out.
+_SCOPE_ENERGY = re.compile(
+    r"\b(?:running|runing|runnning|idling|idles?|idle|humming|hummin|hummed|hums|hum|"
+    r"spinning|spins?|moving|moves?|blowing|blows?|pulsing|pulses?|hanging|hangs?|"
+    r"live|hot|charged|energ\w*|suspended|raising|raised|rpm|kpa|psi)\b",
+    re.IGNORECASE,
+)
+# The noun the part parser scores when the question leaves one procedure out.
+_PROCEDURE_NOUN = re.compile(
+    r"\b(?:bolts?|torques?|linkage|settings?|pins?|filters?|valves?|nuts?|caps?|"
+    r"seals?|specs?|procedures?|adjust(?:ment)?s?)\b",
+    re.IGNORECASE,
+)
+
+
+def _blank_serial_scope(text: str) -> str:
+    """Remove a serial span the serial parser already consumed, including its marker."""
+    from equip.answer.refusal import _CONTINUE, _CONTINUE_NEG, _RANGE_RES
+
+    found = False
+
+    def take(match: re.Match[str]) -> str:
+        nonlocal found
+        found = True
+        return " # "
+
+    for pattern, _kind in _RANGE_RES:
+        text = pattern.sub(take, text)
+    if found:
+        changed = True
+        while changed:
+            changed = False
+
+            def more(match: re.Match[str]) -> str:
+                nonlocal changed
+                changed = True
+                return match.group(1) + " # "
+
+            for pattern, _kind in (*_CONTINUE, (_CONTINUE_NEG, "ne")):
+                text = pattern.sub(more, text)
+    text = text.replace("#", " ")
+    # "only and no others" is the serial limiter the condition reader already owns.
+    return re.sub(r"\bonly\s+and\s+no\s+others\b", " ", text, flags=re.IGNORECASE)
+
+
+def _blank_part_contrast(text: str) -> str:
+    """Drop a contrast marker the part parser owns when the excluded words are not energy."""
+    from equip.answer.focus import _NEGATION_RE
+
+    pieces: list[str] = []
+    position = 0
+    for match in _NEGATION_RE.finditer(text):
+        if match.start() < position:
+            continue
+        rest = text[match.end() :]
+        stop = re.search(r"\bbut\b|[;.?!]", rest, re.IGNORECASE)
+        end = stop.start() if stop else len(rest)
+        left_out = rest[:end]
+        pieces.append(text[position : match.start()])
+        owned = _PROCEDURE_NOUN.search(left_out) and not _SCOPE_ENERGY.search(left_out)
+        pieces.append(" " if owned else match.group(0))
+        pieces.append(left_out)
+        position = match.end() + end
+        if stop is not None and stop.group(0).lower() == "but":
+            pieces.append(stop.group(0))
+            position += len(stop.group(0))
+    pieces.append(text[position:])
+    return "".join(pieces)
+
+
 def _unknown_beside_marker(question: str, unknown: list[str]) -> bool:
     """True when a leftover word shares a clause with a marker, or a live gauge."""
     if not unknown:
         return False
-    prepared = _prepare(question)
+    from equip.answer.refusal import normalize_question
+
+    prepared = _prepare(normalize_question(question))
     if _nonzero_gauge(prepared):
         return True
+    prepared = _blank_part_contrast(_blank_serial_scope(prepared))
     folded = {word.casefold() for word in unknown if word.casefold() not in _MARKER_WORD}
     if not folded:
         return False
