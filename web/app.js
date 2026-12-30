@@ -105,6 +105,9 @@ async function askOne(question, version, confirmed = false, signal) {
       if (confirmed || hasValue(response)) return { kind: 'stale', version, question }
       return { kind: 'lockout', version, question }
     }
+    // An older server may answer a gated pair without checking the declaration.
+    if (gated && !confirmed && response.status !== 'refused')
+      return { kind: 'stale', version, question }
     if (response.status === 'refused')
       return { kind: 'live', version, question, response, sections: {} }
     const ids = [...new Set(response.citations.map(c => c.section_id))]
@@ -113,7 +116,7 @@ async function askOne(question, version, confirmed = false, signal) {
     return { kind: 'live', version, question, response,
       sections: Object.fromEntries(ids.map((id, i) => [id, sections[i]])) }
   } catch (error) {
-    if (error.name === 'AbortError' || signal?.aborted) return { kind: 'aborted', version, question }
+    if (signal?.aborted && signal.reason?.name !== 'TimeoutError') return { kind: 'aborted', version, question }
     if (confirmed && (error.status === 422 || error.status === 403))
       return { kind: 'stale', version, question }
     if (error.status === 422) return { kind: 'invalid', version, question }
@@ -172,6 +175,7 @@ async function confirmLockout() {
   state.gate = null
   state.view = view
   render()
+  reveal()
   $('status').textContent = t('Result updated', 'Resultado atualizado')
 }
 
@@ -347,7 +351,7 @@ function body(item, paired) {
 
 function lockoutStep() {
   return h('section', { class: 'lockout', 'aria-labelledby': 'lockout-title' },
-    h('h2', { id: 'lockout-title' }, t('Confirm before the value', 'Confirme antes do valor')),
+    h('h2', { id: 'lockout-title' }, t('Confirm machine lockout', 'Confirme o bloqueio da máquina')),
     h('p', { id: 'lockout-why' }, t(
       'The value appears only after you confirm.',
       'O valor só aparece depois que você confirma.')),
@@ -378,6 +382,9 @@ function renderResult() {
   const waiting = state.view?.some(item => item.kind === 'lockout')
   if (state.view === null) {
     result.replaceChildren(h('p', { class: 'facts' }, t('Searching…', 'Buscando…')))
+  } else if (!state.view.length) {
+    result.replaceChildren(h('p', { class: 'facts' }, t(
+      'Press Ask to check this question.', 'Aperte Perguntar para consultar esta pergunta.')))
   } else if (waiting) {
     result.replaceChildren(lockoutStep())
   } else if (state.mode === 'compare') {
@@ -473,9 +480,25 @@ function submit() {
   reveal()
 }
 
+// Editing the text invalidates even a declaration whose request is still in flight.
+function requiresLockout() {
+  const preset = presetFor(state.asked)
+  return state.gate || (preset && LOCKOUT_PAIRS.has(pairKey(preset.id, versionById(state.version))))
+}
+
 function listen() {
   $('query').addEventListener('submit', event => { event.preventDefault(); submit() })
-  $('question').addEventListener('input', staleness)
+  $('question').addEventListener('input', () => {
+    if (requiresLockout()) {
+      ++sequence
+      nextFlight()
+      state.gate = null
+      state.view = []
+      state.asked = ''
+      $('status').textContent = ''
+      render()
+    } else staleness()
+  })
   $('question').addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit() }
   })
@@ -512,8 +535,8 @@ function listen() {
   onLanguage(() => {
     const preset = presetFor($('question').value)
     if (preset) $('question').value = preset[page.lang]
-    state.gate = null
-    run(state.mode === 'compare' ? 'compare' : 'answer')
+    if (requiresLockout()) run()
+    else render()
   })
   wide.addEventListener('change', () => { $('presets').open = wide.matches })
 }
