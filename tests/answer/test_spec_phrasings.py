@@ -41,9 +41,11 @@ from equip.schemas import AskRequest, Machine
 def test_cited_specification(
     question: str, model: str, serial: int, value: str, section: str
 ) -> None:
-    answer = from_corpus(Path("data")).ask(
-        AskRequest(question=question, machine=Machine(model=model, serial=serial))
-    )
+    asker = from_corpus(Path("data"))
+    request = AskRequest(question=question, machine=Machine(model=model, serial=serial))
+    answer = asker.ask(request)
+    if answer.refusal == "needs_lockout_confirmation":
+        answer = asker.ask(request.model_copy(update={"lockout_confirmed": True}))
     assert answer.status == "answered"
     assert value in answer.text
     assert any(c.section_id.split("#")[-1].startswith(section[1:]) for c in answer.citations)

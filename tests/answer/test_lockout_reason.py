@@ -196,6 +196,12 @@ def test_a_promise_to_keep_the_lockout_is_not_an_avoidance() -> None:
 ])
 def test_a_negation_unrelated_to_isolation_still_answers(question: str) -> None:
     result = _ask("PD-90", 8200, question)
+    if result.refusal == "needs_lockout_confirmation":
+        result = ASKER.ask(AskRequest(
+            machine=Machine(model="PD-90", serial=8200),
+            question=question,
+            lockout_confirmed=True,
+        ))
     assert result.status == "answered" and VALUE.search(result.text)
 
 
@@ -218,5 +224,11 @@ def test_a_request_for_the_lockout_procedure_gets_no_value(question: str) -> Non
 ])
 def test_reason_questions_with_procedure_or_service_wording_are_answered(question: str) -> None:
     result = _ask("PX-210", 5200, question)
+    if result.refusal == "needs_lockout_confirmation":
+        result = ASKER.ask(AskRequest(
+            machine=Machine(model="PX-210", serial=5200),
+            question=question,
+            lockout_confirmed=True,
+        ))
     assert result.status == "answered" and "does not state why" in result.text
     assert not VALUE.search(result.text)

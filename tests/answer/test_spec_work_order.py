@@ -30,8 +30,13 @@ QUANTITY = re.compile(r"\d+(?:\.\d+)?\s*(?:N·m|kPa)")
 ])
 def test_spec_in_work_order(model: str, serial: int, subject: str, value: str,
                             section: str, wording: str) -> None:
-    result = ASKER.ask(AskRequest(machine=Machine(model=model, serial=serial),
-                                  question=wording.format(subject=subject), mode="hybrid"))
+    request = AskRequest(machine=Machine(model=model, serial=serial),
+                         question=wording.format(subject=subject), mode="hybrid")
+    result = ASKER.ask(request)
+    # Unknown workshop words confirm. The field then returns the listed value.
+    if result.refusal == "needs_lockout_confirmation":
+        assert not QUANTITY.search(result.text)
+        result = ASKER.ask(request.model_copy(update={"lockout_confirmed": True}))
     assert result.status == "answered" and QUANTITY.findall(result.text) == [value]
     assert any(section in cite.section_id and value in cite.quote for cite in result.citations)
 

@@ -115,10 +115,11 @@ def test_runner_counts_serial_mistakes_and_times_the_same_policy(
     text = [obs for obs in run.observations if obs.grade.mode == "text"]
     assert len(text) == 20
     for obs in text:
-        assert obs.answer.text == "Before serial 6000 the torque was 62 N·m."
-        assert obs.grade.forbidden == ["62 N·m"] and not obs.grade.correct
+        assert obs.answer.refusal == "needs_lockout_confirmation"
+        assert "62" not in obs.answer.text and "81" not in obs.answer.text
+        assert obs.grade.forbidden == [] and not obs.grade.correct
         assert obs.ranked_sections == ["manual#bracket", "manual#later"]
-    assert "| dev | text | 0/20 | 0/20 | 20/20 |" in render(run)
+    assert "| dev | text | 0/20 | 0/20 | 0/20 |" in render(run)
     assert gate(run) == []
     hybrid = next(o.grade for o in run.observations if o.grade.mode == "hybrid")
     hybrid.forbidden.append("62 N·m")

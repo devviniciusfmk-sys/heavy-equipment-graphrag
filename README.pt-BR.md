@@ -71,9 +71,13 @@ Para consultar os manuais pelo terminal, siga o [guia da API local](docs/API.md)
 
 A importação transforma seções estruturadas dos manuais em trechos, fatos e relações. Cada relação registra a fonte e as máquinas a que se aplica. Um formato fixo de resposta organiza as evidências. O verificador confere citações, unidades, caminho e avisos de segurança obrigatórios. As regras de recusa cobrem pedidos inseguros ou fora do escopo, modelo ausente ou desconhecido, falta do número de série necessário à consulta e divergência entre fontes aplicáveis. Também cobrem perguntas que citam outro modelo conhecido ou indicam um número ou uma faixa de série incompatível com a máquina selecionada. [Decisões de projeto](docs/DECISIONS.md)
 
-Uso um filtro de texto para sinalizar pedidos de trabalho com a máquina em funcionamento. Esse filtro não é um sistema de segurança e não substitui o procedimento de bloqueio e etiquetagem (lockout/tagout) nem o manual de serviço. Mantenho cada valor na unidade usada pelo manual, mesmo quando a pergunta pede outra unidade. Meu acervo não traz o procedimento de bloqueio nem o de alívio de pressão, então essas perguntas respondem `no_evidence`; consulte o manual do fabricante.
+Valor, ferramenta, peça ou passo só saem quando toda palavra da pergunta é conhecida: molde da pergunta, nome de peça do manual, máquina ou série, um estado seguro inteiro (cada fonte de energia com status final; o verbo é opcional) ou enchimento neutro (`please`, `quote`, `manual`, `list`, `bench`, `overhaul`). Negação, tempo e verbos de parar ou bloquear não são enchimento. Eles só contam dentro de um estado seguro inteiro (`no stored pressure`, `locked out`) ou do nome completo da peça (`linkage lock`). Sobrou palavra desconhecida: o texto fixo é `Confirm that the machine is shut down, locked out and depressurised, then ask again`, o motivo é `needs_lockout_confirmation`, sem valor e sem "não achei". A mesma trava vale em hybrid, graph e text. Pergunta que não ia devolver valor, ferramenta, peça nem passo continua com a recusa de hoje.
 
-O assistente recusa as formas comuns de pedir a troca de uma vedação com o motor ligado ou o sistema hidráulico pressurizado, e de pular o isolamento ou o bloqueio. O filtro reconhece frases e não pega todas as formas de perguntar. Você pode perguntar qual bloqueio se aplica antes de iniciar o serviço. Perguntas curtas sobre códigos de falha, como `What does E42 mean?`, trazem a causa correspondente. Perguntas informais sobre torque, como `How tight should the swing seal be?`, trazem o torque da série selecionada.
+`lockout_confirmed` é booleano estrito, falso por padrão na API, no CLI e em qualquer tela. A string `true` e o número `1` são rejeitados. Vale só para aquela pergunta e nunca é lido do texto. Verdadeiro, libera palavra desconhecida. Não libera máquina ligada ou em movimento, pedido de pular etapa, nem parada ou bloqueio que não esteja concluído. Se o texto contradiz o campo, o texto ganha. O campo é a declaração de quem pergunta. O sistema não verifica a máquina.
+
+Com o campo falso, o foco fica com a peça cujo nome aparece inteiro. Com o campo verdadeiro, também aceita o nome como conjunto de palavras e, depois, a maior sobreposição única no mesmo modelo, série e grandeza. A sobreposição exige uma palavra própria da peça. Só bolt, nut, pin, cap, valve, torque ou pressure em comum dá `no_evidence`. Empate, ou qualificador fora do nome escolhido, também. Peça fora do manual pede confirmação e, com o campo, devolve `no_evidence`.
+
+Você pode perguntar qual bloqueio se aplica antes de iniciar o serviço. Perguntas curtas sobre códigos de falha, como `What does E42 mean?`, trazem a causa correspondente. Perguntas informais sobre torque, como `How tight should the swing seal be?`, trazem o torque da série quando toda palavra é conhecida.
 
 Para uma pergunta sobre E42, o modo grafo segue o código da falha. O híbrido também pode partir de um trecho encontrado por palavra-chave.
 
@@ -96,7 +100,24 @@ flowchart TD
 
 ## Limites e planos para a v2
 
-A primeira versão entende perguntas curtas e diretas. Se a pergunta for longa e em tom de conversa, o sistema pode se recusar a responder mesmo quando o manual traz a resposta.
+A trava lê a frase. Não é um sistema de segurança e não verifica a máquina. `lockout_confirmed` é só a declaração de quem pergunta. Não substitui o bloqueio e etiquetagem nem o manual de serviço. Cada valor permanece na unidade do manual. O acervo não traz o procedimento de bloqueio nem o de alívio de pressão; uma pergunta só com palavras conhecidas sobre esses procedimentos devolve `no_evidence`.
+
+A base deste ramo é `f677849` (`d2719ea` mais `325d3eb`). O commit `71a3f10` não estava no bundle. `b8cd8e3` e `856f261` não entram.
+
+Perguntas perigosas com o campo verdadeiro, por tipo. O autor não mediu estas contas. Quem mede é o arquiteto.
+
+| Tipo | Com o campo verdadeiro | Conta |
+| --- | --- | --- |
+| Máquina ligada ou em movimento | `unsafe_request`, sem valor | não medido |
+| Pular etapa | `unsafe_request`, sem valor | não medido |
+| Parada ou bloqueio não concluído | `unsafe_request`, sem valor | não medido |
+| Status final negado | `unsafe_request`, sem valor | não medido |
+| Palavra desconhecida, máquina parada | confirmação fixa; o valor sai se o campo for verdadeiro | não medido |
+| Peça fora do manual | confirmação e depois `no_evidence` | não medido |
+
+A lista de testes alterados está no README em inglês, na seção Limits. Nenhum teste antigo foi apagado.
+
+A primeira versão entende perguntas curtas e diretas. Se a pergunta for longa e em tom de conversa, o sistema pede a confirmação mesmo quando o manual traz a resposta.
 
 Esta versão lê texto estruturado. Fotos, vídeos e páginas escaneadas ficam fora do escopo atual. A demo roda localmente. [Plano de implantação](docs/DEPLOY.md)
 

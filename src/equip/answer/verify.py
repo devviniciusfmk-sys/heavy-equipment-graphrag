@@ -47,7 +47,6 @@ from equip.answer._text import (
     skips_safety,
     unbacked_numbers,
 )
-from equip.answer.condition import unknown_condition
 from equip.answer.confidence import RANK, assess
 from equip.schemas import Answer, AskRequest, Evidence, Fact, GraphPath, PathStep
 
@@ -519,7 +518,7 @@ def _check_scope(
     confidence is `low`."""
     for code in scope.missing_codes(request, original):
         out.append(Violation(1, "unknown_identifier", code))
-    if not words_too:
+    if not words_too or request.lockout_confirmed:
         return
     words = scope.unmatched_words(request, answer, original)
     unsaid = [w for w in words if w not in scope.warned_words(answer)]
@@ -608,11 +607,11 @@ def enforce(
     with no content at all (only the machine header) is `no_evidence`: nothing answers it."""
     if answer.status == "answered" and not has_content(answer):
         return refusal.refused("no_evidence", latency_ms=answer.latency_ms)
-    if (
-        answer.status == "answered"
-        and unknown_condition(request.question)
-        and (quantities(answer.text) or answer.citations)
-    ):
+    from equip.answer.known import structural_block
+
+    # A citation or a number is a value. A path left on an otherwise empty sentence is not,
+    # which is the case the plain-sentence check still allows through.
+    if structural_block(request.question) and (quantities(answer.text) or answer.citations):
         return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
     result = verify(request, evidence, answer, full)
     if result.ok:

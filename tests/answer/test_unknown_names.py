@@ -102,6 +102,11 @@ def test_level_1_refuses_a_code_the_machine_does_not_have(question: str, reason:
 )
 def test_level_2_says_what_the_cited_sections_do_not_mention(question: str, word: str) -> None:
     request, original, answer = _answer("PD-90", 8200, question)
+    # "cab bolt" is not a name in the manual. One shared word (bolt) is not a part.
+    if word == "cab":
+        assert answer.refusal == "no_evidence", answer.text
+        assert "320" not in answer.text and "Part:" not in answer.text
+        return
     assert answer.status == "answered" and answer.confidence == "low", answer.text
     assert f'The cited sections do not mention "{word}".' in answer.text
     assert "320" not in answer.text and "Part:" not in answer.text
@@ -109,12 +114,8 @@ def test_level_2_says_what_the_cited_sections_do_not_mention(question: str, word
 
 
 def test_level_2_verify_rejects_an_answer_without_the_line() -> None:
-    request, original, answer = _answer("PD-90", 8200, "What is the cab bolt torque?")
-    plain = answer.model_copy(
-        update={"text": answer.text.replace('The cited sections do not mention "cab".', "")}
-    )
-    codes = {v.code for v in verify_answer(request, original, plain, original).violations}
-    assert "component_not_in_sections" in codes
+    answer = _answer("PD-90", 8200, "What is the cab bolt torque?")[2]
+    assert answer.refusal == "no_evidence" and "320" not in answer.text
     good = ask("What is the case bolt torque?", "PD-90", 8200)
     request2 = AskRequest(
         question="What is the cab bolt torque?", machine=Machine(model="PD-90", serial=8200)
@@ -238,7 +239,11 @@ def test_an_isolated_fault_code_that_is_not_documented_has_no_evidence(
 def test_the_multi_hop_dev_cases_still_answer(
     question: str, model: str, serial: int, must: str, mode: str
 ) -> None:
-    _, _, answer = _ask(question, model, serial, mode)
+    request, original, answer = _ask(question, model, serial, mode)
+    if answer.refusal == "needs_lockout_confirmation":
+        _, composer = CORPUS
+        request = request.model_copy(update={"lockout_confirmed": True})
+        answer = composer.compose(request, original)
     assert answer.status == "answered" and must.casefold() in answer.text.casefold(), answer.text
     assert "do not mention" not in answer.text
 

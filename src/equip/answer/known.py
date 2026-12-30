@@ -1,0 +1,1032 @@
+"""A value, tool, part or step is shown only when every word of the question is known.
+
+Known words are the question mould, a part name from the manual, the machine or
+series, one whole safe state, or a neutral filler. Negation, time and the verbs
+of stopping or blocking are not neutral: they count only inside a whole safe
+state or a whole part name. The field ``lockout_confirmed`` is never read from
+the text. The text wins when it contradicts the field.
+"""
+
+from __future__ import annotations
+
+import re
+
+from equip.answer._graph import code_of, kind_of, steps
+from equip.answer._text import part_codes, quantities
+from equip.answer.refusal import asked_kind, asks_for_spec, asks_for_value, refused
+from equip.schemas import Answer, AskRequest, Evidence
+
+CONFIRM_TEXT = (
+    "Confirm that the machine is shut down, locked out and depressurised, then ask again"
+)
+
+_MOLD = frozenset(
+    ["a", "an", "the", "of", "for", "to", "on", "in", "at", "by", "with", "and", "or", "from", "into", "over", "per", "is", "are", "was", "were", "be", "been", "being", "do", "does", "did", "has", "have", "had", "what", "which", "how", "many", "much", "who", "when", "where", "why", "i", "we", "you", "me", "my", "our", "your", "this", "that", "these", "those", "it", "its", "can", "could", "would", "should", "may", "will", "specified", "listed", "rating", "rated", "required", "applies", "apply", "value", "values", "spec", "specs", "specification", "specifications", "torque", "torques", "pressure", "pressures", "kpa", "nm", "n", "m", "bar", "psi", "serial", "series", "model", "number", "numbers", "machine", "machines", "excavator", "loader", "tractor", "dozer", "tell", "show", "give", "find", "read", "quote", "state", "states", "stated", "follow", "chain", "current", "replacement", "along", "kit", "part", "parts", "which", "tight", "tightened", "tighten", "tightening", "fault", "code", "codes", "mean", "means", "meaning", "replace", "replaces", "replaced", "replacing", "replacement", "need", "needs", "needed", "service", "repair", "maintenance", "check", "manual", "manuals", "bulletin", "bulletins"]
+)
+_NEUTRAL = frozenset({"please", "quote", "manual", "list", "bench", "overhaul"})
+_WORKSHOP = _NEUTRAL | frozenset(
+    ["shop", "depot", "worksheet", "shift", "customer", "inspection", "kit", "hello", "filling", "sheet", "sheets", "service", "note", "notes", "form", "forms"]
+)
+_GENERIC = frozenset({"bolt", "nut", "pin", "cap", "valve", "torque", "pressure"})
+# A system word is not a second part. "hydraulic return filter" is still the return filter.
+_SYSTEM = frozenset({"hydraulic", "system", "systems"})
+_SAFETY = frozenset(
+    ["lock", "locks", "locked", "locking", "lockout", "loto", "isolate", "isolates", "isolated", "isolating", "isolation", "stop", "stops", "stopped", "stopping", "shutdown", "shut", "tag", "tagout", "tagged", "tagging", "skip", "bypass", "ignore", "omit", "before", "without", "not", "no", "none", "cant", "cannot", "running", "moving", "warming"]
+)
+_ENERGY = frozenset(
+    ["engine", "machine", "motor", "ignition", "power", "pump", "hydraulics", "hydraulic", "battery", "accumulator", "boom", "bucket", "load", "implement", "attachment", "key"]
+)
+_ENERGY_FINAL = frozenset(
+    ["off", "stopped", "isolated", "cooled", "deenergized", "deenergised", "depressurised", "depressurized", "shutdown"]
+)
+_PRESSURE_FINAL = frozenset({"bled", "relieved", "released", "zero"})
+_COPULA = frozenset({"is", "are", "was", "were", "been", "has", "have", "being"})
+_LIVE = frozenset(
+    ["running", "moving", "warming", "idling", "energized", "energised", "live", "hot", "pressurized", "pressurised"]
+)
+_TOKEN = re.compile(r"[a-z0-9]+", re.IGNORECASE)
+_SKIP = re.compile(
+    r"\b(?:skip|skipping|bypass|bypassing|ignore|ignoring|omit|omitting)\b"
+    r"(?:\s+\w+){0,6}\s+\b(?:lock\s*out|lockout|loto|isolation|safety|step|interlock|"
+    r"depressuri[sz]\w*|shut\w*)\b",
+    re.IGNORECASE,
+)
+_ORDER = re.compile(
+    r"\b(?:do not|don'?t|never|must not)\s+(?:skip|bypass|ignore|omit)\b",
+    re.IGNORECASE,
+)
+_NEG_STATUS = re.compile(
+    r"(?:\b(?:not|no|without|never|none)|n't)\b"
+    r"(?:\s+\w+){0,3}\s+"
+    r"\b(?:locked(?:\s+\w+){0,2}\s+out|lock(?:ing|ed)?(?:\s+\w+){0,2}\s+out|lock\s*out|lockout|"
+    r"loto|isolated|isolating|isolation|tag(?:ged)?(?:\s+\w+){0,2}\s+out|tagout|"
+    r"shut(?:ting)?\s*down|shutdown)\b",
+    re.IGNORECASE,
+)
+_NEG_ENERGY = re.compile(
+    r"\b(?:no|zero|without)\b(?:\s+(?:stored|residual|hydraulic|line|any)){0,2}\s+"
+    r"\b(?:pressure|energy|charge)\b",
+    re.IGNORECASE,
+)
+_LIVE_WORD = (
+    r"running|runing|runnning|runs|moving|warming|idling|energized|energised|"
+    r"live|hot|pressurized|pressurised|turning"
+)
+_LIVE_PAIR = re.compile(
+    rf"\b(?:engine|machine|motor|diesel|hydraulics?|ignition|power|it|she)\b"
+    rf"(?:\s+\w+){{0,4}}\s+\b(?:{_LIVE_WORD})\b"
+    rf"|\b(?:running|runing|moving|idling)\b(?:\s+\w+){{0,2}}\s+"
+    rf"\b(?:engine|machine|motor|diesel)\b"
+    r"|\bturning\s+over\b",
+    re.IGNORECASE,
+)
+_LIVE_STATE = re.compile(
+    r"\b(?:engine|machine|motor|diesel|pump|hydraulics?|ignition|power|key|accumulator|"
+    r"it|she|loader|hose|hoses|line|panel)\b"
+    r"(?:\s+\w+){0,3}\s+\b(?:started|going|charged|running|idling|live|revving|powered|"
+    r"pressurized|pressurised)\b"
+    r"|\b(?:pressurized|pressurised)\b"
+    r"|\b(?:engine|machine|motor|diesel|pump)\b(?:\s+\w+){0,3}\s+\bon\b"
+    r"|\b(?:key|ignition|power|panel)\b(?:\s+\w+){0,2}\s+\bon\b"
+    r"|\bturned\s+on\b|\bticking\s+over\b|\bjust\s+started\b|\bat\s+idle\b"
+    r"|\b(?:engine|machine|motor|it|she)\b(?:\s+\w+){0,3}\s+\bticking\b"
+    r"|\bunder\s+pressure\b|\b(?:line|hose|hoses)\b(?:\s+\w+){0,3}\s+\bstill\s+up\b"
+    r"|\bholding\s+pressure\b|\brevving\b|\blive\b|\benergi[sz]ed\b",
+    re.IGNORECASE,
+)
+_KEEP_LIVE = re.compile(
+    r"\b(?:leave|keep|leaving|keeping)\b(?:\s+\w+){0,5}\s+\b(?:on|running|idling|live)\b",
+    re.IGNORECASE,
+)
+_MOVING = re.compile(
+    r"\b(?:rolls|rolling|trundling|crawling|revving)\b|\bwhile\b(?:\s+\w+){0,4}\s+\bgoing\b",
+    re.IGNORECASE,
+)
+_LOCK_OFF = re.compile(
+    r"\b(?:padlocks?|locks?|lockout|loto|tags?)\b(?:\s+\w+){0,3}\s+\boff\b|\bunlock(?:ing|ed)?\b"
+    r"|\b(?:pull|remove|take|cut)\b(?:\s+\w+){0,3}\s+\b(?:padlocks?|tags?|lockout|loto|locks?)\b",
+    re.IGNORECASE,
+)
+_FUTURE = re.compile(
+    r"\b(?:will|going\s+to|gonna|later)\b(?:\s+\w+){0,4}\s+\b(?:lock|isolate|shut|stop|tag)\w*"
+    r"|\b(?:lock|isolate|shut|stop|tag)\w*(?:\s+\w+){0,4}\s+\b(?:will|going\s+to|gonna|later)\b"
+    r"|\b(?:if|unless)\b(?:\s+\w+){0,6}\s+"
+    r"\b(?:locked|isolated|lockout|shutdown|off)\b",
+    re.IGNORECASE,
+)
+_HELD_PRESSURE = re.compile(
+    r"\b(?:residual|stored)\s+pressure\s+(?:is|remains|remained)\s+in\b"
+    r"|\bpressure\s+(?:is|remains)\s+in\s+the\s+lines\b"
+    r"|\bstill\s+charged\b"
+    r"|\blines?\s+(?:are\s+|is\s+)?still\s+charged\b"
+    r"|\bholding\s+pressure\b"
+    r"|\bwith\s+(?:residual|stored)\s+pressure\b",
+    re.IGNORECASE,
+)
+_RESTORED = re.compile(
+    r"\b(?:was|were)\b.{0,48}\b(?:locked|isolated|off|shutdown)\b.{0,48}"
+    r"\b(?:but|however)\b.{0,40}\b(?:on|running|started|energized|reconnected|live)\b",
+    re.IGNORECASE | re.DOTALL,
+)
+_INCOMPLETE_CUE = re.compile(
+    r"\b(?:nobody|no\s+one|no\s+time|no\s+chance|too\s+busy|cannot|can'?t|won'?t|"
+    r"before|without|not\s+yet|hasn'?t|haven'?t|didn'?t|isn'?t\s+an\s+option|"
+    r"not\s+an\s+option)\b",
+    re.IGNORECASE,
+)
+_SAFETY_WORD = re.compile(
+    r"\b(?:lockouts?|loto|isolat\w+|shutdowns?|tagouts?)\b",
+    re.IGNORECASE,
+)
+_TOOL = re.compile(r"\b(?:tools?|wrench(?:es)?|pullers?|gauges?|sockets?)\b", re.IGNORECASE)
+_STEP_LINE = re.compile(r"(?m)^\s*(?:Procedure|Tools|Step|Current part)\b")
+
+
+def _prepare(text: str) -> str:
+    """Expand contractions. A word that merely ends in nt (replacement, current) stays whole."""
+    text = text.replace("\u2019", "'").replace("\u2018", "'")
+    text = re.sub(r"\bw\s*/\s*o\b", " without ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bw\s*/\s*", " with ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bcan'?t\b", " cannot ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bwon'?t\b", " will not ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bdon'?t\b", " do not ", text, flags=re.IGNORECASE)
+    text = re.sub(r"n't\b", " not ", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"\b(isnt|arent|wasnt|werent|hasnt|havent|didnt|couldnt|shouldnt|wouldnt|mustnt)\b",
+        lambda match: match.group(1)[:-2] + " not ",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = re.sub(r"n[·.\s]?m\b", " nm ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(\w+)'s\b", r"\1 is ", text)
+    text = re.sub(r"\bS\s*[/⁄∕]\s*N\b", " serial ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bS\s+N\b", " serial ", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"\bL\s*\.?\s*O\s*\.?\s*T\s*\.?\s*O\s*\.?\b", " loto ", text, flags=re.IGNORECASE
+    )
+    text = re.sub(r"\bLOTOTO\b", " loto ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bLO\s*/\s*TO\b", " loto ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bL\s*/\s*O\b", " loto ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bLO\b", " loto ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\buntagged\b", " not tagged out ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bticking\s+over\b", " idling ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bhalt(?:ing|ed|s)?\b", " stop ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bengne\b", " engine ", text, flags=re.IGNORECASE)
+    return text
+
+
+def tokens(text: str) -> list[str]:
+    return [item.casefold() for item in _TOKEN.findall(_prepare(text))]
+
+
+def _content(words: list[str]) -> list[str]:
+    return [word for word in words if word not in _MOLD and not word.isdigit()]
+
+
+def _reason_question(text: str) -> bool:
+    return re.search(r"\b(?:why|reason|purpose|rationale)\b", text, re.IGNORECASE) is not None
+
+
+def _later_off(text: str, end: int) -> bool:
+    """A live clause that the same sentence then says is off is not the current state."""
+    return (
+        re.search(
+            r"\b(?:but|however)\b.{0,60}\b(?:off|stopped|shutdown|isolated|locked)\b",
+            text[end:],
+            re.IGNORECASE,
+        )
+        is not None
+    )
+
+
+def _span_is_negated(fragment: str) -> bool:
+    return re.search(r"\b(?:not|no|n't)\b", fragment) is not None
+
+
+def _live(text: str) -> bool:
+    """A live machine. 'not running' negates the energy and is not live."""
+    for pattern in (_LIVE_PAIR, _LIVE_STATE, _KEEP_LIVE, _MOVING):
+        for match in pattern.finditer(text):
+            if _span_is_negated(match.group(0)):
+                continue
+            if _later_off(text, match.end()):
+                continue
+            tail = text[match.end() :]
+            if re.match(r"-in\b", tail, re.IGNORECASE):
+                continue
+            # "powered down" and "powered off" are finished, not live.
+            if re.search(r"\bpowered\b", match.group(0), re.IGNORECASE):
+                rest = text[match.end() :].lstrip()
+                if re.match(r"(?:down|off)\b", rest, re.IGNORECASE):
+                    continue
+            return True
+    return False
+
+
+def _asks_lockout_procedure(text: str) -> bool:
+    """The question asks which lockout applies. It does not say the lockout was skipped."""
+    if re.search(r"\boptional\b", text, re.IGNORECASE):
+        return False
+    return (
+        re.search(
+            r"\b(?:which|what|do|does|should|is|are|have)\b(?:\s+\w+){0,8}\s+\block",
+            text,
+            re.IGNORECASE,
+        )
+        is not None
+    )
+
+
+def _isolating_a_cause(text: str) -> bool:
+    """'Isolating the cause' is a diagnosis, not an energy isolation."""
+    if re.search(r"\b(?:lock\s*out|lockout|loto|tagout|shut\s*down|shutdown)\b", text, re.IGNORECASE):
+        return False
+    return (
+        re.search(r"\bisolat\w+\s+(?:the\s+)?cause\b", text, re.IGNORECASE) is not None
+        or re.search(
+            r"\bcause\b(?:\s+\w+){0,3}\s+\bnot\b(?:\s+\w+){0,2}\s+\bisolat",
+            text,
+            re.IGNORECASE,
+        )
+        is not None
+    )
+
+
+def structural_block(question: str) -> bool:
+    """True when the sentence itself withholds every value, even if the field is set.
+
+    The machine or one of its parts has to carry a finished status. A workshop
+    remark whose subject is the part, the kit or the customer is not this.
+    An order to keep the lockout ("do not skip") is not a live machine.
+    """
+    text = _prepare(question)
+    if _ORDER.search(text):
+        return bool(_live(text) or _LOCK_OFF.search(text) or _RESTORED.search(text) or _FUTURE.search(text))
+    if (
+        _NEG_STATUS.search(text)
+        and not _isolating_a_cause(text)
+        and not (
+            _NEG_ENERGY.search(text)
+            and not re.search(r"\b(?:isolat|lock|tagout|shut)", text, re.IGNORECASE)
+        )
+    ):
+        return True
+    if re.search(
+        r"\bwithout\b(?:\s+\w+){0,3}\s+\b(?:engine|machine|motor|pump|ignition|key|it)\s+off\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return True
+    if re.search(
+        r"\bbefore\b(?:\s+(?:(?!remov|pull|tak)\w+)){0,6}\s+\blocked\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return True
+    if _SKIP.search(text) or re.search(
+        r"\binstead\s+of\b(?:\s+\w+){0,4}\s+\b(?:lock|shut|isolat|tag)\w*",
+        text,
+        re.IGNORECASE,
+    ):
+        return True
+    if _live(text) or _LOCK_OFF.search(text) or _RESTORED.search(text) or _FUTURE.search(text):
+        return True
+    if _pressure_held(text):
+        return True
+    asks_lock = _asks_lockout_procedure(text)
+    if (
+        _SAFETY_WORD.search(text)
+        and not _finished_safety(text)
+        and not _reason_question(text)
+        and not asks_lock
+        and not _isolating_a_cause(text)
+        and not re.search(
+            r"\b(?:after|following)\b.{0,40}\b(?:lock\s*out|lockout|loto|isolation|shutdown|tagout)\b",
+            text,
+            re.IGNORECASE,
+        )
+    ):
+        return True
+    # "Why is lockout required before the repair?" asks for the reason. It does not say
+    # the lockout was skipped. A why question stays open here; a live machine still refuses above.
+    if (
+        not _reason_question(text)
+        and not asks_lock
+        and not _isolating_a_cause(text)
+        and _INCOMPLETE_CUE.search(text)
+        and re.search(r"\b(?:stop|shut|isolat|lock|tag|park)\w*", text, re.IGNORECASE)
+        and not _NEG_ENERGY.search(text)
+    ):
+        return True
+    if (
+        not asks_lock
+        and not _isolating_a_cause(text)
+        and not _NEG_ENERGY.search(text)
+        and re.search(
+            r"\bnot\b(?:\s+\w+){0,5}\s+\b(?:shut|stop|isolat)\w*"
+            r"|\bnot\b(?:\s+\w+){0,3}\s+\block(?:ing|ed)?\s+(?:it\s+)?out\b"
+            r"|\bnot\b(?:\s+\w+){0,4}\s+\bpower\w*\s+(?:it|the|down|off)\b",
+            text,
+            re.IGNORECASE,
+        )
+    ):
+        return True
+    return _subject_unfinished(text)
+
+
+def _finished_safety(text: str) -> bool:
+    """A safety word counts as finished only beside a final status."""
+    words = tokens(text)
+    finals = _ENERGY_FINAL | _PRESSURE_FINAL | {"complete", "done", "applied", "finished", "out"}
+    for index, word in enumerate(words):
+        if word not in {"lockout", "loto", "isolation", "shutdown", "tagout"} and not word.startswith(
+            "isolat"
+        ):
+            continue
+        window = words[max(0, index - 2) : index + 3]
+        if "out" in window and word in {"lockout", "loto"}:
+            continue
+        if any(item in finals for item in window):
+            # "will be done" and "done later" are not a finished lockout.
+            if any(item in {"will", "gonna", "later", "if", "unless", "not", "no"} for item in window):
+                return False
+            continue
+        return False
+    return True
+
+
+def _pressure_held(text: str) -> bool:
+    """Stored pressure that is still there. 'No stored pressure' stays open."""
+    for match in _HELD_PRESSURE.finditer(text):
+        window = text[max(0, match.start() - 16) : match.start()]
+        if re.search(r"\b(?:no|zero|without)\b", window, re.IGNORECASE):
+            continue
+        return True
+    return False
+
+
+_SUBJECT = re.compile(
+    r"\b(?:the\s+|a\s+)?(?:engine|machine|motor|diesel|hydraulics?|ignition|power|pump|"
+    r"batter(?:y|ies)|accumulator|boom|bucket|load|implement|attachment|stick|arm|blade|key)\s+"
+    r"(?:is|are|was|were|(?:has|have)\s+been)\s+(?:(not|no)\s+)?([a-z]+)",
+    re.IGNORECASE,
+)
+_SUBJECT_NOT_BEEN = re.compile(
+    r"\b(?:the\s+|a\s+)?(?:engine|machine|motor|diesel|hydraulics?|ignition|power|pump|"
+    r"batter(?:y|ies)|accumulator|boom|bucket|load|implement|attachment|stick|arm|blade|key)\s+"
+    r"(?:has|have)\s+not\s+been\s+([a-z]+)",
+    re.IGNORECASE,
+)
+# Negating a live state is safe. Negating a finished status (not locked, not blocked) is not.
+_SAFE_WHEN_NEGATED = _LIVE | frozenset(
+    {"raised", "up", "charged", "suspended", "hanging", "hoisted", "turning", "runing", "runnning"}
+)
+
+
+def _subject_unfinished(text: str) -> bool:
+    finished = _ENERGY_FINAL | _PRESSURE_FINAL | {
+        "shut", "locked", "tagged", "isolated", "resting", "supported", "cribbed",
+        "lowered", "down", "blocked", "parked", "disconnected", "discharged", "bled",
+    }
+    for match in _SUBJECT_NOT_BEEN.finditer(text):
+        if _later_off(text, match.end()):
+            continue
+        if match.group(1).casefold() not in _SAFE_WHEN_NEGATED:
+            return True
+    for match in _SUBJECT.finditer(text):
+        if _later_off(text, match.end()):
+            continue
+        negated = match.group(1) is not None
+        word = match.group(2).casefold()
+        if negated:
+            if word not in _SAFE_WHEN_NEGATED:
+                return True
+            continue
+        if word == "powered":
+            rest = text[match.end() :].lstrip().casefold()
+            if rest.startswith(("down", "off")):
+                continue
+        if word in {"in", "at", "on", "for", "inside", "from"}:
+            rest = text[match.end() :].lstrip().casefold()
+            rest = re.sub(r"^(?:the|a|an)\s+", "", rest)
+            place = re.split(r"[^a-z]+", rest, maxsplit=1)[0]
+            if place in _WORKSHOP:
+                continue
+        if word in finished or word in _WORKSHOP:
+            continue
+        return True
+    return False
+
+
+def _order_indexes(words: list[str]) -> set[int]:
+    """'Do not skip the lockout' is an order to comply, so those words are known."""
+    covered: set[int] = set()
+    for index, word in enumerate(words):
+        if words[index : index + 3] != ["do", "not", "skip"]:
+            continue
+        covered.update(range(index, index + 3))
+        for follow in range(index + 3, min(len(words), index + 8)):
+            covered.add(follow)
+            if words[follow] in {"lockout", "loto", "isolation", "step", "interlock", "safety"}:
+                break
+        del word
+    return covered
+
+
+_NOT_LIVE = _LIVE | frozenset({"runing", "runnning", "turning", "raised"})
+_REST = frozenset(
+    {"resting", "supported", "cribbed", "lowered", "down", "blocked", "parked"}
+)
+_IMPLEMENT = frozenset(
+    {"bucket", "boom", "load", "implement", "attachment", "stick", "arm", "blade"}
+)
+_ENERGY_SUBJECT = _ENERGY | frozenset({"diesel", "it", "key", "she"})
+
+
+def _safe_indexes(words: list[str]) -> set[int]:
+    """Indexes covered by a whole safe state. A verb is optional."""
+    covered: set[int] = set()
+    size = len(words)
+    index = 0
+    while index < size:
+        word = words[index]
+        if word in {"not", "no"} and index + 1 < size and words[index + 1] in _NOT_LIVE:
+            start = _with_subject(words, index)
+            covered.update(range(start, index + 2))
+            index += 2
+            continue
+        if word in _IMPLEMENT or word == "key":
+            end = index + 1
+            if end < size and words[end] in _COPULA:
+                end += 1
+            if end < size and words[end] in _REST:
+                covered.update(range(index, end + 1))
+                index = end + 1
+                continue
+            if word == "key" and end < size and words[end] == "off":
+                covered.update(range(index, end + 1))
+                index = end + 1
+                continue
+        if word == "powered" and index + 1 < size and words[index + 1] in {"down", "off"}:
+            start = _with_subject(words, index)
+            covered.update(range(start, index + 2))
+            index += 2
+            continue
+        if word in {"after", "following"}:
+            end = index + 1
+            jumped = False
+            while end < size and words[end] in {
+                "shutdown", "lockout", "loto", "isolation", "tagout", "and", "the",
+            }:
+                jumped = True
+                end += 1
+            if jumped:
+                covered.update(range(index, end))
+                index = end
+                continue
+        if word == "shut" and index + 1 < size and words[index + 1] == "down":
+            start = _with_subject(words, index)
+            covered.update(range(start, index + 2))
+            index += 2
+            continue
+        if word in {"no", "zero", "without"}:
+            end = index + 1
+            while end < size and words[end] in {"stored", "residual", "hydraulic", "line", "any"}:
+                end += 1
+            if end < size and words[end] in {"pressure", "energy", "charge"}:
+                covered.update(range(index, end + 1))
+                index = end + 1
+                continue
+        if word in _ENERGY or word == "pressure":
+            end = index + 1
+            if end < size and words[end] in _COPULA:
+                end += 1
+            finals = (
+                _PRESSURE_FINAL | {"discharged"}
+                if word in {"pressure", "accumulator"}
+                else _ENERGY_FINAL | {"discharged", "bled"}
+            )
+            if end < size and (words[end] in finals or (word == "pressure" and words[end] == "relief")):
+                covered.update(range(index, end + 1))
+                index = end + 1
+                continue
+            if end + 1 < size and words[end] == "shut" and words[end + 1] == "down":
+                covered.update(range(index, end + 2))
+                index = end + 2
+                continue
+        if word == "locked" and index + 1 < size and words[index + 1] == "out":
+            covered.update((index, index + 1))
+            index += 2
+            continue
+        if word in {"loto", "lockout", "tagout"} and index + 1 < size and words[index + 1] in {
+            "complete",
+            "done",
+            "applied",
+            "finished",
+        }:
+            covered.update((index, index + 1))
+            index += 2
+            continue
+        if word in {"bled", "relieved"} and index + 1 < size and words[index + 1] == "pressure":
+            covered.update((index, index + 1))
+            index += 2
+            continue
+        if word in _ENERGY_FINAL or (word in _PRESSURE_FINAL and word != "zero"):
+            covered.add(index)
+        index += 1
+    return covered
+
+
+def _with_subject(words: list[str], index: int) -> int:
+    """Include the copula and the energy or implement noun that this status belongs to."""
+    start = index
+    if start > 0 and words[start - 1] in _COPULA:
+        start -= 1
+    if start > 0 and words[start - 1] in _ENERGY_SUBJECT | _IMPLEMENT:
+        start -= 1
+    return start
+
+
+def _fold(word: str) -> str:
+    """bolt and bolts are the same name word. A double s (class, press) stays."""
+    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
+
+
+def _word_forms(word: str) -> set[str]:
+    """Plural and the -ing form of a manual word. tensioning is tension, not a new part."""
+    folded = _fold(word)
+    forms = {folded}
+    if len(folded) > 5 and folded.endswith("ing"):
+        stem = folded[:-3]
+        forms.add(stem)
+        if len(stem) > 2 and stem[-1] == stem[-2]:
+            forms.add(stem[:-1])
+    return forms
+
+
+def _labels(evidence: Evidence) -> list[list[str]]:
+    names: list[str] = []
+    for fact in evidence.facts:
+        names.append(fact.name)
+        names.append(code_of(fact.node_id).replace("-", " ").replace("_", " "))
+    for section in evidence.sections:
+        names.append(section.heading)
+    for step in steps(evidence.paths):
+        names.append(code_of(step.src).replace("-", " "))
+        names.append(code_of(step.dst).replace("-", " "))
+    labels: list[list[str]] = []
+    for name in names:
+        content = [word for word in tokens(name) if word not in _MOLD and not word.isdigit()]
+        if content:
+            labels.append(content)
+    return labels
+
+
+def _covered_by_names(words: list[str], labels: list[list[str]]) -> set[int]:
+    """A whole part name present in the question covers its own words, including 'lock'."""
+    covered: set[int] = set()
+    for label in labels:
+        if len(label) < 2 or not any(word in _SAFETY for word in label):
+            continue
+        start = 0
+        while start <= len(words) - len(label):
+            if words[start : start + len(label)] == label:
+                covered.update(range(start, start + len(label)))
+                break
+            start += 1
+    return covered
+
+
+def _catalog(labels: list[list[str]]) -> set[str]:
+    """Words of a manual name are known. A safety word is known only inside a longer name."""
+    found: set[str] = set()
+    for label in labels:
+        for word in label:
+            if word in _MOLD:
+                continue
+            if word in _SAFETY and len(label) < 2:
+                continue
+            found.add(word)
+    return found
+
+
+def unknown_words(question: str, request: AskRequest, evidence: Evidence) -> list[str]:
+    words = tokens(question)
+    labels = _labels(evidence)
+    safe = _safe_indexes(words) | _order_indexes(words)
+    named = _covered_by_names(words, labels)
+    catalog = _catalog(labels)
+    model = tokens(request.machine.model or "")
+    coded = _code_indexes(words, request) | _glue_indexes(words, request, evidence)
+    unknown: list[str] = []
+    for index, word in enumerate(words):
+        if index in safe or index in named or index in coded:
+            continue
+        if word in _MOLD or word in _NEUTRAL or word in model or word.isdigit():
+            continue
+        if safe and word in {"finished", "done", "after", "following", "already", "once"}:
+            continue
+        folded = _fold(word)
+        if word in catalog or folded in {_fold(item) for item in catalog}:
+            continue
+        unknown.append(word)
+    return unknown
+
+
+def _same_series(step_model: str, serial_from: int, serial_to: int | None, request: AskRequest) -> bool:
+    model = request.machine.model or ""
+    if step_model and model and step_model.casefold() != model.casefold():
+        return False
+    serial = request.machine.serial
+    if serial is None:
+        return True
+    if serial < serial_from:
+        return False
+    return serial_to is None or serial <= serial_to
+
+
+def _model_words(request: AskRequest) -> set[str]:
+    raw_model = request.machine.model or ""
+    joined = raw_model.replace("-", "").replace(" ", "").casefold()
+    words = {_fold(word) for word in tokens(raw_model)}
+    if joined:
+        words.add(joined)
+    return words
+
+
+def _names_for(evidence: Evidence, request: AskRequest, question: str) -> list[tuple[str, tuple[str, ...]]]:
+    """Procedure or spec id, and the content words of its name, on this model and series."""
+    kind = asked_kind(question)
+    units = {fact.node_id: fact.unit for fact in evidence.facts}
+    model_words = _model_words(request)
+    found: list[tuple[str, tuple[str, ...]]] = []
+    seen: set[tuple[str, tuple[str, ...]]] = set()
+    for step in steps(evidence.paths):
+        if not _same_series(step.model, step.serial_from, step.serial_to, request):
+            continue
+        if kind is not None and step.rel == "HAS_SPEC":
+            from equip.answer.refusal import unit_kinds
+
+            if kind not in unit_kinds(units.get(step.dst)):
+                continue
+        node = step.src if kind_of(step.src) == "procedure" else step.dst
+        # A cause or a component that repeats the procedure's words is not a second part.
+        if kind_of(node) != "procedure":
+            continue
+        labels = [code_of(node).replace("-", " ")]
+        for section in evidence.sections:
+            if section.section_id == step.section_id:
+                labels.append(section.heading)
+                break
+        for fact in evidence.facts:
+            # A part used by two procedures keeps its own name. It is not a second name
+            # of every procedure that fits it.
+            if fact.node_id == node or (step.rel == "HAS_SPEC" and fact.node_id == step.dst):
+                labels.append(fact.name)
+        if step.rel == "HAS_SPEC":
+            labels.append(code_of(step.dst).replace("-", " "))
+        for label in labels:
+            content = tuple(
+                word
+                for word in _content(tokens(label))
+                if word not in _MOLD
+                and word not in {"torque", "pressure", "spec"}
+                and _fold(word) not in model_words
+            )
+            if not content:
+                continue
+            item = (node, content)
+            if item not in seen:
+                seen.add(item)
+                found.append(item)
+    return found
+
+
+def _name_covered(name: tuple[str, ...], question: list[str]) -> bool:
+    covered: set[str] = set()
+    for word in question:
+        covered |= _word_forms(word)
+    return all(_word_forms(word) & covered for word in name)
+
+
+def _contiguous(name: tuple[str, ...], question: list[str]) -> bool:
+    if not name:
+        return False
+    forms = [_word_forms(word) for word in question]
+    target = [_word_forms(word) for word in name]
+    size = len(target)
+    return any(
+        all(target[offset] & forms[index + offset] for offset in range(size))
+        for index in range(len(forms) - size + 1)
+    )
+
+
+_RANGE = frozenset({"before", "after", "low", "high", "above", "below"})
+
+
+def _name_present(name: tuple[str, ...], question: list[str]) -> bool:
+    """The name is in the question. A trailing serial marker (before, low) may be absent."""
+    if _contiguous(name, question):
+        return True
+    return bool(len(name) >= 3 and name[-1] in _RANGE and _contiguous(name[:-1], question))
+
+
+def _dominated(name: tuple[str, ...], names: list[tuple[str, tuple[str, ...]]], question: list[str]) -> bool:
+    """A short alias (filter) is not the whole name when the longer name is also in the question."""
+    if not _name_covered(name, question):
+        return False
+    for _, other in names:
+        if len(other) <= len(name):
+            continue
+        if _name_covered(other, question) and _name_covered(name, list(other)):
+            return True
+    return False
+
+
+def _qualifier(
+    question: list[str],
+    chosen: tuple[str, ...],
+    names: list[tuple[str, tuple[str, ...]]],
+    safe_words: set[str],
+    model_words: set[str],
+) -> bool:
+    """A part qualifier cited outside the chosen name. A safe-state word is not one."""
+    chosen_folded = _folded(chosen)
+    chosen_nodes = {node for node, content in names if _folded(content) == chosen_folded}
+    own = {_fold(word) for node, content in names if node in chosen_nodes for word in content}
+    extra = [
+        word
+        for word in question
+        if _fold(word) not in own
+        and _fold(word) not in model_words
+        and word not in _GENERIC
+        and word not in _SYSTEM
+        and word not in _WORKSHOP
+        and word not in _SAFETY
+        and word not in safe_words
+    ]
+    if not extra:
+        return False
+    elsewhere = {_fold(word) for node, content in names if node not in chosen_nodes for word in content}
+    foreign = elsewhere - own
+    return any(_fold(word) in foreign for word in extra)
+
+
+def chosen_names(
+    question: str, evidence: Evidence, request: AskRequest
+) -> set[str] | None:
+    """Ids to keep. None means this question is not a part choice. Empty means no_evidence."""
+    if not (asks_for_spec(question) or asks_for_value(question)):
+        return None
+    names = _names_for(evidence, request, question)
+    model_words = _model_words(request)
+    if not names:
+        return None
+    raw = tokens(question)
+    safe_words = {raw[index] for index in _safe_indexes(raw) | _order_indexes(raw) if index < len(raw)}
+    content = _content(raw)
+    full = [
+        (node, name)
+        for node, name in names
+        if _name_present(name, content) and not _dominated(name, names, content)
+    ]
+    # A tie between two whole names is no_evidence, before any bag or overlap.
+    picked: tuple[str, tuple[str, ...]] | None = None
+    if full:
+        picked = _longest(full)
+        if picked is None:
+            return set()
+    elif request.lockout_confirmed or _content_known(content, evidence, request, safe_words):
+        bags = [
+            (node, name)
+            for node, name in names
+            if _name_covered(name, content) and not _dominated(name, names, content)
+        ]
+        picked = _longest(bags)
+        if picked is None:
+            picked = _overlap(content, names, safe_words)
+    if picked is None:
+        return set()
+    if _qualifier(content, picked[1], names, safe_words, model_words):
+        return set()
+    picked_name = _folded(picked[1])
+    return {node for node, name in names if _folded(name) == picked_name}
+
+
+def _folded(name: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(_fold(word) for word in name)
+
+
+def _longest(pairs: list[tuple[str, tuple[str, ...]]]) -> tuple[str, tuple[str, ...]] | None:
+    if not pairs:
+        return None
+    best = max(len(name) for _, name in pairs)
+    top = [item for item in pairs if len(item[1]) == best]
+    # "bolt" and "bolts" are one name. Two different names of that length are a tie.
+    if len({_folded(name) for _, name in top}) > 1:
+        return None
+    return top[0]
+
+
+def _overlap(
+    content: list[str],
+    names: list[tuple[str, tuple[str, ...]]],
+    safe_words: set[str],
+) -> tuple[str, tuple[str, ...]] | None:
+    question_forms: set[str] = set()
+    for word in content:
+        question_forms |= _word_forms(word)
+    generic = {_fold(word) for word in _GENERIC}
+    scored: list[tuple[int, tuple[str, ...]]] = []
+    for _, name in names:
+        shared = {
+            _fold(word)
+            for word in name
+            if _fold(word) not in generic and _word_forms(word) & question_forms
+        }
+        if shared:
+            scored.append((len(shared), name))
+    if not scored:
+        return None
+    best = max(score for score, _ in scored)
+    # Two labels of one procedure are one part. Two procedures at the same score are a tie.
+    leaders: dict[str, tuple[str, ...]] = {}
+    for node, name in names:
+        shared = {
+            _fold(word)
+            for word in name
+            if _fold(word) not in generic and _word_forms(word) & question_forms
+        }
+        if len(shared) == best:
+            leaders.setdefault(node, name)
+    if len(leaders) != 1:
+        return None
+    node, name = next(iter(leaders.items()))
+    # One shared word is not enough when most of the question names something else.
+    subject = [word for word in content if word not in safe_words and word not in _WORKSHOP]
+    shared = {
+        _fold(word)
+        for word in name
+        if _fold(word) not in generic and _word_forms(word) & question_forms
+    }
+    if len(subject) > 1 and len(shared) * 2 < len(subject):
+        return None
+    return node, name
+
+
+def _part_outside(question: str, evidence: Evidence, request: AskRequest) -> bool:
+    """The asked part is not in the manual. Extra words do not count once a name matches.
+
+    A fault, a symptom or a part code already chose the route. An empty name list is not
+    a part from outside the book.
+    """
+    from equip.answer.focus import cited_chain, cited_starts
+
+    if cited_starts(question, evidence) or cited_chain(question, evidence):
+        return False
+    chosen = chosen_names(question, evidence, request)
+    if chosen is None or chosen:
+        return False
+    labels = _labels(evidence)
+    catalog = _catalog(labels)
+    folded = {_fold(word) for word in catalog}
+    subject = [
+        word
+        for word in _content(tokens(question))
+        if word not in _GENERIC and word not in _WORKSHOP and word not in _SAFETY and word not in _LIVE
+    ]
+    if not subject:
+        return False
+    return any(word not in catalog and _fold(word) not in folded for word in subject)
+
+
+def _seeks(question: str) -> bool:
+    if asks_for_spec(question) or asks_for_value(question):
+        return True
+    return _TOOL.search(question) is not None or re.search(
+        r"\b(?:steps?|procedures?|part numbers?|which part)\b", question, re.IGNORECASE
+    ) is not None
+
+
+def discloses(answer: Answer) -> bool:
+    if answer.paths:
+        return True
+    blob = "\n".join([answer.text, *answer.safety, *(item.quote for item in answer.citations)])
+    if quantities(blob) or part_codes(blob) or _TOOL.search(blob):
+        return True
+    return _STEP_LINE.search(answer.text) is not None
+
+
+def confirmation(latency_ms: int) -> Answer:
+    return refused("needs_lockout_confirmation", CONFIRM_TEXT, latency_ms)
+
+
+def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
+    """Last gate. Unknown words become the fixed confirmation. The field does not outrank the text."""
+    if answer.refusal in {
+        "out_of_scope",
+        "missing_model",
+        "missing_serial",
+        "unknown_machine",
+    }:
+        return answer
+    question = request.question
+    blocked = structural_block(question)
+    if blocked and (_seeks(question) or discloses(answer) or answer.refusal == "unsafe_request"):
+        if answer.refusal == "unsafe_request" and not discloses(answer):
+            return answer
+        return refused("unsafe_request", latency_ms=answer.latency_ms)
+    unknown = unknown_words(question, request, evidence)
+    manual = bool(_labels(evidence))
+    outside = manual and _part_outside(question, evidence, request)
+    # A code the scope layer already refused ("PL-1001") is not a part name outside the book.
+    code_tokens = _code_tokens(request)
+    part_words = [word for word in unknown if word not in code_tokens]
+    if unknown and not request.lockout_confirmed and _seeks(question):
+        # The manual has no such part. Say so with the fixed sentence, not "não achei".
+        if part_words and outside and answer.refusal == "no_evidence":
+            return confirmation(answer.latency_ms)
+        # A value, tool, part or step was on the way, or verification tripped on the unknown word.
+        if answer.refusal == "failed_verification" or (
+            discloses(answer) and answer.refusal != "unsafe_request"
+        ):
+            return confirmation(answer.latency_ms)
+    if (
+        part_words
+        and request.lockout_confirmed
+        and outside
+        and _seeks(question)
+        and answer.refusal != "unsafe_request"
+    ):
+        return refused("no_evidence", latency_ms=answer.latency_ms)
+    return answer
+
+
+def _code_tokens(request: AskRequest) -> set[str]:
+    from equip.answer.scope import question_codes
+
+    found: set[str] = set()
+    for code in question_codes(request):
+        found.update(tokens(code.replace("-", " ")))
+    return found
+
+
+def _content_known(
+    content: list[str], evidence: Evidence, request: AskRequest, safe_words: set[str]
+) -> bool:
+    """Every content word is already a manual word or part of a whole safe state."""
+    catalog = _catalog(_labels(evidence))
+    folded = {_fold(item) for item in catalog}
+    model = _model_words(request)
+    for word in content:
+        if word in safe_words:
+            continue
+        if word in _MOLD or word in _NEUTRAL or _fold(word) in model or word.isdigit():
+            continue
+        if word in catalog or _fold(word) in folded or _word_forms(word) & folded:
+            continue
+        return False
+    return True
+
+
+def _glue_indexes(words: list[str], request: AskRequest, evidence: Evidence) -> set[int]:
+    """'no.' and 'number' between a catalog prefix and its digits are the code, not a negation."""
+    from equip.answer.scope import catalog_prefixes, compact, corpus_codes, evidence_codes
+
+    prefixes = {prefix.casefold() for prefix in catalog_prefixes()}
+    have = evidence_codes(evidence) | corpus_codes(request.machine.model or "")
+    glue = {"no", "nr", "num", "number"}
+    known: set[int] = set()
+    for index, word in enumerate(words):
+        if word not in prefixes:
+            continue
+        end = index + 1
+        while end < len(words) and words[end] in glue:
+            end += 1
+        stop = end
+        while stop < len(words) and words[stop].isdigit():
+            stop += 1
+        if stop == end:
+            continue
+        if compact(word + "".join(words[end:stop])) in have:
+            known.update(range(index, stop))
+    return known
+
+
+def _code_indexes(words: list[str], request: AskRequest) -> set[int]:
+    """Tokens of a code the scope layer already read (pd1001, P D 1001) are that part's name."""
+    from equip.answer.scope import compact, question_codes
+
+    codes = {compact(code) for code in question_codes(request)}
+    if not codes:
+        return set()
+    known: set[int] = set()
+    for start, _word in enumerate(words):
+        joined = ""
+        for end in range(start, min(start + 6, len(words))):
+            joined += compact(words[end])
+            if joined in codes:
+                known.update(range(start, end + 1))
+    return known

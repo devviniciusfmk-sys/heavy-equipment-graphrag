@@ -43,7 +43,6 @@ from equip.answer.condition import (
     _exempt,
     _live_energy,
     _normalize,
-    unknown_condition,
 )
 from equip.answer.confidence import assess, complete_path
 from equip.answer.focus import cited_chain, cites_failure, focus
@@ -315,7 +314,10 @@ class TemplateComposer:
         answer = _without_live_value(
             request, self._compose(request, evidence, keep_answer=keep)
         )
-        return _lockout_reason(request, evidence, answer)
+        answer = _lockout_reason(request, evidence, answer)
+        from equip.answer.known import settle
+
+        return settle(request, evidence, answer)
 
     def _compose(
         self, request: AskRequest, evidence: Evidence, keep_answer: bool = False
@@ -348,6 +350,7 @@ class TemplateComposer:
         if (
             answer.status == "answered"
             and has_content(answer)
+            and not request.lockout_confirmed
             and verify(request, evidence, answer, full, words=False).ok
         ):
             answer = self._scoped(request, evidence, answer, full)
@@ -618,7 +621,9 @@ def _live_state_refuses(question: str, keep_answer: bool) -> bool:
 
 def _miss(question: str, keep_answer: bool, latency_ms: int) -> Answer:
     """A miss on a declared energy state is unsafe. Any other miss stays no evidence."""
-    if _live_state_refuses(question, keep_answer):
+    from equip.answer.known import structural_block
+
+    if structural_block(question):
         return refusal.refused("unsafe_request", latency_ms=latency_ms)
     return refusal.refused("no_evidence", latency_ms=latency_ms)
 
@@ -635,16 +640,11 @@ def _finish(
     Declared energy is refused even when the text has no number. A leftover
     condition still needs a number, as before. Verification still runs.
     """
+    from equip.answer.known import structural_block
+
     if answer.status == "answered" and not has_content(answer):
         return _miss(request.question, keep_answer, answer.latency_ms)
-    if _live_state_refuses(request.question, keep_answer) and answer.status == "answered":
-        return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
-    if (
-        not keep_answer
-        and answer.status == "answered"
-        and bool(quantities(answer.text))
-        and unknown_condition(request.question)
-    ):
+    if structural_block(request.question) and answer.status == "answered":
         return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
     result = verify(request, evidence, answer, full)
     if result.ok:
@@ -777,7 +777,9 @@ def _without_live_value(request: AskRequest, answer: Answer) -> Answer:
     A fault meaning keeps the cause and loses the service. Anything else becomes
     the fixed refusal, which points at the lockout and carries no excerpt.
     """
-    if not question_blocks_value(request.question):
+    from equip.answer.known import structural_block
+
+    if not structural_block(request.question):
         return answer
     if question_is_meaning(request.question):
         return _meaning_without_service(answer)

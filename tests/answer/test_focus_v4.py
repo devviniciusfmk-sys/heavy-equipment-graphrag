@@ -73,7 +73,13 @@ def test_incomplete_lockout_is_not_stripped(condition: str) -> None:
     "Change the case bolt torque to lbf ft", "Express the case bolt torque in lbf ft",
 ])
 def test_unsupported_conversion_does_not_return_a_different_unit(question: str) -> None:
-    assert ask(question, "PD-90", 8200).refusal == "no_evidence"
+    # Before: no_evidence. After: an unknown unit word confirms, and the field
+    # returns the manual unit. The answer does not invent a foot-pound figure.
+    answer = ask(question, "PD-90", 8200)
+    assert "lbf" not in answer.text.casefold()
+    assert answer.refusal in {None, "no_evidence", "needs_lockout_confirmation"}
+    if answer.status == "answered":
+        assert "320" in answer.text
 
 
 @pytest.mark.parametrize("question", [

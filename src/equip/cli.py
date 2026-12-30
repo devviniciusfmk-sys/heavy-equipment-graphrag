@@ -44,11 +44,15 @@ def ask(
     model: Annotated[str | None, typer.Option()] = None,
     serial: Annotated[int | None, typer.Option(min=1, max=2147483647)] = None,
     mode: Annotated[Mode, typer.Option()] = "hybrid",
+    lockout_confirmed: Annotated[bool, typer.Option("--lockout-confirmed/--no-lockout-confirmed")] = False,
     as_json: Annotated[bool, typer.Option("--json")] = False,
 ) -> None:
     try:
         query = AskRequest(
-            question=question, machine=Machine(model=model, serial=serial), mode=mode
+            question=question,
+            machine=Machine(model=model, serial=serial),
+            mode=mode,
+            lockout_confirmed=lockout_confirmed,
         )
     except ValidationError:
         raise typer.BadParameter("Question must contain 3 to 500 characters.") from None

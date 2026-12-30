@@ -83,9 +83,20 @@ def test_procedure_words_pick_the_matching_procedure(load: Loader) -> None:
 
 
 def test_no_shared_word_means_no_evidence(load: Loader) -> None:
-    q = make_request(question="What is the torque of the lunar sampler actuator?")
-    answer = TemplateComposer().compose(q, noisy(load))
-    assert answer.status == "refused" and answer.refusal == "no_evidence"
+    """A part outside the manual asks for confirmation. The field then returns no_evidence.
+
+    Before: no_evidence on the first ask. After: needs_lockout_confirmation, then no_evidence
+    when lockout_confirmed is true. The part is not in the manual, so the unknown words are
+    not a value from the book.
+    """
+    question = "What is the torque of the lunar sampler actuator?"
+    answer = TemplateComposer().compose(make_request(question=question), noisy(load))
+    assert answer.status == "refused" and answer.refusal == "needs_lockout_confirmation"
+    assert "260" not in answer.text and "245" not in answer.text
+    confirmed = make_request(question=question)
+    confirmed = confirmed.model_copy(update={"lockout_confirmed": True})
+    missing = TemplateComposer().compose(confirmed, noisy(load))
+    assert missing.status == "refused" and missing.refusal == "no_evidence"
 
 
 def test_chain_question_gets_the_chain(load: Loader) -> None:

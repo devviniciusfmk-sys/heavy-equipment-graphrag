@@ -10,10 +10,18 @@ Confidence = Literal["high", "medium", "low"]
 RefusalReason = Literal[
     "missing_model", "missing_serial", "unknown_machine", "no_evidence",
     "out_of_scope", "conflicting_sources", "unsafe_request", "failed_verification",
+    "needs_lockout_confirmation",
 ]
 
 
 _SERIAL_MAX = 2_147_483_647
+
+
+def _strict_bool(value: object) -> bool:
+    """A real boolean. The string ``true`` and the number ``1`` are not one."""
+    if isinstance(value, bool):
+        return value
+    raise ValueError("lockout_confirmed must be a boolean")
 
 
 def _positive_serial(value: object) -> int | None:
@@ -45,8 +53,15 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     machine: Machine = Machine()
     mode: Mode = "hybrid"
+    # The caller declares the lockout for this question only. The text is never read as this flag.
+    lockout_confirmed: bool = False
     # An ask may pass machine_model, serial_number and clearance instead of the nested machine.
     clearance: list[str] | None = Field(default=None, exclude=True)
+
+    @field_validator("lockout_confirmed", mode="before")
+    @classmethod
+    def _boolean_lockout(cls, value: object) -> bool:
+        return _strict_bool(value)
 
     @model_validator(mode="before")
     @classmethod

@@ -8,7 +8,13 @@ from equip.retrieval.graph import walk
 from equip.retrieval.normalize import matches
 from equip.retrieval.route import asks_lockout_reason, route
 from equip.retrieval.spec_terms import NATIVE_UNIT, VALUE_WORD, label_terms, match_terms
-from equip.retrieval.subject import component_text, direct_subject, fastener_owners, lookup_clause, requested_pin
+from equip.retrieval.subject import (
+    component_text,
+    direct_subject,
+    fastener_owners,
+    lookup_clause,
+    requested_pin,
+)
 from equip.retrieval.text import keyword
 from equip.schemas import AskRequest, Evidence, Fact, GraphPath, PathStep, SectionHit
 

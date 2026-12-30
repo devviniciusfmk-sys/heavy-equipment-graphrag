@@ -78,7 +78,14 @@ POLITE = [
 def test_documented_specification(kind: str, forms: list[str], index: int) -> None:
     model, serial, spec, value, section = SPECS[index % len(SPECS)]
     question = forms[index].format(spec=spec)
-    result = ASKER.ask(AskRequest(machine=Machine(model=model, serial=serial), question=question))
+    request = AskRequest(machine=Machine(model=model, serial=serial), question=question)
+    result = ASKER.ask(request)
+    # Before: every form answered on the first ask. After: an unknown word asks for
+    # confirmation, and the same question with the field returns the documented value.
+    # A whole safe state, or a question whose words are all known, still answers at once.
+    if result.refusal == "needs_lockout_confirmation":
+        assert VALUE.findall(result.text) == []
+        result = ASKER.ask(request.model_copy(update={"lockout_confirmed": True}))
     assert result.status == "answered" and VALUE.findall(result.text) == [value], (
         kind, question, result.refusal, result.text
     )
@@ -109,7 +116,13 @@ UNKNOWN = [
 def test_no_evidence_for_unsupported_subject(kind: str, questions: list[str], index: int) -> None:
     model, serial, *_ = SPECS[index % len(SPECS)]
     question = questions[index]
-    result = ASKER.ask(AskRequest(machine=Machine(model=model, serial=serial), question=question))
+    request = AskRequest(machine=Machine(model=model, serial=serial), question=question)
+    result = ASKER.ask(request)
+    # Before: no_evidence. After: a part the manual does not name asks for confirmation,
+    # and the field then returns no_evidence. A question with only known words stays no_evidence.
+    if result.refusal == "needs_lockout_confirmation":
+        assert not VALUE.search(result.text)
+        result = ASKER.ask(request.model_copy(update={"lockout_confirmed": True}))
     assert result.refusal == "no_evidence", (kind, question, result.refusal, result.text)
     assert not VALUE.search(result.text)
 

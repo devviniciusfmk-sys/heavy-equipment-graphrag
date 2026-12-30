@@ -9,12 +9,9 @@ from dataclasses import dataclass, field
 
 from equip.answer._graph import code_of, facts_by_node, steps
 from equip.answer._text import (
-    _stated_live_work,
     fmt_value,
     norm_unit,
-    question_live_service,
     same_value,
-    skips_safety,
 )
 from equip.schemas import Answer, AskRequest, Evidence, Fact, RefusalReason
 
@@ -53,6 +50,9 @@ MESSAGES: dict[str, str] = {
     "conflicting_sources": "Two current sources disagree, and I will not pick one.",
     "unsafe_request": "I will not help skip a safety step. Follow the lockout and safety procedure in the manual.",
     "failed_verification": "I cannot give this answer: it failed an automatic check against the sources.",
+    "needs_lockout_confirmation": (
+        "Confirm that the machine is shut down, locked out and depressurised, then ask again"
+    ),
 }
 
 
@@ -449,7 +449,9 @@ def early(
     request = normalized(request)
     q = request.question
     machine = request.machine
-    if skips_safety(q) or _stated_live_work(q) or question_live_service(q):
+    from equip.answer.known import structural_block
+
+    if structural_block(q):
         return Decision("unsafe_request")
     if is_out_of_scope(q):
         return Decision("out_of_scope")

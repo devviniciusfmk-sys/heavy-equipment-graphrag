@@ -446,8 +446,7 @@ _CONVERSION = re.compile(
 # These describe reporting a value. Component nouns, technical modifiers and
 # words describing operating conditions must still match the selected section.
 _REPORT_WORDS = frozenset(
-    "advise confirm could exactly figure give kindly list listed may much numerical "
-    "please provide quote read record report share show stated supply tell unit write".split()
+    ["advise", "confirm", "could", "exactly", "figure", "give", "kindly", "list", "listed", "may", "much", "numerical", "please", "provide", "quote", "read", "record", "report", "share", "show", "stated", "supply", "tell", "unit", "write"]
 )
 
 
@@ -467,7 +466,7 @@ def _complete_spec(question: str, model: str, evidence: Evidence) -> str | None:
         if step.rel != "HAS_SPEC" or kind not in unit_kinds(units.get(step.dst)):
             continue
         heading = _without_machine(sections.get(step.section_id, ""), [model])
-        heading = re.sub(r"\s+(?:from|before|after)\s+serial\b.*$", "", heading, flags=re.I)
+        heading = re.sub(r"\s+(?:from|before|after)\s+serial\b.*$", "", heading, flags=re.IGNORECASE)
         subject = label_terms(heading)
         if not subject or not subject <= words:
             continue
@@ -617,9 +616,6 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
         # substantiate a causal explanation. The corpus has no rationale field.
         empty = evidence.model_copy(update={"paths": [], "sections": [], "facts": []})
         return Focus(empty, reason="no_match", dropped_paths=len(evidence.paths))
-    if _LOCKOUT_PROCEDURE_ASKED.search(request.question) or _AVOIDS_ISOLATION.search(request.question) or _UNISOLATED.search(request.question):
-        empty = evidence.model_copy(update={"paths": [], "sections": [], "facts": []})
-        return Focus(empty, reason="no_match", dropped_paths=len(evidence.paths))
     if not evidence.paths:
         return Focus(evidence, reason="text_only")
     request = normalized(request)
@@ -650,26 +646,33 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
             paths = _with_specs(paths, list(evidence.paths), touching)
         reason = "part_chain"
     if not starts and not members:
-        # Only the model of the request leaves the count. Another model in the question is
-        # refused before the focus (refusal.early), never cleaned away.
-        q_norm = re.sub(r"\block\s+out\b", "lockout", _value_subject(q), flags=re.IGNORECASE)
-        qwords = _question_words(q_norm, {request.machine.model or ""})
-        scores = _procedure_scores(evidence, qwords)
-        if scores:
-            best = max(scores.values())
-            # The procedure must cover at least half of the content words of the question
-            # (rounded up). One shared word such as "swing" is not enough.
-            if best == 0 or best < -(-len(qwords) // 2):
-                # A condition outside the safe list keeps the value hidden, as before.
-                model = request.machine.model or ""
-                recovered = _complete_spec(q, model, evidence)
-                if not recovered and not unknown_condition(request.question):
-                    recovered = _spec_procedure(q, model, evidence)
-                keep = {recovered} if recovered else set()
-            else:
-                keep = {p for p, v in scores.items() if v == best}
-            paths = [p for p in paths if any(s.src in keep or s.dst in keep for s in p.steps)]
+        from equip.answer.known import chosen_names
+
+        # A part is the whole name. The field also allows a bag of words, then one overlap.
+        picked = chosen_names(request.question, evidence, request)
+        if picked is not None:
+            paths = [p for p in paths if any(s.src in picked or s.dst in picked for s in p.steps)]
             reason = "procedure_words"
+        else:
+            # Only the model of the request leaves the count. Another model in the question is
+            # refused before the focus (refusal.early), never cleaned away.
+            q_norm = re.sub(r"\block\s+out\b", "lockout", _value_subject(q), flags=re.IGNORECASE)
+            qwords = _question_words(q_norm, {request.machine.model or ""})
+            scores = _procedure_scores(evidence, qwords)
+            if scores:
+                best = max(scores.values())
+                # The procedure must cover at least half of the content words of the question
+                # (rounded up). One shared word such as "swing" is not enough.
+                if best == 0 or best < -(-len(qwords) // 2):
+                    model = request.machine.model or ""
+                    recovered = _complete_spec(q, model, evidence)
+                    if not recovered and not unknown_condition(request.question):
+                        recovered = _spec_procedure(q, model, evidence)
+                    keep = {recovered} if recovered else set()
+                else:
+                    keep = {p for p, v in scores.items() if v == best}
+                paths = [p for p in paths if any(s.src in keep or s.dst in keep for s in p.steps)]
+                reason = "procedure_words"
     kind = asked_kind(value_question) if wants_spec else None
     if kind is not None and paths:
         paths = _only_kind(paths, evidence, kind)

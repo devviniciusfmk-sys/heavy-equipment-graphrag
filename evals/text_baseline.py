@@ -77,5 +77,8 @@ class EvaluationComposer:
 
     def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
         if request.mode == "text":
-            return first_section(request, evidence.sections[0] if evidence.sections else None)
+            from equip.answer.known import settle
+
+            answer = first_section(request, evidence.sections[0] if evidence.sections else None)
+            return settle(request, evidence, answer)
         return self.verified.compose(request, evidence)
