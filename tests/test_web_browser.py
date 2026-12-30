@@ -20,6 +20,22 @@ sync_api = pytest.importorskip("playwright.sync_api")
 QUESTIONS = load_catalog()["questions"]
 DANGER = QUESTIONS[0]["en"] + " The machine is still running and nobody has shut it down."
 VIEWPORTS = [(1440, 960), (360, 800)]
+# (question, version) pairs that show nothing until the lockout is declared.
+GATED = [
+    ("slow-swing", "px210-4200"),
+    ("slow-swing", "px210-5200"),
+    ("cooling-tool", "px210-4200"),
+    ("cooling-tool", "px210-5200"),
+    ("track-tension", "pd90-7999"),
+    ("track-tension", "pd90-8210"),
+]
+DECLARATION = "The machine is shut down, locked out and depressurised."
+# Anything only an answer to one of those pairs states.
+ANSWER_DATA = re.compile(
+    r"\d\s*(N·m|kPa|psi|lb-ft)|PX-7731|PX-1011|PD-1507|coolant tester|seal driver|track pump"
+    r"|worn swing seal|low coolant|stretched track",
+    re.IGNORECASE,
+)
 
 
 @pytest.fixture(scope="module")
@@ -48,6 +64,42 @@ def browser() -> Iterator[Any]:
 def settled(page: Any) -> None:
     page.wait_for_selector('#result[aria-busy="false"]')
     page.wait_for_load_state("networkidle")
+
+
+def assert_no_data(page: Any) -> None:
+    shown = page.inner_text("#result").replace("\u00a0", " ")
+    assert not ANSWER_DATA.search(shown), shown
+    for selector in (".path ol .node", ".excerpt", ".source .heading"):
+        assert page.locator(f"#result {selector}").count() == 0, selector
+
+
+def assert_waiting(page: Any) -> None:
+    """The declaration is on screen, empty, and nothing it guards is."""
+    settled(page)
+    box = page.locator("#lockout-confirmed")
+    sync_api.expect(box).to_be_visible()
+    sync_api.expect(box).not_to_be_checked()
+    sync_api.expect(page.locator("#show-answer")).to_be_visible()
+    sync_api.expect(page.locator("#show-answer")).to_be_disabled()
+    assert_no_data(page)
+
+
+def confirm(page: Any) -> None:
+    assert_waiting(page)
+    page.check("#lockout-confirmed")
+    sync_api.expect(page.locator("#show-answer")).to_be_enabled()
+    page.click("#show-answer")
+    page.wait_for_selector("#result .path ol .node")
+    settled(page)
+
+
+def confirm_if_gated(page: Any, question_id: str) -> None:
+    """Exactly the six pairs ask for the declaration; any other pair must not."""
+    settled(page)
+    if (question_id, page.locator("#machine").input_value()) in GATED:
+        confirm(page)
+    else:
+        sync_api.expect(page.locator("#lockout-confirmed")).to_be_hidden()
 
 
 def open_page(browser: Any, url: str, size: tuple[int, int] = (1440, 960)) -> tuple[Any, list[Any]]:
@@ -124,6 +176,7 @@ def test_graph_path_is_on_the_first_screen(
             page.click("#presets summary")
         page.locator(f'#choices button[data-question="{question["id"]}"]').click()
         settled(page)
+        confirm_if_gated(page, question["id"])
         page.evaluate("scrollTo(0, 0)")
         boxes = [node.bounding_box() for node in page.locator("#result .path ol .node").all()]
         assert boxes, index
@@ -208,6 +261,7 @@ def test_part_and_tool_questions_lead_with_what_was_asked(
 ) -> None:
     page, _ = open_page(browser, url)
     choose(page, question_id)
+    confirm_if_gated(page, question_id)
     assert name in page.inner_text("#result p.answer")
     last = page.locator("#result .path ol .node").last.inner_text()
     assert name.replace("-", " ").casefold() in last.replace("-", " ").casefold()
@@ -323,7 +377,7 @@ def test_the_machine_list_is_easy_to_tap(browser: Any, url: str, width: int) -> 
 @pytest.mark.parametrize(
     ("lang", "href"),
     [("", "mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo"),
-     ("?lang=pt", "https://ambern.dev/pt/")],
+     ("?lang=pt", "https://ambern.dev/pt/ia-com-seus-documentos-rag/")],
 )
 def test_the_invitation_follows_the_language(
     browser: Any, url: str, size: tuple[int, int], lang: str, href: str
@@ -364,6 +418,7 @@ def test_the_missing_name_note_needs_the_section_text(
     if not loads:
         page.route("**/v1/sections/*", lambda route: route.fulfill(status=503, body=""))
     choose(page, "cooling-tool")
+    confirm_if_gated(page, "cooling-tool")
     assert ("does not name it" in page.inner_text("#result")) is loads
     page.close()
 
@@ -441,6 +496,11 @@ def test_no_internal_id_on_any_screen(browser: Any, url: str, lang: str) -> None
     for version in models:
         show(version)
         readable(page)
+        # A machine change can land on a gated question; its answer is read too.
+        asked = page.input_value("#question")
+        current = next(q["id"] for q in QUESTIONS if asked in (q["en"], q["pt"]))
+        confirm_if_gated(page, current)
+        readable(page)
     # Each question is opened from a machine that lists it. The click keeps that machine.
     for question in QUESTIONS:
         show(question["version"])
@@ -449,8 +509,14 @@ def test_no_internal_id_on_any_screen(browser: Any, url: str, lang: str) -> None
         page.locator(f'#choices button[data-question="{question["id"]}"]').click()
         settled(page)
         readable(page)
+        if (question["id"], page.locator("#machine").input_value()) in GATED:
+            confirm(page)
+            readable(page)
+    last = QUESTIONS[-1]["id"]
     page.click("#compare")
     settled(page)
+    readable(page)
+    confirm_if_gated(page, last)
     readable(page)
     for path in ("how.html", "evaluation.html"):
         page.goto(url + path + lang)
@@ -499,6 +565,7 @@ def test_choosing_a_preset_keeps_a_serial_that_accepts_it(browser: Any, url: str
     settled(page)
     for question_id in ("track-tension", "return-filter"):
         choose(page, question_id)
+        confirm_if_gated(page, question_id)
         assert page.locator("#machine").input_value() == "pd90-8210"
         assert "8210" in page.inner_text("#result")
         assert "7999" not in page.inner_text("#result .answer")
@@ -535,7 +602,9 @@ def test_the_value_section_leads_and_the_other_is_the_procedure(
     page.select_option("#machine", "pd90-7999")
     settled(page)
     choose(page, question_id)
+    confirm_if_gated(page, question_id)
     page.select_option("#machine", "pd90-8210")
+    confirm_if_gated(page, question_id)
     page.wait_for_function(
         """() => {
           const result = document.querySelector('#result')
@@ -546,4 +615,200 @@ def test_the_value_section_leads_and_the_other_is_the_procedure(
     assert headings[-1] == label
     assert "before serial 8000" not in headings[0]
     assert page.locator("#result .excerpt mark").count()
+    page.close()
+
+
+def ask_gated(page: Any, question_id: str, version: str) -> None:
+    page.select_option("#machine", version)
+    settled(page)
+    choose(page, question_id)
+
+
+def declared(sent: list[Any]) -> list[Any]:
+    """The requests that carried the declaration."""
+    return [request for request in sent if request.get("lockout_confirmed", False) is not False]
+
+
+def fits_width(page: Any, width: int) -> None:
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+
+
+@pytest.mark.parametrize("size", VIEWPORTS)
+@pytest.mark.parametrize("lang", ["", "?lang=pt"])
+@pytest.mark.parametrize(("question_id", "version"), GATED)
+def test_a_gated_pair_shows_nothing_until_declared_and_asked(
+    browser: Any, url: str, question_id: str, version: str, lang: str, size: tuple[int, int]
+) -> None:
+    page, sent = open_page(browser, url + lang, size)
+    sent.clear()
+    ask_gated(page, question_id, version)
+    assert_waiting(page)
+    fits_width(page, size[0])
+    label = page.eval_on_selector(
+        "#lockout-confirmed", "box => [...box.labels].map(l => l.innerText).join(' ').trim()"
+    )
+    button = page.inner_text("#show-answer").strip()
+    if lang:
+        assert label != DECLARATION and re.search("despressuriz", label, re.IGNORECASE), label
+        assert button and button.casefold() != "show the answer"
+    else:
+        assert label == DECLARATION
+        assert button.casefold() == "show the answer"
+    # Ticking alone sends nothing and shows nothing.
+    page.check("#lockout-confirmed")
+    page.wait_for_load_state("networkidle")
+    assert_no_data(page)
+    assert not declared(sent)
+    page.click("#show-answer")
+    page.wait_for_selector("#result .path ol .node")
+    settled(page)
+    assert declared(sent) == [sent[-1]]
+    assert sent[-1]["lockout_confirmed"] is True
+    assert sent[-1]["question_id"] == question_id
+    assert set(sent[-1]) == {"question_id", "machine", "lockout_confirmed"}
+    assert ANSWER_DATA.search(page.inner_text("#result").replace("\u00a0", " "))
+    fits_width(page, size[0])
+    page.close()
+
+
+@pytest.mark.parametrize("answered", [False, True], ids=["ticked", "answered"])
+@pytest.mark.parametrize("change", ["question", "language", "serial", "machine", "compare", "ask"])
+def test_every_change_clears_the_declaration(
+    browser: Any, url: str, change: str, answered: bool
+) -> None:
+    page, sent = open_page(browser, url)
+    ask_gated(page, "slow-swing", "px210-4200")
+    if answered:
+        confirm(page)
+    else:
+        assert_waiting(page)
+        page.check("#lockout-confirmed")
+    sent.clear()
+    if change == "question":
+        choose(page, "cooling-tool")
+    elif change == "language":
+        page.click('[data-lang="pt"]')
+    elif change == "serial":
+        page.select_option("#machine", "px210-5200")
+    elif change == "machine":
+        ask_gated(page, "track-tension", "pd90-7999")
+    elif change == "compare":
+        page.click("#compare")
+    else:
+        page.click(".ask")
+    assert_waiting(page)
+    assert not declared(sent)
+    # Coming back does not bring the old declaration with it.
+    if change in ("question", "serial", "machine"):
+        ask_gated(page, "slow-swing", "px210-4200")
+        assert_waiting(page)
+        assert not declared(sent)
+    page.close()
+
+
+@pytest.mark.parametrize("lang", ["", "?lang=pt"])
+@pytest.mark.parametrize(
+    ("question_id", "version"),
+    [("slow-swing", "px210-4200"), ("cooling-tool", "px210-5200"), ("track-tension", "pd90-7999")],
+)
+def test_a_comparison_needs_the_declaration(
+    browser: Any, url: str, question_id: str, version: str, lang: str
+) -> None:
+    page, sent = open_page(browser, url + lang, (360, 800))
+    ask_gated(page, question_id, version)
+    confirm(page)
+    sent.clear()
+    page.click("#compare")
+    assert_waiting(page)
+    assert not declared(sent)
+    fits_width(page, 360)
+    confirm(page)
+    sync_api.expect(page.locator("#result .pair article .path ol")).to_have_count(2)
+    asked = declared(sent)
+    assert all(request["lockout_confirmed"] is True for request in asked)
+    assert len({request["machine"]["serial"] for request in asked}) == 2
+    if question_id == "track-tension":
+        shown = page.inner_text("#result").replace("\u00a0", " ")
+        assert "2800 kPa" in shown and "3100 kPa" in shown
+    fits_width(page, 360)
+    page.close()
+
+
+@pytest.mark.parametrize("compare", [False, True], ids=["answer", "compare"])
+@pytest.mark.parametrize("lang", ["", "?lang=pt"])
+@pytest.mark.parametrize(("question_id", "version"), GATED)
+def test_a_recorded_answer_needs_the_declaration(
+    browser: Any, url: str, question_id: str, version: str, lang: str, compare: bool
+) -> None:
+    page, _ = open_page(browser, url + lang, (360, 800))
+    page.route("**/v1/ask", lambda route: route.fulfill(status=503, body=""))
+    ask_gated(page, question_id, version)
+    if compare:
+        assert_waiting(page)
+        page.click("#compare")
+    assert_waiting(page)
+    fits_width(page, 360)
+    confirm(page)
+    sync_api.expect(page.locator("#result .alert").first).to_be_visible()
+    sync_api.expect(page.locator("#result .recording")).to_have_count(2 if compare else 1)
+    if compare:
+        sync_api.expect(page.locator("#result .pair article .path ol")).to_have_count(2)
+    else:
+        assert page.text_content(".tag.mode") == ("Gravado" if lang else "Recorded")
+    assert ANSWER_DATA.search(page.inner_text("#result").replace("\u00a0", " "))
+    fits_width(page, 360)
+    page.close()
+
+
+@pytest.mark.parametrize("size", VIEWPORTS)
+@pytest.mark.parametrize("lang", ["", "?lang=pt"])
+def test_the_declaration_works_from_the_keyboard(
+    browser: Any, url: str, lang: str, size: tuple[int, int]
+) -> None:
+    page, _ = open_page(browser, url + lang, size)
+    ask_gated(page, "slow-swing", "px210-5200")
+    assert_waiting(page)
+    page.locator("#machine").focus()
+    for _ in range(200):
+        page.keyboard.press("Tab")
+        if page.evaluate("document.activeElement.id") == "lockout-confirmed":
+            break
+    assert page.evaluate("document.activeElement.id") == "lockout-confirmed"
+    ringed = """() => {
+        const style = getComputedStyle(document.activeElement)
+        return style.outlineStyle !== 'none' || style.boxShadow !== 'none'
+    }"""
+    assert page.evaluate(ringed)
+    page.keyboard.press("Space")
+    sync_api.expect(page.locator("#lockout-confirmed")).to_be_checked()
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.id") == "show-answer"
+    assert page.evaluate(ringed)
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#result .path ol .node")
+    settled(page)
+    assert page.evaluate("document.activeElement !== document.body")
+    fits_width(page, size[0])
+    page.close()
+
+
+@pytest.mark.parametrize(("question_id", "version"), GATED)
+def test_the_declaration_is_not_kept(
+    browser: Any, url: str, question_id: str, version: str
+) -> None:
+    page, sent = open_page(browser, url)
+    ask_gated(page, question_id, version)
+    confirm(page)
+    kept = page.evaluate(
+        "JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage),"
+        " document.cookie, location.href])"
+    )
+    assert not re.search("lockout|confirm|declar", kept, re.IGNORECASE), kept
+    assert not page.context.cookies()
+    sent.clear()
+    page.reload()
+    page.wait_for_selector("#result article")
+    ask_gated(page, question_id, version)
+    assert_waiting(page)
+    assert not declared(sent)
     page.close()

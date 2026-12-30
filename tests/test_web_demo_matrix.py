@@ -17,6 +17,7 @@ from webdemo.server import (
 )
 
 from equip.ingest import MemoryStore, ingest
+from tests.test_web_lockout import CONFIRM, GATED, REFUSAL
 
 QUESTIONS, PARTS = question_list()
 PAIRS = allowed_pairs()
@@ -48,6 +49,12 @@ def test_every_combination(
         return
     assert response.status_code == 200
     answer: Any = response.json()
+    if (question_id, model, serial) in GATED:
+        assert {k: v for k, v in answer.items() if k != "latency_ms"} == REFUSAL
+        response = client.post("/v1/ask", json={**body, "lockout_confirmed": True})
+        assert response.status_code == 200
+        answer = response.json()
+        assert answer["status"] == "answered" and answer["citations"]
     assert answer["status"] == "answered" or answer["refusal"] == "no_evidence"
     for citation in answer["citations"]:
         section = store.sections[citation["section_id"]]
@@ -66,13 +73,23 @@ def test_the_list_has_every_combination(client: TestClient) -> None:
     assert len(listed) == len(QUESTIONS) * len(machine_list())
     for row in listed:
         pair = (row["question_id"], row["model"], int(row["serial"]))
-        if pair in PAIRS:
+        if pair in GATED:
+            assert row["status"] == "needs_lockout_confirmation"
+            assert row["answer"] == CONFIRM
+            assert row["document"] == "" and row["section"] == ""
+        elif pair in PAIRS:
             assert row["status"] in ("answered", "no_evidence")
             if row["status"] == "answered":
                 assert row["answer"] and row["document"] and row["section"]
         else:
             assert row["status"] == "closed"
             assert row["answer"] == "" and row["document"] == "" and row["section"] == ""
+    gated = {
+        (row["question_id"], row["model"], int(row["serial"]))
+        for row in listed
+        if row["status"] == "needs_lockout_confirmation"
+    }
+    assert gated == GATED
 
 
 DASHED_INTERNAL = """---

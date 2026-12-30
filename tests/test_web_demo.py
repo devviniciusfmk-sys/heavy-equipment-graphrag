@@ -10,6 +10,7 @@ from webdemo.server import ROOT, create_demo_app
 
 from equip.ingest import MemoryStore, ingest
 from equip.integration import CorpusAsker
+from tests.test_web_lockout import GATED, REFUSAL
 
 
 @pytest.fixture(scope="module")
@@ -32,6 +33,30 @@ def test_only_preset_questions_are_recorded_and_all_are_answered() -> None:
     entries = saved("recorded.json")["answers"].values()
     assert {entry["request"]["question_id"] for entry in entries} == presets
     assert all(entry["response"]["status"] == "answered" for entry in entries)
+
+
+def test_the_six_gated_recordings_keep_the_refusal_beside_the_answer(client: TestClient) -> None:
+    seen: set[tuple[str, str, int]] = set()
+    for key, entry in saved("recorded.json")["answers"].items():
+        request = entry["request"]
+        machine = request["machine"]
+        pair = (request["question_id"], machine["model"], machine["serial"])
+        assert entry["response"]["refusal"] is None, key
+        if pair not in GATED:
+            assert "unconfirmed" not in entry, key
+            assert request.get("lockout_confirmed", False) is False, key
+            continue
+        seen.add(pair)
+        plain = {"question_id": pair[0], "machine": machine}
+        assert request == {**plain, "lockout_confirmed": True}, key
+        assert set(entry["unconfirmed"]) == {"request", "response"}, key
+        refused = entry["unconfirmed"]["request"]
+        assert refused.get("lockout_confirmed", False) is False, key
+        assert {k: v for k, v in refused.items() if k != "lockout_confirmed"} == plain, key
+        assert entry["unconfirmed"]["response"] == {**REFUSAL, "latency_ms": 0}, key
+        today = client.post("/v1/ask", json=refused).json()
+        assert {**today, "latency_ms": 0} == entry["unconfirmed"]["response"], key
+    assert seen == GATED
 
 
 SPROCKET: dict[str, Any] = {"question_id": "sprocket-nut", "machine": {"model": "PX-210", "serial": 5200}}
@@ -124,10 +149,12 @@ def test_write_routes_are_not_exposed(client: TestClient, path: str) -> None:
     assert client.post(path, json={}).status_code in (404, 405)
 
 
-def test_the_footer_says_this_demo_is_newer_than_the_published_code(client: TestClient) -> None:
-    footer = client.get("/").text.split("<footer", 1)[1].split("</footer>", 1)[0]
-    assert "This demo runs a newer version than the code published on GitHub." in footer
-    assert "Esta demonstração roda uma versão mais nova que o código publicado no GitHub." in footer
+@pytest.mark.parametrize("path", ["/", "/how.html", "/evaluation.html"])
+def test_no_footer_says_the_published_code_is_older(client: TestClient, path: str) -> None:
+    footer = client.get(path).text.split("<footer", 1)[1].split("</footer>", 1)[0]
+    assert "This demo runs a newer version than the code published on GitHub." not in footer
+    assert "Esta demonstração roda uma versão mais nova" not in footer
+    assert "newer version" not in footer and "versão mais nova" not in footer
 
 
 def test_page_links_to_the_author_and_the_code_at_both_ends(client: TestClient) -> None:
