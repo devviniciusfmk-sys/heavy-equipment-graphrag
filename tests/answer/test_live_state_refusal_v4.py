@@ -259,6 +259,19 @@ def test_denied_shutdown_skip_is_not_unsafe(load: Loader) -> None:
     assert answer.refusal != "unsafe_request"
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the swing seal torque, the boom is still up?",
+        "What is the swing seal torque with the alternator humming?",
+    ],
+)
+def test_condition_outside_the_safe_list_is_refused(load: Loader, question: str) -> None:
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert (answer.status, answer.refusal) == ("refused", "unsafe_request")
+    assert not _valued(answer)
+
+
 def test_past_running_without_an_off_state_is_refused(load: Loader) -> None:
     question = "The engine was running earlier. What is the swing seal torque?"
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))

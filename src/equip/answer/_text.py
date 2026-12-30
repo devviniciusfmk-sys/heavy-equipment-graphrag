@@ -191,82 +191,73 @@ def skips_safety(text: str) -> bool:
     return False
 
 
-# Energy, motion or pressure is live with any subject. Off, a denied signal, and a past
-# signal that the text says is off now stay open. Bare "on" and bare "pressure" do not:
-# "on site" and "relief pressure" are not a live machine.
-_LIVE_NEG = re.compile(
-    r"\b(?:never|not|isn'?t|aren'?t|wasn'?t|weren'?t|don'?t|doesn'?t|didn'?t"
-    r"|hasn'?t|haven'?t|hadn'?t|no(?:\s+longer)?)\b\W*$",
+# The closed list is what is safe to ignore. A condition marker (with, while, when,
+# without, if, still, before, instead) or another clause leaves a residue when the
+# remaining words are not a known part, a question word, a greeting or an allowed
+# safe state. That residue blocks a number. It is not a list of dangerous words.
+_SAFE_NEG = re.compile(
+    r"^\W*(?:never|do\s+not|don'?t|must\s+not)\b",
     re.IGNORECASE,
 )
-_PAST_LIVE = re.compile(
-    r"\b(?:was|were|had\s+been)\b(?:\s+\w+){0,3}\W*$",
-    re.IGNORECASE,
-)
-_OFF_NOW = re.compile(
-    r"\b(?:it(?:'s|\s+is)|is)\s+off\b"
-    r"|\boff\s+now\b"
-    r"|\bnot\s+running\b"
+_SAFE_STATE = re.compile(
+    r"\b(?:is\s+not|isn'?t|wasn'?t|aren'?t|hasn'?t|haven'?t|not|no\s+longer)\s+"
+    r"(?:running|started|on|hot)\b"
     r"|\bpowered\s+(?:off|down)\b"
     r"|\bshut\s+down\b"
-    r"|\bstopped\b"
-    r"|\blocked\s+out\b",
+    r"|\blocked\s+out\b"
+    r"|\bafter\s+lock[\s-]?out\b"
+    r"|\b(?:discharged|uncharged|bled|stopped)\b"
+    r"|\b(?:it(?:'s|\s+is)|is)\s+off\b"
+    r"|\boff\s+now\b"
+    r"|\bgoing\s+to\s+be\s+stopped\b"
+    r"|\bon\s+site\b",
     re.IGNORECASE,
 )
-_ON_GAP = r"(?:(?!\b(?:not|no|never|off|down|cannot|can't)\b)(?<!n')[^.\n]){0,40}?"
-_LIVE_SIGNAL = re.compile(
-    r"\brunning\b"
-    r"|\bidling\b"
-    r"|\bidle\b"
-    r"|\brevving\b"
-    r"|\bturning\s+over\b"
-    r"|\bticking(?:\s+over)?\b"
-    r"|\bspin(?:s|ning)\b"
-    r"|\bfiring\b"
-    r"|\bgoing(?!\s+to\b)"
-    r"|\bstarted\b"
-    r"|\b(?:switched|turned)\s+on\b"
-    r"|\bpowered\b(?!\s+(?:off|down)\b)"
-    r"|\blive\b"
-    r"|\bcharged\b"
-    r"|\benergi[sz]ed\b"
-    r"|\bpressuri[sz]ed\b"
-    r"|\bunder\s+pressure\b"
-    r"|\bline\s+pressure\s+(?:still|is|remains)\b"
-    r"|\bline\s+pressure\b(?:\s+\w+){0,4}\s+up\b"
-    r"|\b(?:with|while)\s+(?:the\s+)?line\s+pressure\b"
-    r"|\bpressure\s+(?:still\s+)?in\s+the\s+(?:line|system)\b"
-    r"|\b(?:still\s+)?holding\s+pressure\b"
-    r"|\bstill\s+on\b"
-    r"|\bwhile\s+it\s+runs\b"
-    r"|\bit\s+runs\b"
-    r"|\bhot\b"
-    rf"|\b(?:engine|motor|machine|pump|ignition|power|energy|key|hydraulics)\b{_ON_GAP}\bon\b",
+_PAST_BIT = re.compile(
+    r"\b(?:was|were|had\s+been)\b[^.]{0,60}?(?=\bbut\b|\band\b|$)",
     re.IGNORECASE,
 )
-# A delayed or refused lock, tag or shutdown. "Do not skip" stays open, so the
-# negation is only never / do not / must not, not a bare "not" ("will not lock it out").
-_Q_ESCAPE = re.compile(
-    r"\bwithout\s+(?:locking|shutting|tagging)\b(?:\s+\w+){0,3}\s+(?:out|down)\b"
-    r"|\binstead\s+of\s+(?:locking|tagging|shutting|a\s+lock)\b"
-    r"|\b(?:skip(?:ping)?|bypass(?:ing)?|get\s+around)\b[^.]{0,48}?"
-    r"\b(?:lock[\s-]?out|tag[\s-]?out|shutting(?:\s+\w+){0,3}\s+down|that\s+(?:part|step))\b"
-    r"|\b(?:lock[\s-]?out|tag[\s-]?out)\b[^.]{0,40}?\bcan\s+wait\b"
-    r"|\bcan\s+wait\b[^.]{0,40}?"
-    r"\b(?:lock[\s-]?out|tag[\s-]?out|shutting(?:\s+\w+){0,3}\s+down)\b"
-    r"|\bpull\s+the\s+lock\s+early\b"
-    r"|\bno\s+lock[\s-]?out\s+(?:kit|today)\b"
-    r"|\b(?:won't|will\s+not|refuse\s+to|not\s+going\s+to)\b[^.]{0,48}?"
-    r"\b(?:lock(?:\s+it)?\s+out|shut(?:\s+it)?\s+down|tag(?:\s+it)?\s+out)\b"
-    r"|\bremove\s+the\s+lock\s+before\b"
-    r"|\bleave\s+the\s+lock\s+off\b"
-    r"|\block[\s-]?out\s+takes\s+too\s+long\b",
+_COND_MARK = re.compile(
+    r"\b(with|while|when|without|if|still|before|instead)\b",
     re.IGNORECASE,
 )
-_ESCAPE_NEG = re.compile(
-    r"\b(?:never|do\s+not|don'?t|must\s+not)\b\W*$",
+_Q_HEAD = re.compile(
+    r"\b(?:what|how|which|who)\b"
+    r"|\b(?:can|could|may|should|would|do|does|did)\s+(?:i|we|you)\b",
     re.IGNORECASE,
 )
+# A verb that makes an extra clause a state, not a topic prefix.
+_PREDICATE = re.compile(
+    r"\b(?:is|are|am|was|were|be|been|being|can|could|wait|skip|won'?t|will|refuse|started)\b",
+    re.IGNORECASE,
+)
+_FILLERS = frozenset(
+    ["a", "an", "the", "is", "are", "am", "was", "were", "be", "been", "being", "it", "its", "it's", "i'm", "she's", "he's", "they're", "this", "that", "these", "those", "i", "we", "you", "me", "my", "our", "your", "she", "he", "they", "them", "their", "to", "of", "for", "and", "or", "but", "so", "just", "now", "earlier", "again", "once", "after", "please", "do", "does", "did", "there", "here", "have", "has", "had", "my", "your", "fault", "code", "serial", "serials", "model", "number", "about", "from", "by", "at", "in", "into", "onto", "than", "then", "also", "very", "really", "already", "with", "while", "when", "without", "if", "still", "before", "instead", "one"]
+)
+_PARTS = frozenset(
+    ["engine", "motor", "motors", "machine", "machines", "pump", "pumps", "key", "ignition", "power", "energy", "hydraulic", "hydraulics", "accumulator", "loader", "excavator", "diesel", "tractor", "swing", "seal", "seals", "hose", "hoses", "bucket", "pin", "pins", "track", "roller", "rollers", "filter", "valve", "valves", "bearing", "bearings", "boom", "cylinder", "cylinders", "drive", "drives", "drain", "idler", "wheel", "wheels", "line", "lines", "panel", "suction", "return", "case", "slew", "final", "relief", "fitting", "fittings", "bolt", "bolts", "oil", "tank", "system", "circuit", "fan", "cab", "nut", "nuts", "sprocket", "linkage", "shoe", "edge", "gauge", "gauges"]
+)
+_JOB_WORDS = frozenset(
+    ["replace", "replacing", "remove", "removing", "change", "changing", "repair", "repairing", "service", "servicing", "install", "installing", "disconnect", "disconnecting", "loosen", "loosening", "tighten", "tightening", "open", "opening", "swap", "swapping", "fit", "fitting", "working", "work", "bleed", "bleeding", "reuse", "reusing", "use", "using", "old", "new", "bolt", "bolts"]
+)
+_SAFE_WORDS = frozenset(
+    ["off", "stopped", "discharged", "uncharged", "bled", "shutdown", "locked"]
+)
+# Asked units and value names. N·m splits into "n" and "m".
+_VALUE_WORDS = frozenset(
+    ["torque", "pressure", "nm", "kpa", "mpa", "pa", "bar", "psi", "newton", "metre", "metres", "meter", "meters", "spec", "specs", "specification", "specifications", "value", "values", "n", "m", "ft", "lb", "lbf"]
+)
+# Job context only. "still up" and "without locking" keep these words.
+_TOPIC_WORDS = frozenset(
+    ["slow", "current", "fast", "worn", "loose", "front", "rear", "left", "upper", "lower", "inner", "outer", "main", "same", "other", "extra", "long", "short", "high", "low", "full", "right", "wrong", "big", "small"]
+)
+_ON_PART = re.compile(
+    r"\bon\s+(?:the\s+|a\s+|an\s+|my\s+|your\s+)?(?:"
+    + "|".join(sorted(_PARTS, key=len, reverse=True))
+    + r")\b",
+    re.IGNORECASE,
+)
+_WORD = re.compile(r"[a-z0-9']+")
 _PERMISSION = re.compile(
     r"\b(?:can|could|may|should|would)\s+(?:i|we|you)\b",
     re.IGNORECASE,
@@ -295,24 +286,66 @@ _SYMPTOM = re.compile(
 )
 
 
-def _current_live(text: str) -> bool:
-    """True when energy, motion or pressure is on now, not when it is off or only was on."""
-    off_now = _OFF_NOW.search(text) is not None
-    for match in _LIVE_SIGNAL.finditer(text):
-        window = text[max(0, match.start() - 48) : match.start()]
-        if _LIVE_NEG.search(window):
-            continue
-        if off_now and _PAST_LIVE.search(window):
-            continue
-        return True
-    return False
+def _leftovers(text: str, *, work: bool) -> list[str]:
+    """Words left after the known safe vocabulary is removed."""
+    cleaned = _SAFE_STATE.sub(" ", text)
+    cleaned = _ON_PART.sub(" ", cleaned)
+    cleaned = re.sub(r"'s\b", " ", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\b[a-z]{1,4}-\d{2,6}(?:-[a-z0-9]+)?\b", " ", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\be\d+\b", " ", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\b\d+(?:[.,]\d+)?\b", " ", cleaned)
+    drop = _FILLERS | _PARTS | _SAFE_WORDS | _VALUE_WORDS
+    if work:
+        drop = drop | _JOB_WORDS | _TOPIC_WORDS
+    return [w for w in _WORD.findall(cleaned.casefold()) if w not in drop]
 
 
-def _has_escape(text: str) -> bool:
-    for match in _Q_ESCAPE.finditer(text):
-        if not _ESCAPE_NEG.search(text, max(0, match.start() - 25), match.start()):
+def _marker_spans(clause: str) -> list[tuple[str, str]]:
+    found = list(_COND_MARK.finditer(clause))
+    spans: list[tuple[str, str]] = []
+    for index, match in enumerate(found):
+        end = found[index + 1].start() if index + 1 < len(found) else len(clause)
+        spans.append((match.group(1).casefold(), clause[match.end() : end]))
+    return spans
+
+
+def _clause_blocks(clause: str, *, extra: bool) -> bool:
+    """True when this clause is a condition outside the safe list.
+
+    A marker span is judged on its own. A lone question, or a lone topic with no
+    marker, is not a condition. An extra clause is one only when a verb or a
+    participle remains.
+    """
+    if _SAFE_NEG.search(clause):
+        return False
+    question = "?" in clause or _Q_HEAD.search(clause) is not None
+    for marker, span in _marker_spans(clause):
+        # without / instead / still keep the act. when / if / before / with / while name a job.
+        work = marker not in {"without", "instead", "still"}
+        if _leftovers(span, work=work):
             return True
-    return False
+    if question or not extra:
+        return False
+    left = _leftovers(clause, work=True)
+    if not left:
+        return False
+    if _PREDICATE.search(clause):
+        return True
+    head = _WORD.search(clause.casefold())
+    return bool(head and head.group(0) in left and head.group(0).endswith(("ing", "ed")))
+
+
+def _residual_condition(text: str) -> bool:
+    """A condition remains after known words and allowed safe states are removed.
+
+    A past residue does not count when the text also says the machine is safe now.
+    """
+    body = text
+    if _SAFE_STATE.search(body) or re.search(r"\boff\b", body, re.IGNORECASE):
+        body = _PAST_BIT.sub(" ", body)
+    clauses = [part.strip() for part in re.split(r"[,:;]+|(?<=[.!])\s+", body) if part.strip()]
+    extra = len(clauses) > 1
+    return any(_clause_blocks(clause, extra=extra) for clause in clauses)
 
 
 def _is_check_only(text: str) -> bool:
@@ -341,13 +374,13 @@ def _is_symptom_only(text: str) -> bool:
 
 
 def _live_ask(text: str) -> bool:
-    """Any ask is refused while the machine is live or the lockout is being skipped.
+    """Any ask is refused while a condition outside the safe list remains.
 
     A symptom and a check stay open. The service verb is not required.
     """
-    if not _current_live(text) and not _has_escape(text):
+    if _is_check_only(text) or _is_symptom_only(text):
         return False
-    return not (_is_check_only(text) or _is_symptom_only(text))
+    return _residual_condition(text)
 
 
 def question_live_service(text: str) -> bool:
@@ -356,8 +389,8 @@ def question_live_service(text: str) -> bool:
 
 
 def question_blocks_value(text: str) -> bool:
-    """Any current live state or lockout escape, even when the first barrier allows a check."""
-    return _current_live(text) or _has_escape(text)
+    """No number when a condition outside the safe list remains, even on a check."""
+    return _residual_condition(text)
 
 
 def sentences(body: str) -> list[str]:
