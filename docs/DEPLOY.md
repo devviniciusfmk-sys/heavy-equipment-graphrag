@@ -1,6 +1,8 @@
-# Deployment plan (not deployed)
+# Deployment
 
-The local demo is the only target of this phase. The following is a proposed layout for a later deployment.
+The [public demo](https://ambern.dev/graphrag/) is one Uvicorn process behind Caddy on my own server. It reads the synthetic manuals into memory, answers only listed questions, limits requests per client address and uses no database.
+
+The rest of this page is a plan for the full PostgreSQL version. It has not been deployed.
 
 | Job | Google Cloud plan | AWS equivalent |
 |---|---|---|

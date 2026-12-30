@@ -1,8 +1,10 @@
 # Heavy Equipment GraphRAG
 
-Montei esta demonstração local para responder a uma pergunta de oficina. Quando o manual remete a um boletim para máquinas com números de série mais altos, qual torque vale para a máquina à sua frente? A Pampa Ironworks é fictícia. Os manuais são sintéticos e não contêm dados de clientes. **Não use esses valores em uma máquina real.**
+Montei esta demonstração para responder a uma pergunta de oficina. Quando o manual remete a um boletim para máquinas com números de série mais altos, qual torque vale para a máquina à sua frente? A Pampa Ironworks é fictícia. Os manuais são sintéticos e não contêm dados de clientes. **Não use esses valores em uma máquina real.**
 
-[English](README.md) · [Relatório visual](docs/site/index.html)
+**[Demo no ar](https://ambern.dev/graphrag/?lang=pt)** · **[Máquina em 3D](https://ambern.dev/graphrag/machine3d/?lang=pt)** · [English](README.md) · [Relatório visual](docs/site/index.html)
+
+[![Escavadeira PX-210 em 3D com dez peças numeradas. A vedação do motor de giro está selecionada e o painel mostra 210 N·m, o aviso de segurança e o trecho do manual.](docs/captures/machine-3d.png)](https://ambern.dev/graphrag/machine3d/?lang=pt)
 
 ## Mesma falha, números de série diferentes
 
@@ -47,6 +49,14 @@ O modo híbrido acertou 20/20 casos de desenvolvimento e 16/20 no teste reservad
 
 Um trecho pode citar a peça certa e ainda trazer um valor da série errada. O [protocolo de avaliação](docs/EVALS.md) conta esse erro separadamente e registra quando o sistema acerta ao recusar uma pergunta.
 
+## No navegador
+
+A [demo no ar](https://ambern.dev/graphrag/?lang=pt) responde a uma lista fixa de perguntas sobre três máquinas. Troque a série para ver o valor mudar ou compare duas versões lado a lado. Na [página da máquina em 3D](https://ambern.dev/graphrag/machine3d/?lang=pt), clique em uma das dez peças da PX-210. O torque vem do grafo pela API, e o arquivo 3D não guarda valores. O número em lb-ft é convertido de N·m.
+
+![Página da demo com a resposta para a falha E42 na série 4200, o trecho da fonte e o caminho no grafo.](docs/captures/web-demo.png)
+
+A demo no ar roda uma versão mais nova que a deste repositório. Vou publicar o código aqui quando as novas recusas de segurança passarem na revisão.
+
 ## Como rodar
 
 Com Python 3.13, uv, Make e Docker Compose v2 instalados, execute:
@@ -90,7 +100,9 @@ flowchart TD
 
 A primeira versão entende perguntas curtas e diretas. Se a pergunta for longa e em tom de conversa, o sistema pode se recusar a responder mesmo quando o manual traz a resposta.
 
-Esta versão lê texto estruturado. Fotos, vídeos e páginas escaneadas ficam fora do escopo atual. A demo roda localmente. [Plano de implantação](docs/DEPLOY.md)
+Esta versão lê texto estruturado. Fotos, vídeos e páginas escaneadas ficam fora do escopo atual. A demo no ar roda em memória e não aceita pergunta livre. [Implantação](docs/DEPLOY.md)
+
+As recusas de segurança reconhecem frases conhecidas e não pegam toda forma de perguntar. Em uma checagem com 2.442 frases novas de pedidos perigosos, como trabalhar com o motor ligado, 233 (9,5%) ainda mostraram um valor de serviço. Estou trocando esse filtro por uma regra que recusa em caso de dúvida.
 
 - Medir a busca por palavras-chave com e sem vetores nos mesmos casos.
 - Comparar as respostas de um modelo de linguagem com as produzidas pelo formato fixo verificado.

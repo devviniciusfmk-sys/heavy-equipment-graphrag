@@ -1,8 +1,10 @@
 # Heavy Equipment GraphRAG
 
-I built this local demo to answer a workshop question. When a service manual refers you to a bulletin for later serials, which torque applies to the machine in front of you? Pampa Ironworks is fictional. Its service manuals are synthetic and contain no customer data. **Do not use these values on a real machine.**
+I built this demo to answer a workshop question. When a service manual refers you to a bulletin for later serials, which torque applies to the machine in front of you? Pampa Ironworks is fictional. Its service manuals are synthetic and contain no customer data. **Do not use these values on a real machine.**
 
-[Português do Brasil](README.pt-BR.md) · [Illustrated field report](docs/site/index.html)
+**[Live demo](https://ambern.dev/graphrag/)** · **[3D machine](https://ambern.dev/graphrag/machine3d/)** · [Português do Brasil](README.pt-BR.md) · [Illustrated field report](docs/site/index.html)
+
+[![PX-210 excavator in 3D with ten numbered parts. The swing motor seal is selected and the panel shows 210 N·m, the safety warning and the manual excerpt.](docs/captures/machine-3d.png)](https://ambern.dev/graphrag/machine3d/)
 
 ## Same fault, different serial
 
@@ -47,6 +49,14 @@ Hybrid answered 20/20 development cases correctly and scored 16/20 on the held-o
 
 A passage can mention the right part and still give the wrong value for a serial. The [evaluation protocol](docs/EVALS.md) counts that error separately and tracks when the system correctly declines to answer.
 
+## Try it in the browser
+
+The [live demo](https://ambern.dev/graphrag/) answers a fixed list of questions about three machines. Pick a serial to see the value change, or compare two versions side by side. On the [3D machine page](https://ambern.dev/graphrag/machine3d/), click one of ten parts of the PX-210. The torque comes from the graph through the API, and the 3D file holds no values. The lb-ft figure is converted from N·m.
+
+![Demo page with the answer for fault E42 on serial 4200, its source section and the graph path.](docs/captures/web-demo.png)
+
+The live demo runs a newer version than this repository. I will publish its code here once the stricter safety refusals pass review.
+
 ## Run locally
 
 With Python 3.13, uv, Make and Docker Compose v2 installed, run:
@@ -90,7 +100,9 @@ flowchart TD
 
 The first version understands short, direct questions. It may decline to answer a long, conversational question even when the manual contains the answer.
 
-This version handles structured text. Photos, video and scanned pages are outside its scope. The demo runs locally. [Deployment plan](docs/DEPLOY.md)
+This version handles structured text. Photos, video and scanned pages are outside its scope. The live demo runs in memory and does not accept free-text questions. [Deployment](docs/DEPLOY.md)
+
+Safety refusals match known phrases and do not catch every wording. In a check with 2,442 new phrasings of dangerous requests, such as working with the engine running, 233 (9.5%) still returned a service value. I am replacing that filter with a rule that refuses when in doubt.
 
 - Measure keyword retrieval with and without vectors on the same cases.
 - Compare a language-model composer with the verified template.
