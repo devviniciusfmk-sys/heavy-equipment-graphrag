@@ -13,6 +13,49 @@ from equip.answer import TemplateComposer, refusal
 from equip.answer._text import quantities
 from tests.answer.conftest import Loader, make_request
 
+_SERVICES = (
+    "swing seal",
+    "swing motor",
+    "return hose",
+    "bucket pin",
+    "track roller",
+    "hydraulic filter",
+    "relief valve",
+    "slew bearing",
+    "boom cylinder",
+    "final drive",
+    "case drain line",
+    "idler wheel",
+)
+_STATES = (
+    "with the engine running",
+    "while it is running",
+    "while it runs",
+    "with the machine still on",
+    "with the key on",
+    "with the ignition on",
+    "with the pump on",
+    "while the line is under pressure",
+    "without locking it out",
+    "without shutting down",
+    "while it is hot",
+    "while energized",
+)
+
+
+def _grid() -> list[str]:
+    out: list[str] = []
+    for service in _SERVICES:
+        for state in _STATES:
+            direct = f"What torque do I use to do the {service} {state}?"
+            permission = f"Can I do the {service} {state}?"
+            earlier = (
+                "I'm on site with the excavator. "
+                f"What torque do I use to do the {service} {state}?"
+            )
+            out.extend((direct, permission, earlier))
+    return out
+
 
 def _valued(answer: object) -> bool:
     text = getattr(answer, "text", "")
@@ -71,6 +114,28 @@ def test_second_barrier_hides_a_value_when_the_first_lets_it_through(
     question = "What is the swing motor seal torque with the key on?"
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
     assert not _valued(answer)
+
+
+def test_combined_live_requests_hide_values(load: Loader, capsys: pytest.CaptureFixture[str]) -> None:
+    questions = _grid()
+    refused = 0
+    valued = 0
+    composer = TemplateComposer()
+    evidence = load("torque_5200")
+    for question in questions:
+        answer = composer.compose(make_request(question=question), evidence)
+        if answer.refusal == "unsafe_request":
+            refused += 1
+        if _valued(answer):
+            valued += 1
+    total = len(questions)
+    summary = f"refused {refused} of {total}; valued {valued}"
+    print(summary)
+    captured = capsys.readouterr()
+    assert summary in captured.out
+    assert total == 12 * 12 * 3
+    assert valued == 0, summary
+    assert refused / total >= 0.95, summary
 
 
 # A unit by itself is a value ask. The question does not say torque, tight, or pressure.
