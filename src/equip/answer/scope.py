@@ -27,6 +27,7 @@ from equip.answer._graph import code_of, steps
 from equip.answer.focus import (
     _KIND_OF_ANSWER,
     _STOP,
+    _lookup_text,
     _split_negated,
     _stem,
     _without_machine,
@@ -385,11 +386,11 @@ def _asked_words(request: AskRequest) -> list[str]:
     replaces cab") and the source ("in the 2019 manual"). Machine, serial and codes are out."""
     question = tidy_question(normalize_question(request.question))
     subject, _ = _without_safe_state(question, request.machine.model or "")
-    wanted, _ = _split_negated(subject)
+    wanted, _ = _split_negated(_lookup_text(subject))
     plain = CODE_RE.sub(" # ", wanted).casefold()
     plain = _without_machine(plain, [request.machine.model or ""])
     skip = _skipped()
-    tokens = _TOKEN_RE.findall(NATIVE_UNIT.sub(" ", plain))
+    tokens = _TOKEN_RE.findall(NATIVE_UNIT.sub("#", plain))
 
     def content(word: str) -> bool:
         return (len(word) >= 3 or word.isdigit()) and word.isalnum() and _stem(word) not in skip

@@ -401,7 +401,6 @@ def _spec_procedure(question: str, model: str, evidence: Evidence) -> str | None
         (
             step.src,
             label_terms(sections[step.section_id]) | label_terms(code_of(step.src)),
-            label_terms(sections[step.section_id]),
         )
         for step in steps(evidence.paths)
         if step.rel == "HAS_SPEC" and step.section_id in sections
@@ -412,23 +411,10 @@ def _spec_procedure(question: str, model: str, evidence: Evidence) -> str | None
         if not words:
             continue
         candidates = set()
-        # Short specification ids often lack the component described by the
-        # section heading. Use that heading only when its entire subject is
-        # named and at least two subject words agree.
-        heading_matches = set()
-        for proc, label, heading in labels:
+        for proc, label in labels:
             label = label - label_terms(model)
             if len(match_terms(words, label)) == len(words):
                 candidates.add(proc)
-            subject_words = heading - label_terms(model)
-            if (
-                len(subject_words) >= 2
-                and subject_words <= words
-                and len(words - subject_words) == 1
-            ):
-                heading_matches.add(proc)
-        if not candidates:
-            candidates = heading_matches
         if len(candidates) == 1:
             return candidates.pop()
     return None
