@@ -49,7 +49,7 @@ src = ["src", "tests"]
 strict = true
 python_version = "3.13"
 mypy_path = "src"
-files = ["src", "tests"]
+files = ["src", "tests", "webdemo"]
 plugins = ["pydantic.mypy"]
 
 # These reviewer checks are not typed.

@@ -49,6 +49,10 @@ These are round 2 results and remain the reference until the next frozen round. 
 
 A passage can mention the right part and still give the wrong value for a serial. The [evaluation protocol](docs/EVALS.md) counts that error separately and tracks when the system correctly declines to answer.
 
+## Try it in the browser
+
+With Python 3.13 and uv installed, run `make site` and open http://127.0.0.1:8000. No database is needed: the demo reads the synthetic manuals into memory and is read only. `make site-data` rebuilds the recorded answers and the evaluation numbers on the page.
+
 ## Run locally
 
 With Python 3.13, uv, Make and Docker Compose v2 installed, run:

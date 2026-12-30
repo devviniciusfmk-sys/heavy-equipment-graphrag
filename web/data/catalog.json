@@ -1,0 +1,31 @@
+{
+  "origin": "synthetic",
+  "machines": [
+    {"model": "PX-210", "versions": [
+      {"id": "px210-4200", "serial": 4200}, {"id": "px210-5200", "serial": 5200}]},
+    {"model": "PD-90", "versions": [
+      {"id": "pd90-7999", "serial": 7999}, {"id": "pd90-8210", "serial": 8210}]},
+    {"model": "PL-150", "versions": [
+      {"id": "pl150-2600", "serial": 2600}, {"id": "pl150-4000", "serial": 4000}]}
+  ],
+  "questions": [
+    {"id": "swing-seal", "version": "px210-4200", "models": ["PX-210"],
+     "en": "For fault E42, what torque applies to the swing motor seal?",
+     "pt": "Na falha E42, qual torque vale para o retentor do motor de giro?"},
+    {"id": "slow-swing", "version": "px210-5200", "models": ["PX-210"],
+     "en": "Which current part goes with the repair for a slow swing?",
+     "pt": "Qual peça atual vai no reparo de um giro lento?"},
+    {"id": "track-tension", "version": "pd90-7999", "models": ["PD-90"],
+     "en": "Look up the track tension pressure for this serial.",
+     "pt": "Qual é a pressão de tensão da esteira para esta série?"},
+    {"id": "sprocket-nut", "version": "pd90-8210", "models": ["PX-210", "PD-90"],
+     "en": "What is the torque on the sprocket nut?",
+     "pt": "Qual é o torque da porca da roda motriz?"},
+    {"id": "return-filter", "version": "pl150-2600", "models": ["PX-210", "PD-90", "PL-150"],
+     "en": "What pressure is specified for the return filter?",
+     "pt": "Qual pressão o manual indica para o filtro de retorno?"},
+    {"id": "cooling-tool", "version": "px210-4200", "models": ["PX-210"],
+     "en": "After an E55 fault, what tool is needed for the repair?",
+     "pt": "Depois de uma falha E55, qual ferramenta o reparo pede?"}
+  ]
+}

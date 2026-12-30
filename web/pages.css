@@ -1,0 +1,41 @@
+/* Evaluation and "how it works". Loaded after site.css. */
+#nav a.wordmark{margin-left:0;font-size:1.3rem}
+.index{border-top:0;border-bottom:3px solid var(--ink);padding:6px 0;margin-bottom:24px}
+.index [aria-current=page]{box-shadow:inset 0 -4px var(--accent)}
+main h1{font-size:clamp(1.9rem,4vw,3rem);letter-spacing:-.05em;margin-bottom:12px}
+main>p,main dd,main li p{max-width:70ch}
+main>p{margin-bottom:14px}
+main>p>a{min-height:44px;display:inline-flex}
+main>h2,#scores h2{font-size:1rem;margin:28px 0 8px}
+#scores{margin-bottom:28px}
+#scores p{margin-top:10px;max-width:75ch;overflow-wrap:anywhere}
+#scores p>a{display:inline}
+#scores table{background:white}
+#scores li{display:list-item;margin:6px 0;overflow-wrap:anywhere}
+dt{font-weight:700;margin-top:12px}
+dd{margin:2px 0 0}
+.sheet ul{padding-left:20px}
+.sheet ul li{margin:7px 0}
+.sheet p{margin-top:12px}
+
+/* The flow of a question, drawn from top to bottom. */
+.pipeline{flex-direction:column;align-items:stretch;counter-reset:step;margin:24px 0 32px;max-width:760px}
+.pipeline li,.pipeline li+li{display:block;flex:none;position:relative;counter-increment:step;background:white;border:1.5px solid var(--ink);box-shadow:0 2px 0 var(--ink);padding:14px 16px}
+.pipeline li+li{margin-top:34px}
+.pipeline li+li::before,.pipeline li+li::after{content:"";position:absolute;left:28px}
+.pipeline li+li::before{top:-33px;height:28px;width:1.5px;margin-left:-.75px;background:var(--ink)}
+.pipeline li+li::after{top:-9px;margin-left:-5px;border:5px solid transparent;border-top:7px solid var(--ink);border-bottom:0}
+.pipeline h2{font-size:.85rem}
+.pipeline h2::before{content:counter(step,decimal-leading-zero);background:var(--accent);padding:2px 5px}
+.pipeline p{margin-top:8px}
+.pipeline a{display:inline-flex;min-height:44px}
+.pipeline li:last-child{border-left:6px solid var(--accent)}
+
+@media(max-width:600px){
+ #nav a.wordmark{font-size:1rem}
+ .index{gap:0 18px;margin-bottom:18px}
+}
+@media(forced-colors:active){
+ .pipeline li+li::before{background:CanvasText}
+ .index [aria-current=page]{outline:2px solid Highlight}
+}

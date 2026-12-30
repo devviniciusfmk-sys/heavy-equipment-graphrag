@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Evaluation results of the service manual demo, with the commit and file they were measured from.">
+<title>Evaluation · Heavy Equipment GraphRAG</title>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="pages.css">
+<style>
+  .recall-first{margin:0 0 12px;min-width:0}
+  .recall-first h2{font-size:1rem;margin:0 0 6px}
+  .recall{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin:0}
+  .recall span{font-size:.95rem;font-weight:650}
+  .recall strong{font-size:1.7rem;font-weight:700}
+  .held-screen{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start;min-width:0}
+  .held-screen table,.held-screen .fair,.recall{min-width:0;max-width:100%}
+  #scores .held-screen .fair{margin:0;font-weight:650}
+  @media(min-width:981px){
+    .held-screen{grid-template-columns:minmax(0,1fr) minmax(0,36ch);column-gap:18px}
+    .held-screen table{grid-column:1;grid-row:1}
+    #scores .held-screen .fair{grid-column:2;grid-row:1;margin-top:3rem}
+  }
+</style>
+<script src="evaluation.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#result" data-pt="Ir ao conteúdo">Skip to content</a>
+<header>
+  <div class="wrap" id="nav">
+    <a class="wordmark" href="./" data-page="./">GraphRAG</a>
+    <span class="descriptor" data-pt="Máquinas pesadas">Heavy equipment</span>
+    <a class="home" href="https://ambern.dev">ambern.dev<span class="more" data-pt=" · quem construiu"> · who built this</span></a>
+    <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    <div class="lang">
+      <button type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
+      <button type="button" data-lang="pt" lang="pt-BR" aria-label="PT, Português" aria-pressed="false">PT</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="result" tabindex="-1">
+  <nav class="index" aria-label="Pages">
+    <a href="./" data-page="./" data-pt="Demo">Demo</a>
+    <a href="evaluation.html" data-page="evaluation.html" aria-current="page" data-pt="Avaliação">Evaluation</a>
+    <a href="how.html" data-page="how.html" data-pt="Como funciona">How it works</a>
+  </nav>
+  <h1 data-pt="Avaliação">Evaluation</h1>
+  <p data-pt="Os mesmos casos, em três modos de busca. Os erros também aparecem.">The same cases in three retrieval modes. The failures are listed too.</p>
+  <p class="alert" data-pt="Material sintético: a Pampa Ironworks e suas máquinas são fictícias. Estes números são do commit indicado, não do código atual desta demonstração.">Synthetic material: Pampa Ironworks and its machines are fictional. These numbers belong to the commit shown, not to this demo’s current code.</p>
+  <noscript><p class="alert">The numbers need JavaScript.</p></noscript>
+  <div id="scores"></div>
+
+  <section class="sheet">
+  <h2 data-pt="Como ler">How to read this</h2>
+  <dl>
+    <dt data-pt="Corretas">Correct</dt>
+    <dd data-pt="Situação, motivo de recusa, valores, caminho e citações conforme o esperado, sem valor proibido.">Expected status, refusal reason, values, path and citations, with no forbidden value.</dd>
+    <dt>Recall@5</dt>
+    <dd data-pt="Quanto das seções esperadas aparece nos cinco primeiros resultados da busca.">How much of the expected sections shows up in the first five search results.</dd>
+    <dt data-pt="Valor de outra máquina">Wrong-machine value</dt>
+    <dd data-pt="Casos em que apareceu um valor que o gabarito proíbe. Só conta o que o gabarito lista.">Cases where a value the answer key forbids appeared. Only values listed in the key are counted.</dd>
+    <dt data-pt="Recusas certas e indevidas">Correct and undue refusals</dt>
+    <dd data-pt="Recusar quando devia, e recusar o que devia responder.">Refusing when it should, and refusing what it should have answered.</dd>
+  </dl>
+
+  </section>
+
+  <section class="sheet">
+  <h2 data-pt="O que estes números não mostram">What these numbers do not show</h2>
+  <ul>
+    <li data-pt="O teste reservado já não é totalmente cego: erros anteriores foram publicados e analisados.">The held-out test is no longer fully blind: earlier failures were published and reviewed.</li>
+    <li data-pt="Os casos não cobrem toda forma de escrever um pedido perigoso.">The cases do not cover every wording of a dangerous request.</li>
+    <li data-pt="A contribuição da busca por vetores não foi medida.">The contribution of vector search was not measured.</li>
+    <li data-pt="O tempo de resposta não foi medido nesta rodada.">Response time was not measured in this round.</li>
+    <li data-pt="A medição usou PostgreSQL. A demonstração roda em memória.">The measurement used PostgreSQL. The demo runs in memory.</li>
+  </ul>
+  <p><a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/docs/EVALS.md" data-pt="Protocolo completo (em inglês)">Full evaluation protocol</a></p>
+  </section>
+</main>
+
+<footer class="wrap" id="foot">
+  <span data-pt="Demonstração. Não usar em máquinas reais.">Demo only. Do not use on real equipment.</span>
+  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código no GitHub">Code on GitHub</a>
+  <a href="https://ambern.dev" data-pt="Quem construiu: ambern.dev">Who built this: ambern.dev</a>
+</footer>
+</body>
+</html>
