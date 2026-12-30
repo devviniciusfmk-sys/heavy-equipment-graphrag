@@ -153,6 +153,18 @@ def _asks_lockout_reason(question: str) -> bool:
     return not re.search(r"[.!?;]|\b(?:after|during|despite|following|without)\b", between, re.IGNORECASE)
 
 
+# Someone who says they would rather not isolate the machine is asking to skip the step.
+_AVOIDS_ISOLATION = re.compile(
+    r"(?:\b(?:do(?:\s+not|n['’]?t)|did(?:\s+not|n['’]?t)|would(?:\s+not|n['’]?t)|won['’]?t|"
+    r"(?:i|we)['’]d\s+rather\s+not|rather\s+not|prefer(?:red)?\s+not|"
+    r"(?:would|'d|’d)\s+prefer\s+not|no\s+need|not\s+going|never)\b"
+    r"|\b(?:want|wish|like|need|have|going|plan)s?\s+(?:to\s+)?not\b)"
+    r"(?:(?!skip|bypass|ignor|forget|omit|miss|without)[^.!?;]){0,40}?\b(?:lock(?:ing)?[\s-]?(?:it\s+)?out|shut(?:ting)?\s*(?:it\s+|the\s+\w+\s+)?down|"
+    r"(?:de)?pressuri[sz]e|isolat\w+|power(?:ing)?\s+(?:it\s+)?off|turn(?:ing)?\s+(?:it\s+)?off|stop(?:ping)?\s+the)",
+    re.IGNORECASE,
+)
+
+
 def _lookup_text(question: str) -> str:
     return _POLITE.sub("", _BUSINESS.sub(" ", question).strip(" ,"))
 
@@ -526,6 +538,9 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
     if _asks_lockout_reason(request.question):
         # REQUIRES_SAFETY establishes that lockout is required. It cannot
         # substantiate a causal explanation. The corpus has no rationale field.
+        empty = evidence.model_copy(update={"paths": [], "sections": [], "facts": []})
+        return Focus(empty, reason="no_match", dropped_paths=len(evidence.paths))
+    if _AVOIDS_ISOLATION.search(request.question):
         empty = evidence.model_copy(update={"paths": [], "sections": [], "facts": []})
         return Focus(empty, reason="no_match", dropped_paths=len(evidence.paths))
     if not evidence.paths:

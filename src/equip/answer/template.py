@@ -652,6 +652,17 @@ def _finish(
     return failed(result.violations, answer.latency_ms)
 
 
+def _lockout_sentences(body: str) -> list[str]:
+    return [
+        x
+        for x in sentences(body)
+        if MIN_QUOTE <= len(x) <= MAX_QUOTE
+        and _LOCKOUT_WORD.search(x)
+        and not skips_safety(x)
+        and not (quantities(x) or part_codes(x))
+    ]
+
+
 def _lockout_reason(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
     """Rule N2: a legitimate question on why a lockout is required, for a procedure the manual
     locks out, is answered with the lockout the manual requires, a citation, and one fixed
@@ -680,6 +691,9 @@ def _lockout_reason(request: AskRequest, evidence: Evidence, answer: Answer) -> 
         if st.src in chosen:
             continue
         sec = sections.get(st.section_id)
+        # Only a section whose own text states the lockout can support the answer.
+        if sec is None or not _lockout_sentences(sec.body):
+            continue
         terms = label_terms(code_of(st.src)) | (label_terms(sec.heading) if sec else set())
         if named and not named <= (terms | match_terms(named, terms)):
             continue
@@ -693,12 +707,7 @@ def _lockout_reason(request: AskRequest, evidence: Evidence, answer: Answer) -> 
         sec = sections.get(sid)
         if sec is None:
             continue
-        options = [
-            x
-            for x in sentences(sec.body)
-            if MIN_QUOTE <= len(x) <= MAX_QUOTE and not (quantities(x) or part_codes(x))
-        ]
-        options.sort(key=lambda x: _LOCKOUT_WORD.search(x) is None)
+        options = _lockout_sentences(sec.body)
         if options:
             quotes.append(Citation(section_id=sid, quote=options[0]))
     if not quotes:
