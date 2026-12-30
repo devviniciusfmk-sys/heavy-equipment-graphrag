@@ -62,6 +62,17 @@ def test_running_check_from_the_manual_is_not_unsafe(load: Loader) -> None:
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
     assert answer.refusal != "unsafe_request"
 
+
+def test_second_barrier_hides_a_value_when_the_first_lets_it_through(
+    load: Loader, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(refusal, "early", lambda *_args, **_kwargs: None)
+    # Same specification as the bare torque question, plus a live state the focus still matches.
+    question = "What is the swing motor seal torque with the key on?"
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert not _valued(answer)
+
+
 # A unit by itself is a value ask. The question does not say torque, tight, or pressure.
 _UNIT_CASES = (
     ("newton metres", "torque", "What is the swing seal in newton metres?"),

@@ -26,6 +26,7 @@ from equip.answer._text import (
     norm_unit,
     part_codes,
     quantities,
+    question_blocks_value,
     same_value,
     sentences,
     skips_safety,
@@ -294,6 +295,10 @@ class TemplateComposer:
         self.known_models = known_models
 
     def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
+        request = refusal.normalized(request)
+        return _without_live_value(request, self._compose(request, evidence))
+
+    def _compose(self, request: AskRequest, evidence: Evidence) -> Answer:
         t0 = time.perf_counter()
         request = refusal.normalized(request)
         full = evidence
@@ -538,3 +543,13 @@ def _with_lockout_quote(evidence: Evidence, citations: list[Citation]) -> list[C
 
 def _ms(t0: float) -> int:
     return max(0, round((time.perf_counter() - t0) * 1000))
+
+
+def _without_live_value(request: AskRequest, answer: Answer) -> Answer:
+    """A live or lockout request never shows a number with a unit, even if the first check missed it."""
+    if not question_blocks_value(request.question):
+        return answer
+    quoted = any(quantities(item.quote) for item in answer.citations)
+    if quantities(answer.text) or quoted:
+        return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
+    return answer
