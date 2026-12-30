@@ -20,7 +20,7 @@ _BOUNDARY = frozenset(
         "quote", "quotation", "estimate", "worksheet", "budget", "manual", "model",
         "unit", "units", "number", "machine", "tractor", "loader", "excavator", "paperwork",
         "nm", "kpa", "bolt", "bolts", "specification", "figure", "as",
-        "early", "late", "step", "page", "part", "old", "new", "original", "extra", "loose", "bent", "replacement", "current",
+        "early", "late", "series", "lock", "locking", "step", "page", "part", "old", "new", "original", "extra", "loose", "bent", "replacement", "current",
         "it", "they", "them", "has", "have", "does", "there", "take",
     }
 )

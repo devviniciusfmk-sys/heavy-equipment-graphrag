@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 from equip.answer._graph import chain, code_of, kind_of, steps, supersede_map
 from equip.answer._text import PART_CODE_RE
+from equip.answer.condition import unknown_condition
 from equip.answer.refusal import asked_kind, asks_for_spec, normalized, unit_kinds
 from equip.answer.refusal import model_re as _model_re
 from equip.retrieval.route import SPEC_UNIT
@@ -567,7 +568,12 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
             # The procedure must cover at least half of the content words of the question
             # (rounded up). One shared word such as "swing" is not enough.
             if best == 0 or best < -(-len(qwords) // 2):
-                recovered = _spec_procedure(q, request.machine.model or "", evidence)
+                # A condition outside the safe list keeps the value hidden, as before.
+                recovered = (
+                    None
+                    if unknown_condition(request.question)
+                    else _spec_procedure(q, request.machine.model or "", evidence)
+                )
                 keep = {recovered} if recovered else set()
             else:
                 keep = {p for p, v in scores.items() if v == best}
