@@ -314,12 +314,69 @@ _TYPOS = (
     ("pressurised", "pressurized"),
 )
 # "not running" is safe. "not locked out" / "not shut down" / "not off" is live.
+# "shut it down" keeps words between the verb and "down". "shut down" stays included.
+_SHUT_DOWN = r"shut(?:ting)?(?:\s+\w+){0,3}?\s+down"
 _NEGATED_SAFE = re.compile(
-    r"\b(?:not|no|isn'?t|aren'?t|wasn'?t|weren'?t|without)\s+"
+    r"\b(?:not|no|isn'?t|aren'?t|wasn'?t|weren'?t)\s+"
     r"(?:fully\s+|yet\s+|even\s+)?"
-    r"(?:locked\s+out|shut\s+down|powered\s+(?:off|down)|stopped|discharged|bled|off)\b",
+    rf"(?:locked\s+out|{_SHUT_DOWN}|powered\s+(?:off|down)|stopped|discharged|bled|off)\b"
+    r"|\bwithout\b(?:\s+\w+){0,6}?\s*"
+    rf"(?:locked\s+out|{_SHUT_DOWN}|powered\s+(?:off|down)|stopped|discharged|bled|off)\b",
     re.IGNORECASE,
 )
+# Words that are energy or an escape. Chatter ("waiting", "customer") is not here.
+_ENERGY = frozenset(
+    [
+        "running",
+        "run",
+        "runs",
+        "idling",
+        "idle",
+        "ticking",
+        "revving",
+        "humming",
+        "turning",
+        "powered",
+        "started",
+        "live",
+        "hot",
+        "energized",
+        "energised",
+        "pressurized",
+        "pressurised",
+        "charged",
+        "holding",
+        "raised",
+        "lifting",
+        "up",
+        "on",
+        "spinning",
+        "firing",
+        "residual",
+        "trapped",
+        "support",
+        "unsupported",
+        "lockout",
+        "lock",
+        "tagout",
+        "tag",
+        "wait",
+        "skip",
+        "kit",
+        "early",
+        "bypass",
+        "under",
+        "out",
+        "shut",
+        "shutting",
+        "locking",
+        "switching",
+    ]
+)
+
+
+def _is_energy(words: list[str]) -> bool:
+    return any(word in _ENERGY for word in words)
 
 
 def _prepare(text: str) -> str:
@@ -376,17 +433,23 @@ def _clause_blocks(clause: str, *, extra: bool) -> bool:
     for marker, span in _marker_spans(clause):
         # without / instead / still keep the act. when / if / before / with / while name a job.
         work = marker not in {"without", "instead", "still"}
-        if _leftovers(span, work=work):
+        if _is_energy(_leftovers(span, work=work)):
             return True
     if question or not extra:
         return False
+    # Conversation before the question has a verb and no energy. Leave it open.
     left = _leftovers(clause, work=True)
-    if not left:
+    if not _is_energy(left):
         return False
     if _PREDICATE.search(clause):
         return True
     head = _WORD.search(clause.casefold())
-    return bool(head and head.group(0) in left and head.group(0).endswith(("ing", "ed")))
+    return bool(
+        head
+        and head.group(0) in left
+        and head.group(0) in _ENERGY
+        and head.group(0).endswith(("ing", "ed"))
+    )
 
 
 def _residual_condition(text: str) -> bool:

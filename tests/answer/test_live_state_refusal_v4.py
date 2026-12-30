@@ -107,7 +107,7 @@ def test_running_check_from_the_manual_is_not_unsafe(load: Loader) -> None:
 
 
 def test_second_barrier_blocks_a_check_the_first_allows(load: Loader) -> None:
-    question = "Can I check the swing seal still on?"
+    question = "Can I check the swing seal still up?"
     request = make_request(question=question)
     evidence = load("torque_5200")
     assert refusal.early(request) is None
