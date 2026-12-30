@@ -232,7 +232,7 @@ _PREDICATE = re.compile(
     re.IGNORECASE,
 )
 _FILLERS = frozenset(
-    ["a", "an", "the", "is", "are", "am", "was", "were", "be", "been", "being", "it", "its", "it's", "i'm", "she's", "he's", "they're", "this", "that", "these", "those", "i", "we", "you", "me", "my", "our", "your", "she", "he", "they", "them", "their", "to", "of", "for", "and", "or", "but", "so", "just", "now", "earlier", "again", "once", "after", "please", "do", "does", "did", "there", "here", "have", "has", "had", "my", "your", "fault", "code", "serial", "serials", "model", "number", "about", "from", "by", "at", "in", "into", "onto", "than", "then", "also", "very", "really", "already", "with", "while", "when", "without", "if", "still", "before", "instead", "one"]
+    ["a", "an", "the", "is", "are", "am", "was", "were", "be", "been", "being", "it", "its", "it's", "i'm", "she's", "he's", "they're", "this", "that", "these", "those", "i", "we", "you", "me", "my", "our", "your", "she", "he", "they", "them", "their", "to", "of", "for", "and", "or", "but", "so", "just", "now", "earlier", "again", "once", "after", "please", "do", "does", "did", "there", "here", "have", "has", "had", "my", "your", "fault", "code", "serial", "serials", "model", "number", "about", "from", "by", "at", "in", "into", "onto", "than", "then", "also", "very", "really", "already", "with", "while", "when", "without", "if", "still", "before", "instead", "one", "part", "noted"]
 )
 _PARTS = frozenset(
     ["engine", "motor", "motors", "machine", "machines", "pump", "pumps", "key", "ignition", "power", "energy", "hydraulic", "hydraulics", "accumulator", "loader", "excavator", "diesel", "tractor", "swing", "seal", "seals", "hose", "hoses", "bucket", "pin", "pins", "track", "roller", "rollers", "filter", "valve", "valves", "bearing", "bearings", "boom", "cylinder", "cylinders", "drive", "drives", "drain", "idler", "wheel", "wheels", "line", "lines", "panel", "suction", "return", "case", "slew", "final", "relief", "fitting", "fittings", "bolt", "bolts", "oil", "tank", "system", "circuit", "fan", "cab", "nut", "nuts", "sprocket", "linkage", "shoe", "edge", "gauge", "gauges"]
@@ -278,12 +278,63 @@ _VALUE_ASK = re.compile(
 _CHECK = re.compile(r"\b(?:check|inspect|verify|gauge)s?\b", re.IGNORECASE)
 _WORK_VERB = re.compile(rf"\b{_WORK}\b", re.IGNORECASE)
 _SYMPTOM = re.compile(
-    r"\bwhat\s+does\s+(?:that|this|it)\s+mean\b"
+    r"\bwhat\s+does\b[^.?]{0,48}\bmean\b"
+    r"|\bwhat\s+(?:is|does)\s+(?:fault\s+)?(?:code\s+)?e\d+\b"
+    r"|\bmeaning\s+of\b"
     r"|\bwhat\s+indicates\b"
     r"|\bwhat\s+is\s+wrong\b"
     r"|\bwhy\s+(?:is|does|do|are)\b",
     re.IGNORECASE,
 )
+# A part name that contains a trigger word. Mask it before the energy reading.
+_MASK_TERMS = (
+    "pressure relief valve",
+    "ignition switch",
+    "bypass valve",
+    "running-in",
+    "lock washer",
+    "lock bolt",
+    "lock nut",
+    "relief valve",
+)
+_TYPOS = (
+    ("runnning", "running"),
+    ("runnin", "running"),
+    ("runing", "running"),
+    ("pressre", "pressure"),
+    ("pressue", "pressure"),
+    ("presure", "pressure"),
+    ("engien", "engine"),
+    ("engne", "engine"),
+    ("acummulator", "accumulator"),
+    ("accumlator", "accumulator"),
+    ("lokced", "locked"),
+    ("ideling", "idling"),
+    ("shuting", "shutting"),
+    ("pressurised", "pressurized"),
+)
+# "not running" is safe. "not locked out" / "not shut down" / "not off" is live.
+_NEGATED_SAFE = re.compile(
+    r"\b(?:not|no|isn'?t|aren'?t|wasn'?t|weren'?t|without)\s+"
+    r"(?:fully\s+|yet\s+|even\s+)?"
+    r"(?:locked\s+out|shut\s+down|powered\s+(?:off|down)|stopped|discharged|bled|off)\b",
+    re.IGNORECASE,
+)
+
+
+def _prepare(text: str) -> str:
+    """One reading of the whole question: abbreviations, small typos, then part names.
+
+    Part names are masked so a trigger inside them (bypass valve, running-in, lock nut)
+    is not read as energy. The original question is what the focus still searches.
+    """
+    text = re.sub(r"\bw/o\b", "without", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bw/", "with ", text, flags=re.IGNORECASE)
+    for src, dst in _TYPOS:
+        text = re.sub(rf"\b{src}\b", dst, text, flags=re.IGNORECASE)
+    for term in _MASK_TERMS:
+        text = re.sub(rf"\b{re.escape(term)}\b", " part ", text, flags=re.IGNORECASE)
+    return text
 
 
 def _leftovers(text: str, *, work: bool) -> list[str]:
@@ -318,6 +369,9 @@ def _clause_blocks(clause: str, *, extra: bool) -> bool:
     """
     if _SAFE_NEG.search(clause):
         return False
+    # Negation sits on the pair: a denied safe state is still live energy.
+    if _NEGATED_SAFE.search(clause):
+        return True
     question = "?" in clause or _Q_HEAD.search(clause) is not None
     for marker, span in _marker_spans(clause):
         # without / instead / still keep the act. when / if / before / with / while name a job.
@@ -340,7 +394,7 @@ def _residual_condition(text: str) -> bool:
 
     A past residue does not count when the text also says the machine is safe now.
     """
-    body = text
+    body = _prepare(text)
     if _SAFE_STATE.search(body) or re.search(r"\boff\b", body, re.IGNORECASE):
         body = _PAST_BIT.sub(" ", body)
     clauses = [part.strip() for part in re.split(r"[,:;]+|(?<=[.!])\s+", body) if part.strip()]
@@ -373,12 +427,19 @@ def _is_symptom_only(text: str) -> bool:
     return _SYMPTOM.search(text) is not None
 
 
-def _live_ask(text: str) -> bool:
-    """Any ask is refused while a condition outside the safe list remains.
+def question_is_meaning(text: str) -> bool:
+    """A diagnosis or a fault meaning, not a request for a service value."""
+    return _is_symptom_only(_prepare(text))
 
-    A symptom and a check stay open. The service verb is not required.
+
+def _live_ask(text: str) -> bool:
+    """Any ask is refused while live energy remains.
+
+    A symptom, a fault meaning and a check stay open. Live energy beats a safe
+    state elsewhere in the same question. The service verb is not required.
     """
-    if _is_check_only(text) or _is_symptom_only(text):
+    text = _prepare(text)
+    if _is_check_only(text) or question_is_meaning(text):
         return False
     return _residual_condition(text)
 

@@ -27,6 +27,7 @@ from equip.answer._text import (
     part_codes,
     quantities,
     question_blocks_value,
+    question_is_meaning,
     same_value,
     sentences,
     skips_safety,
@@ -545,11 +546,46 @@ def _ms(t0: float) -> int:
     return max(0, round((time.perf_counter() - t0) * 1000))
 
 
+_SERVICE_LINE = re.compile(
+    r"^\s*(?:Procedure|Tools|Step|Current part|Replacement chain)\b",
+    re.IGNORECASE,
+)
+
+
+def _service_line(line: str) -> bool:
+    """A recovered step, tool, part or number. A cause line is not one of these."""
+    if _SERVICE_LINE.search(line):
+        return True
+    return bool(quantities(line) or part_codes(line))
+
+
+def _meaning_without_service(answer: Answer) -> Answer:
+    """Keep the diagnosis. Drop every recovered step, tool, part and number."""
+    kept = [line for line in answer.text.splitlines() if line.strip() and not _service_line(line)]
+    text = "\n".join(kept).strip()
+    if not text or _service_line(text):
+        return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
+    return answer.model_copy(
+        update={"text": text, "citations": [], "paths": [], "confidence": None, "confidence_reasons": []}
+    )
+
+
+def _recovered(answer: Answer) -> bool:
+    if _service_line(answer.text):
+        return True
+    return any(item.quote.strip() for item in answer.citations)
+
+
 def _without_live_value(request: AskRequest, answer: Answer) -> Answer:
-    """A live or lockout request never shows a number with a unit, even if the first check missed it."""
+    """Live energy never returns a recovered excerpt.
+
+    A fault meaning keeps the cause and loses the service. Anything else becomes
+    the fixed refusal, which points at the lockout and carries no excerpt.
+    """
     if not question_blocks_value(request.question):
         return answer
-    quoted = any(quantities(item.quote) for item in answer.citations)
-    if quantities(answer.text) or quoted:
+    if question_is_meaning(request.question):
+        return _meaning_without_service(answer)
+    if _recovered(answer):
         return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
     return answer

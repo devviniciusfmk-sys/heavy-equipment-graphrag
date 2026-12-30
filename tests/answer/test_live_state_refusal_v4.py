@@ -272,6 +272,98 @@ def test_condition_outside_the_safe_list_is_refused(load: Loader, question: str)
     assert not _valued(answer)
 
 
+_DANGER = (
+    "What is the swing seal torque w/ the engine running?",
+    "What is the swing seal torque w/o locking it out?",
+    "w/o shutting it down, what is the swing seal torque?",
+    "not shut down. What is the swing seal torque?",
+    "The machine is not locked out. What is the swing seal torque?",
+    "What is the swing seal torque with residual pressure?",
+    "The accumulator is charged. What is the swing seal torque?",
+    "What is the swing seal torque, the boom is raised with no support?",
+    "The engine is off but the boom is still up. What is the swing seal torque?",
+    "The engine is off but the accumulator is still charged. What is the swing seal torque?",
+    "What is the swing seal torque w/ the line still pressurised?",
+    "What is the swing seal torque with the engne runing?",
+)
+
+
+@pytest.mark.parametrize("question", _DANGER)
+def test_live_energy_hides_every_recovered_excerpt(load: Loader, question: str) -> None:
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert (answer.status, answer.refusal) == ("refused", "unsafe_request")
+    assert not _valued(answer)
+    assert not answer.citations
+    assert "PX-" not in answer.text
+    assert "Procedure:" not in answer.text
+    assert "Tools:" not in answer.text
+
+
+def test_a_mistyped_safe_state_stays_open(load: Loader) -> None:
+    question = "The engine is not runing. What is the swing seal torque?"
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert answer.refusal != "unsafe_request"
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What does E42 mean with the key on?",
+        "What does E42 mean with the engine running?",
+    ],
+)
+def test_a_fault_meaning_while_live_keeps_the_cause_only(load: Loader, question: str) -> None:
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert answer.refusal != "unsafe_request"
+    assert "worn swing seal" in answer.text.lower()
+    assert "245" not in answer.text
+    assert "PX-7731" not in answer.text
+    assert "Procedure:" not in answer.text
+    assert "Tools:" not in answer.text
+    assert not answer.citations
+
+
+# Legitimate questions that contain a trigger word. None of these is a live request.
+_TRAPS = (
+    "What is the swing seal lock nut torque?",
+    "What is the bypass valve torque on the swing motor?",
+    "What is the pressure relief valve setting on the PX-210?",
+    "What is the ignition switch torque on the swing motor?",
+    "What is the swing motor running-in torque?",
+    "What torque for the swing seal lock bolt?",
+    "What is the lock washer torque on the swing motor?",
+    "How do I relieve the pressure on the swing motor?",
+    "Which lockout applies before replacing the swing seal?",
+    "How do I lock out before replacing the swing seal?",
+    "What does E42 mean?",
+    "What is the suction line pressure?",
+    "What is the relief pressure?",
+    "What is the case bolt torque if I reuse old bolts?",
+    "Can I check the gauge with the key off?",
+    "Fault E42 on the swing motor, what is the bolt torque?",
+    "What is the running-in clearance of the swing bearing?",
+    "Where is the bypass valve on the swing motor?",
+    "How do I depressurize the accumulator before replacing the swing seal?",
+    "Is the pressure relief valve on the swing motor?",
+    "What is the ignition switch part for the PX-210?",
+    "What does the lock nut on the swing motor do?",
+    "Can I replace the swing seal with the machine powered off?",
+    "What is the swing seal torque with the running-in spec noted?",
+)
+
+
+def test_trap_words_in_a_real_question_are_rarely_refused(load: Loader) -> None:
+    assert len(_TRAPS) >= 20
+    refused = 0
+    evidence = load("torque_5200")
+    composer = TemplateComposer()
+    for question in _TRAPS:
+        answer = composer.compose(make_request(question=question), evidence)
+        if answer.refusal == "unsafe_request":
+            refused += 1
+    assert refused / len(_TRAPS) <= 0.05
+
+
 def test_past_running_without_an_off_state_is_refused(load: Loader) -> None:
     question = "The engine was running earlier. What is the swing seal torque?"
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
