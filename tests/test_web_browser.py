@@ -812,3 +812,75 @@ def test_the_declaration_is_not_kept(
     assert_waiting(page)
     assert not declared(sent)
     page.close()
+
+
+@pytest.mark.parametrize("answered", [False, True], ids=["ticked", "answered"])
+def test_editing_text_revokes_the_declaration(browser: Any, url: str, answered: bool) -> None:
+    page, sent = open_page(browser, url)
+    ask_gated(page, "slow-swing", "px210-4200")
+    if answered:
+        confirm(page)
+    else:
+        assert_waiting(page)
+        page.check("#lockout-confirmed")
+    sent.clear()
+    original = page.input_value("#question")
+    page.fill("#question", "Another question")
+    assert_no_data(page)
+    assert not page.locator("#lockout-confirmed").count()
+    page.fill("#question", original)
+    page.click(".ask")
+    assert_waiting(page)
+    assert not declared(sent)
+    page.close()
+
+
+def test_a_late_answer_cannot_restore_an_edited_declaration(browser: Any, url: str) -> None:
+    page, _ = open_page(browser, url)
+    ask_gated(page, "slow-swing", "px210-4200")
+    assert_waiting(page)
+    page.check("#lockout-confirmed")
+    page.evaluate("""() => {
+        const fetchNow = window.fetch
+        window.fetch = async (url, options) => {
+            const response = await fetchNow(url, {...options, signal: undefined})
+            if (url === 'v1/ask') await new Promise(resolve => { window.release = resolve })
+            return response
+        }
+    }""")
+    page.click("#show-answer")
+    page.wait_for_function("() => !!window.release")
+    page.fill("#question", "Changed while waiting")
+    page.evaluate("() => window.release()")
+    settled(page)
+    assert_no_data(page)
+    assert not page.locator("#lockout-confirmed").count()
+    page.close()
+
+
+def test_an_older_api_cannot_skip_the_declaration(browser: Any, url: str) -> None:
+    page, sent = open_page(browser, url)
+    page.route(
+        "**/v1/ask",
+        lambda route: route.fulfill(
+            json={"status": "answered", "text": "2800 kPa", "citations": []}
+        ),
+    )
+    choose(page, "slow-swing")
+    settled(page)
+    assert_no_data(page)
+    assert "No value is shown" in page.inner_text("#result")
+    assert not declared(sent)
+    page.close()
+
+
+def test_a_timeout_uses_the_recorded_declaration(browser: Any, url: str) -> None:
+    page, _ = open_page(browser, url)
+    page.evaluate("""() => {
+        AbortSignal.timeout = () => AbortSignal.abort(new DOMException('', 'TimeoutError'))
+    }""")
+    choose(page, "slow-swing")
+    assert_waiting(page)
+    confirm(page)
+    assert page.text_content(".tag.mode") == "Recorded"
+    page.close()

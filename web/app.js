@@ -79,7 +79,12 @@ function savedEntry(preset, version) {
 // A usable recording has the answered request flagged and a separate refusal.
 function recordingReady(entry) {
   const prior = entry?.unconfirmed?.response
+  const request = entry?.unconfirmed?.request
   return entry?.request?.lockout_confirmed === true
+    && request?.question_id === entry.request.question_id
+    && request.machine?.model === entry.request.machine.model
+    && request.machine.serial === entry.request.machine.serial
+    && (request.lockout_confirmed === undefined || request.lockout_confirmed === false)
     && entry.response?.status === 'answered'
     && entry.response.refusal == null
     && !hasValue(prior)
@@ -359,7 +364,7 @@ function lockoutStep() {
       'This demo does not check the machine. It only records what you declare.',
       'Esta demonstração não verifica a máquina. Só registra o que você declara.')),
     h('label', { class: 'lock', for: 'lockout-confirmed' },
-      h('input', { type: 'checkbox', id: 'lockout-confirmed', 'aria-describedby': 'lockout-why lockout-demo' }),
+      h('input', { type: 'checkbox', id: 'lockout-confirmed', autocomplete: 'off', 'aria-describedby': 'lockout-why lockout-demo' }),
       h('span', {}, t(
         'The machine is shut down, locked out and depressurised.',
         'A máquina está desligada, bloqueada e despressurizada.'))),
@@ -537,6 +542,9 @@ function listen() {
     if (preset) $('question').value = preset[page.lang]
     if (requiresLockout()) run()
     else render()
+  })
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && requiresLockout()) run()
   })
   wide.addEventListener('change', () => { $('presets').open = wide.matches })
 }
