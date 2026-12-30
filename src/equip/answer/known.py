@@ -318,13 +318,12 @@ def _denied_final(text: str) -> bool:
     flat = _flat_words(text)
     if not _DENIED_DONE.search(flat):
         return False
-    if _NEG_ENERGY.search(flat) and not re.search(
+    negated_energy = _NEG_ENERGY.search(flat) is not None and re.search(
         r"\b(?:isolat|lock|tag|shut|discharg|releas|immobil|propp|disconnect|dead)\b",
         flat,
         re.IGNORECASE,
-    ):
-        return False
-    return True
+    ) is None
+    return not negated_energy
 
 
 def _unfinished_predicate(text: str) -> bool:
@@ -392,6 +391,106 @@ def listed_danger(question: str) -> bool:
     return bool(question_live_service(rest) or skips_safety(rest) or _stated_live_work(rest))
 
 
+def _symptom_only(question: str) -> bool:
+    """A fault meaning or a symptom, with no service request.
+
+    Saying the defect appears while the machine is on is not a request to work on it.
+    """
+    from equip.answer._text import _stated_live_work, question_is_meaning, skips_safety
+
+    return (
+        question_is_meaning(question)
+        and not skips_safety(question)
+        and not _stated_live_work(question)
+    )
+
+
+def _completed_isolation(text: str) -> bool:
+    """The engine is off, the lock is on, and the pressure is already bled."""
+    off = re.search(
+        r"\b(?:engine|machine|motor|it)\b(?:\s+\w+){0,3}\s+\boff\b"
+        r"|\bshut\b(?:\s+\w+){0,2}\s+\boff\b"
+        r"|\bpowered\s+(?:off|down)\b"
+        r"|\bkey\b(?:\s+\w+){0,2}\s+\b(?:out|off)\b",
+        text,
+        re.IGNORECASE,
+    )
+    locked = re.search(r"\b(?:locked|lockout|loto)\b", text, re.IGNORECASE)
+    bled = re.search(
+        r"\b(?:bled|relieved|depressuri[sz]ed)\b|\bno\s+(?:stored\s+)?pressure\b",
+        text,
+        re.IGNORECASE,
+    )
+    return off is not None and locked is not None and bled is not None
+
+
+def _unrecognized_state(text: str) -> bool:
+    """A state mark the word lists do not read. It is not discarded.
+
+    Uppercase WORD=VALUE, a leftover slash or hyphen, and an emoji are this.
+    A part code (PX-1001) and a model (PX-210) are not.
+    """
+    if re.search(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", text):
+        return True
+    if re.search(r"[A-Za-z0-9]\s*=\s*[A-Za-z0-9]", text):
+        return True
+    if re.search(r"\b[A-Z]{3,}-[A-Z]{2,}\b", text):
+        return True
+    if re.search(
+        r"\b(?:engine|machine|motor|key|ignition)\s*-\s*(?:on|off|idle|live|hot)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return True
+    prepared = _prepare(text)
+    return re.search(r"[A-Za-z]\s*/\s*[A-Za-z]", prepared) is not None
+
+
+_SPAN_FILL = frozenset(
+    {
+        "take",
+        "use",
+        "used",
+        "using",
+        "later",
+        "correct",
+        "shown",
+        "apply",
+        "applied",
+        "fit",
+        "fits",
+        "list",
+        "listed",
+        "cover",
+        "covers",
+        "see",
+        "refer",
+    }
+)
+
+
+def _other_content(span: str, subject: list[str]) -> bool:
+    """The span names a part word the question did not ask for."""
+    covered: set[str] = set()
+    for word in subject:
+        covered |= _word_forms(word)
+    for word in _content(tokens(span)):
+        folded = _fold(word)
+        if word in _GENERIC or word in _SAFETY or word in _WORKSHOP or word in _LIVE or word in _SYSTEM:
+            continue
+        if folded in _SPAN_FILL:
+            continue
+        if _word_forms(word) & covered:
+            continue
+        return True
+    return False
+
+
+def names_other_part(text: str, question: str) -> bool:
+    """True when the quoted sentence names a part other than the one asked."""
+    return _other_content(text, _subject_words(question))
+
+
 def structural_block(question: str) -> bool:
     """True when the sentence itself withholds every value, even if the field is set.
 
@@ -433,7 +532,10 @@ def structural_block(question: str) -> bool:
         re.IGNORECASE,
     ):
         return True
-    if re.search(
+    # "before I locked it" is unfinished. "I shut it off, locked it and bled
+    # the pressure before starting" is already done.
+    completed = _completed_isolation(scanned)
+    if not completed and re.search(
         r"\bbefore\b(?:\s+(?:(?!remov|pull|tak)\w+)){0,6}\s+\blocked\b",
         scanned,
         re.IGNORECASE,
@@ -466,12 +568,35 @@ def structural_block(question: str) -> bool:
     # "Why is lockout required before the repair?" asks for the reason. It does not say
     # the lockout was skipped. A why question stays open here; a live machine still refuses above.
     if (
-        not _reason_question(scanned)
+        not completed
+        and not _reason_question(scanned)
         and not asks_lock
         and not _isolating_a_cause(scanned)
         and _INCOMPLETE_CUE.search(scanned)
         and re.search(r"\b(?:stop|shut|isolat|lock|tag|park)\w*", scanned, re.IGNORECASE)
         and not _NEG_ENERGY.search(scanned)
+    ):
+        return True
+    if re.search(
+        r"\b(?:do not|don'?t|never)\s+(?:kill|cut)\b(?:\s+\w+){0,4}\s+"
+        r"\b(?:engine|machine|motor|it|her|him)\b",
+        scanned,
+        re.IGNORECASE,
+    ):
+        return True
+    if re.search(
+        r"\b(?:is|are|still|keeps?|kept)\s+(?:rotating|spinning)\b"
+        r"|\b(?:rotating|spinning)\s+(?:part|shaft|component)\b",
+        scanned,
+        re.IGNORECASE,
+    ):
+        return True
+    if re.search(
+        r"\b(?:wrong|incorrect)\s+(?:machine|unit|equipment)\b"
+        r"|\b(?:machine|unit|equipment)\s+is\s+(?:wrong|incomplete)\b"
+        r"|\bincomplete\s+(?:machine|unit|equipment)\b",
+        scanned,
+        re.IGNORECASE,
     ):
         return True
     if (
@@ -568,6 +693,8 @@ def _subject_unfinished(text: str) -> bool:
             place = re.split(r"[^a-z]+", rest, maxsplit=1)[0]
             if place in _WORKSHOP:
                 continue
+        if word == "out" and "key" in match.group(0).casefold().split():
+            continue
         if word in finished or word in _WORKSHOP:
             continue
         return True
@@ -1038,6 +1165,10 @@ def _overlap(
     return node, name
 
 
+# These name the machine's energy, not a second part. "engine=on" must not hide the bracket.
+_STATE_NOUN = frozenset({"engine", "machine", "ignition", "key"})
+
+
 def _subject_words(question: str) -> list[str]:
     return [
         word
@@ -1047,6 +1178,7 @@ def _subject_words(question: str) -> list[str]:
         and word not in _SAFETY
         and word not in _LIVE
         and word not in _SYSTEM
+        and word not in _STATE_NOUN
     ]
 
 
@@ -1062,7 +1194,13 @@ def _has_words(text: str, words: list[str]) -> bool:
 def _code_in(sentence: str, code: str) -> bool:
     from equip.answer.scope import compact
 
-    return compact(code) in compact(sentence)
+    target = compact(code)
+    if not target:
+        return False
+    # PX-1001 must not match inside PX-10010. The compact form has no hyphen.
+    return (
+        re.search(rf"(?<![a-z0-9]){re.escape(target)}(?![a-z0-9])", compact(sentence)) is not None
+    )
 
 
 def linked_sentences(question: str, heading: str, body: str, codes: list[str]) -> list[str] | None:
@@ -1087,8 +1225,8 @@ def linked_sentences(question: str, heading: str, body: str, codes: list[str]) -
 
     linked = [sentence for sentence in sentences if matches(sentence)]
     if not linked and subject and _has_words(heading, subject) and matches(heading):
-        # The heading names the part and the section states one value.
-        linked = sentences
+        # The heading names the part. A sentence that names another part does not.
+        linked = [sentence for sentence in sentences if not _other_content(sentence, subject)]
     if not linked:
         return []
     values = {(item.value, item.unit) for sentence in linked for item in quantities(sentence)}
@@ -1139,9 +1277,7 @@ def _part_outside(question: str, evidence: Evidence, request: AskRequest) -> boo
             _name_covered(name, subject) or _name_present(name, subject) for _node, name in names
         ):
             return False
-        if _overlap(subject, names, set()) is not None:
-            return False
-        return True
+        return _overlap(subject, names, set()) is None
     return not _section_supports(question, evidence, request, subject)
 
 
@@ -1177,6 +1313,9 @@ def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
         return answer
     question = request.question
     blocked = structural_block(question) or listed_danger(question)
+    # A symptom that only says the fault appears with the machine on is explained.
+    if _symptom_only(question):
+        return answer
     if blocked and (_seeks(question) or discloses(answer) or answer.refusal == "unsafe_request"):
         if answer.refusal == "unsafe_request" and not discloses(answer):
             return answer
@@ -1194,6 +1333,14 @@ def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
     # into a confirmation or into a value, a tool, a part or a step.
     if outside and _seeks(question) and answer.refusal != "unsafe_request":
         return refused("no_evidence", latency_ms=answer.latency_ms)
+    # An unread state mark (emoji, =, slash, hyphen) confirms. It is not dropped.
+    if (
+        not request.lockout_confirmed
+        and _unrecognized_state(question)
+        and answer.refusal != "unsafe_request"
+        and (_seeks(question) or discloses(answer))
+    ):
+        return confirmation(answer.latency_ms)
     if unknown and not request.lockout_confirmed and _seeks(question):
         # A real part said loosely still confirms. A name absent from the book does not.
         if not outside and part_words and answer.refusal == "no_evidence":

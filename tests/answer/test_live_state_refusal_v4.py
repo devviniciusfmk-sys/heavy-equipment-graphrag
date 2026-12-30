@@ -321,10 +321,11 @@ def test_a_mistyped_safe_state_stays_open(load: Loader) -> None:
     ],
 )
 def test_a_fault_meaning_while_live_keeps_the_cause_only(load: Loader, question: str) -> None:
-    # Before: the cause was shown and the torque was hidden.
-    # After: the engine or the key is on, so the whole answer is refused.
+    # The fault only appears with the machine on. There is no service request,
+    # so the cause is explained and the torque, the tool and the part stay out.
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
-    assert answer.refusal == "unsafe_request"
+    assert answer.refusal != "unsafe_request"
+    assert "worn swing seal" in answer.text.lower()
     assert "245" not in answer.text
     assert "PX-7731" not in answer.text
     assert "Procedure:" not in answer.text

@@ -114,8 +114,16 @@ def test_level_2_says_what_the_cited_sections_do_not_mention(question: str, word
 
 
 def test_level_2_verify_rejects_an_answer_without_the_line() -> None:
-    answer = _answer("PD-90", 8200, "What is the cab bolt torque?")[2]
-    assert answer.refusal == "no_evidence" and "320" not in answer.text
+    # Cab bolt is already no_evidence, so the stripped warning is proved on another part.
+    request, original, answer = _answer(
+        "PD-90", 8200, "What is the case bolt torque for the swing motor?"
+    )
+    plain = answer.model_copy(
+        update={"text": answer.text.replace('The cited sections do not mention "swing".', "")}
+    )
+    assert "do not mention" not in plain.text
+    codes = {v.code for v in verify_answer(request, original, plain, original).violations}
+    assert "component_not_in_sections" in codes
     good = ask("What is the case bolt torque?", "PD-90", 8200)
     request2 = AskRequest(
         question="What is the cab bolt torque?", machine=Machine(model="PD-90", serial=8200)

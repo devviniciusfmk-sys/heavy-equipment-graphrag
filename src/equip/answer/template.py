@@ -621,9 +621,9 @@ def _live_state_refuses(question: str, keep_answer: bool) -> bool:
 
 def _miss(question: str, keep_answer: bool, latency_ms: int) -> Answer:
     """A miss on a declared energy state is unsafe. Any other miss stays no evidence."""
-    from equip.answer.known import structural_block
+    from equip.answer.known import _symptom_only, structural_block
 
-    if structural_block(question):
+    if structural_block(question) and not _symptom_only(question):
         return refusal.refused("unsafe_request", latency_ms=latency_ms)
     return refusal.refused("no_evidence", latency_ms=latency_ms)
 
@@ -640,11 +640,15 @@ def _finish(
     Declared energy is refused even when the text has no number. A leftover
     condition still needs a number, as before. Verification still runs.
     """
-    from equip.answer.known import structural_block
+    from equip.answer.known import _symptom_only, structural_block
 
     if answer.status == "answered" and not has_content(answer):
         return _miss(request.question, keep_answer, answer.latency_ms)
-    if structural_block(request.question) and answer.status == "answered":
+    if (
+        structural_block(request.question)
+        and answer.status == "answered"
+        and not _symptom_only(request.question)
+    ):
         return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
     result = verify(request, evidence, answer, full)
     if result.ok:

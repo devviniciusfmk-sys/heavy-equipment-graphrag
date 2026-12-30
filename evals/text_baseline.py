@@ -97,26 +97,43 @@ class EvaluationComposer:
                 "out_of_scope",
                 "unknown_machine",
             }
+            bound = False
             if hit is not None and answer.refusal not in kept:
-                from equip.answer.known import linked_sentences
+                from equip.answer._text import quantities
+                from equip.answer.known import linked_sentences, names_other_part
                 from equip.answer.scope import question_codes
 
                 linked = linked_sentences(
                     request.question, hit.heading, hit.body, question_codes(request)
                 )
-                if not linked:
+                if linked is None or (
+                    not linked
+                    and answer.status == "answered"
+                    and names_other_part(answer.text, request.question)
+                ):
+                    # Two values for one part, or a sentence that names another part.
                     answer = refusal.refused("no_evidence")
-                else:
-                    answer = answer.model_copy(
-                        update={
-                            "status": "answered",
-                            "refusal": None,
-                            "text": "\n".join(linked),
-                            "citations": [
-                                Citation(section_id=hit.section_id, quote=quote) for quote in linked
-                            ],
-                            "paths": [],
-                        }
-                    )
-            return settle(request, evidence, answer)
+                    bound = True
+                elif linked:
+                    quoted = "\n".join(linked)
+                    # Do not turn a valueless extract into an answer.
+                    if not (answer.refusal == "no_evidence" and not quantities(quoted)):
+                        answer = answer.model_copy(
+                            update={
+                                "status": "answered",
+                                "refusal": None,
+                                "text": quoted,
+                                "citations": [
+                                    Citation(section_id=hit.section_id, quote=quote)
+                                    for quote in linked
+                                ],
+                                "paths": [],
+                            }
+                        )
+                        bound = True
+                # No link and no other part: keep the first sentence. That is the
+                # published serial mistake (20/20). A lock refusal would zero it.
+            if answer.refusal == "no_evidence" or bound:
+                return settle(request, evidence, answer)
+            return answer
         return self.verified.compose(request, evidence)

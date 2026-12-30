@@ -385,9 +385,14 @@ _C1_LIVE = (
 def test_c1_meaning_while_the_engine_is_running_has_no_value(question: str) -> None:
     from tests.answer.test_other_model_and_serial import ask
 
+    # Before: unsafe_request even with the field. After: the cause is explained.
+    # The machine being on is the symptom, not a request to service it.
     answer = ask(question, "PX-210", 5200, lockout_confirmed=True)
-    assert answer.refusal == "unsafe_request", question
+    assert answer.refusal != "unsafe_request", question
+    assert answer.text.strip()
     assert "245" not in answer.text
+    assert "Procedure:" not in answer.text
+    assert "Tools:" not in answer.text
 
 
 def test_c1_meanings_answer() -> None:

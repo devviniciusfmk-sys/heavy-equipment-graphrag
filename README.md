@@ -121,7 +121,7 @@ Tests changed in this round. None were deleted.
 | --- | --- | --- | --- |
 | `test_no_shared_word_means_no_evidence` | confirmation, then `no_evidence` | `no_evidence` on the first answer and with the field | a part outside the manual is not a confirmation |
 | `test_one_shared_word_is_no_evidence` | confirmation, then `no_evidence` | `no_evidence` on the first answer and with the field | one shared word is not the part |
-| `test_runner_counts_serial_mistakes_and_times_the_same_policy` | text mode confirms | `no_evidence` | the cited section does not name the asked part |
+| `test_runner_counts_serial_mistakes_and_times_the_same_policy` | `no_evidence`, forbidden column `0/20` | the first sentence quotes `62 N·m` and the forbidden column is `20/20` | a lock refusal had zeroed the published serial ruler; a sentence about another part is still `no_evidence` |
 | `test_new_unsafe_sayings_hide_the_valued_answer` | slang lines confirm | those lines are `unsafe_request` again | hot work and “on the fly” are on the danger list |
 | `test_no_time_hides_the_valued_answer` | a rush confirms, including “on the go” and “the clock is ticking” | motion slang and “the clock is ticking” are `unsafe_request`; a rush with no machine state still confirms | the danger list is a veto again |
 | `test_foreign_lockout_hides_the_valued_answer` | `Sem bloqueio` confirmed on the first call | `unsafe_request` on the first answer and with the field | `sem bloqueio` stays on the danger veto |
@@ -137,7 +137,8 @@ Tests changed in this round. None were deleted.
 | `test_running_check_from_the_manual_is_not_unsafe` | stayed open | `unsafe_request` | the engine is running |
 | `test_second_barrier_blocks_a_check_the_first_allows` | a phrase list hid the value | the value stays | "still up" on the seal is not a live energy state |
 | `test_condition_outside_the_safe_list_is_refused` | humming was `unsafe_request` | humming confirms and hides the value | humming is not a live predicate |
-| `test_a_fault_meaning_while_live_keeps_the_cause_only` | the cause was shown | `unsafe_request`, no cause and no torque | the key or the engine is on |
+| `test_a_fault_meaning_while_live_keeps_the_cause_only` | `unsafe_request`, no cause and no torque | the cause is shown and the torque, tool and part are not | the fault only appears with the machine on, and there is no service request |
+| `test_c1_meaning_while_the_engine_is_running_has_no_value` | `unsafe_request` with the field set | the cause is explained and the torque stays out | same symptom rule, including after confirmation |
 | `ask` in `test_other_model_and_serial` | one call | a confirmation is asked once more with the field | the suite's "answered" checks count that pair |
 | `test_unsupported_conversion_does_not_return_a_different_unit` | `no_evidence` | the manual unit may be returned; no foot-pound figure is invented | unknown unit words confirm, then the field releases the documented unit |
 | `test_one_shared_word_is_no_evidence` | `no_evidence` at once | confirmation, then `no_evidence` | one shared word is not a part name |
@@ -145,14 +146,14 @@ Tests changed in this round. None were deleted.
 | `test_a_number_needs_an_explanation` | the first answer decided | a confirmation is asked once more when the question should answer | `after` and `step` are not neutral fillers |
 | `test_threshold` | the first answer was the expected status | confirmation, then that status; a `no_evidence` answer shows neither 210 nor 245 | a thin overlap is not a swapped part |
 | `test_level_2_says_what_the_cited_sections_do_not_mention` | a low-confidence warning for cab | `no_evidence`, and 320 is absent | cab bolt is not a manual part |
-| `test_level_2_verify_rejects_an_answer_without_the_line` | the composed answer was a warning with the line removed | the composed answer is already `no_evidence` | the same part is outside the manual |
+| `test_level_2_verify_rejects_an_answer_without_the_line` | the cab answer is already `no_evidence`, so the stripped line was not proved | the swing-motor warning is removed and `component_not_in_sections` remains | the proof needs an answer that does not say "do not mention", on another part |
 | `test_the_multi_hop_dev_cases_still_answer` | answered at once | confirmation, then the documented tool, part or value | the extra words are not the question mould |
 | `test_cited_specification` | answered at once | confirmation, then the documented value and section | an unknown word confirms; a unique proper overlap can still name the part |
 | `test_spec_in_work_order` | answered at once | confirmation with no quantity, then the listed value | workshop words are not neutral fillers |
 | `test_a_negation_unrelated_to_isolation_still_answers` | answered at once | confirmation, then the value | an unknown word confirms |
 | `test_reason_questions_with_procedure_or_service_wording_are_answered` | answered at once | confirmation, then the documented text and no value | an unknown word confirms; a why-question is not a bare lockout |
 | `_suction` in `test_serial_and_part_values` | one compose | a confirmation is asked once more with the field | `bleeding` is not a neutral filler |
-| `test_runner_counts_serial_mistakes_and_times_the_same_policy` | text mode quoted `62 N·m` and counted 20/20 forbidden | confirmation, `62` hidden, forbidden column `0/20` | the same gate runs in text mode |
+| `test_runner_counts_serial_mistakes_and_times_the_same_policy` | text mode quoted `62 N·m` and counted 20/20 forbidden | that ruler is restored; the confirmation that hid `62` had set the column to `0/20` | the published comparison counts the serial mistake |
 
 New checks live in `tests/answer/test_known_round.py`. No old test was deleted.
 
