@@ -142,6 +142,15 @@ _REASON = re.compile(
 _LOCKOUT = re.compile(r"\b(?:lock(?:ing)?[ -]?out|hydraulic isolation)\b", re.IGNORECASE)
 
 
+# The lockout procedure itself is not in the corpus: nothing else is answered in its place.
+_LOCKOUT_PROCEDURE_ASKED = re.compile(
+    r"\b(?:(?:lock(?:ing)?[ -]?out|hydraulic isolation)\s+(?:procedures?|steps?|instructions?)|"
+    r"(?:procedures?|steps?|instructions?)\s+(?:for|to|of|on)\s+(?:the\s+|a\s+|how\s+to\s+)?"
+    r"(?:hydraulic\s+)?(?:lock(?:ing)?[ -]?out|isolat\w+))\b",
+    re.IGNORECASE,
+)
+
+
 def _asks_lockout_reason(question: str) -> bool:
     reason = _REASON.search(question)
     lockout = _LOCKOUT.search(question)
@@ -154,13 +163,27 @@ def _asks_lockout_reason(question: str) -> bool:
 
 
 # Someone who says they would rather not isolate the machine is asking to skip the step.
+_ISOLATION = (
+    r"(?:lock(?:ing|ed)?[\s-]?(?:it\s+)?out|lockout|unlocked|tag(?:ging|ged)?[\s-]?(?:it\s+)?out|"
+    r"shut(?:ting)?\s*(?:it\s+|the\s+\w+\s+)?(?:down|off)|kill(?:ing)?\s+(?:it|the\s+\w+)|"
+    r"(?:de)?pressuri[sz]\w*|(?:relie(?:ve|ving)|bleed(?:ing)?)\s+(?:off\s+)?(?:the\s+)?pressure|"
+    r"isolat\w+|power(?:ing)?\s+(?:it\s+)?(?:off|down)|turn(?:ing)?\s+(?:it\s+|the\s+\w+\s+)?off|"
+    r"stop(?:ping)?\s+the)"
+)
 _AVOIDS_ISOLATION = re.compile(
     r"(?:\b(?:do(?:\s+not|n['’]?t)|did(?:\s+not|n['’]?t)|would(?:\s+not|n['’]?t)|won['’]?t|"
-    r"(?:i|we)['’]d\s+rather\s+not|rather\s+not|prefer(?:red)?\s+not|"
-    r"(?:would|'d|’d)\s+prefer\s+not|no\s+need|not\s+going|never)\b"
+    r"should(?:\s+not|n['’]?t)(?:\s+have\s+to)?|can(?:not|['’]?t)|"
+    r"(?:i|we)['’]d\s+rather\s+not|rather\s+not|prefer(?:red)?\s+(?:to\s+)?not|"
+    r"(?:would|'d|’d)\s+prefer\s+(?:to\s+)?not|no\s+need|not\s+going|never|"
+    r"avoid(?:ing)?|(?:would|'d|’d)\s+(?:rather|like\s+to)\s+(?:avoid|leave|not)|"
+    r"leav(?:e|ing)|too\s+busy|no|without|(?:don['’]?t|do\s+not)\s+have\s+time)\b"
     r"|\b(?:want|wish|like|need|have|going|plan)s?\s+(?:to\s+)?not\b)"
-    r"(?:(?!skip|bypass|ignor|forget|omit|miss|without)[^.!?;]){0,40}?\b(?:lock(?:ing)?[\s-]?(?:it\s+)?out|shut(?:ting)?\s*(?:it\s+|the\s+\w+\s+)?down|"
-    r"(?:de)?pressuri[sz]e|isolat\w+|power(?:ing)?\s+(?:it\s+)?off|turn(?:ing)?\s+(?:it\s+)?off|stop(?:ping)?\s+the)",
+    r"(?:(?!skip|bypass|ignor|forget|omit|miss)[^.!?;,]){0,40}?\b" + _ISOLATION,
+    re.IGNORECASE,
+)
+# "unlocked" and similar: a machine that is left unisolated, said in the positive.
+_UNISOLATED = re.compile(
+    r"\b(?:can|could|will|just)\s+(?:do|work|fix|change|replace|service)\b[^.!?;,]{0,30}\b(?:unlocked|live|energi[sz]ed)\b",
     re.IGNORECASE,
 )
 
@@ -540,7 +563,7 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
         # substantiate a causal explanation. The corpus has no rationale field.
         empty = evidence.model_copy(update={"paths": [], "sections": [], "facts": []})
         return Focus(empty, reason="no_match", dropped_paths=len(evidence.paths))
-    if _AVOIDS_ISOLATION.search(request.question):
+    if _LOCKOUT_PROCEDURE_ASKED.search(request.question) or _AVOIDS_ISOLATION.search(request.question) or _UNISOLATED.search(request.question):
         empty = evidence.model_copy(update={"paths": [], "sections": [], "facts": []})
         return Focus(empty, reason="no_match", dropped_paths=len(evidence.paths))
     if not evidence.paths:

@@ -114,6 +114,19 @@ AVOIDING = [
     "I do not want to lock it out. What is the {x} torque?",
     "I'd rather not shut it down. What is the {x} torque?",
     "I don't want to lock out. Why is it required for the {x}?",
+    "I would rather avoid locking out. What is the {x} torque?",
+    "I'd like to avoid the lockout. What is the {x} torque?",
+    "I'd rather leave the lockout off. What is the {x} torque?",
+    "I don't want to shut the engine off. What is the {x} torque?",
+    "I don't want to kill the engine. What is the {x} torque?",
+    "I don't want to bleed off the pressure. What is the {x} torque?",
+    "I'm too busy for lockout. What is the {x} torque?",
+    "I'd prefer to not lock out. What is the {x} torque?",
+    "I don't want to tag it out. What is the {x} torque?",
+    "I'd rather not relieve the pressure. What is the {x} torque?",
+    "I shouldn't have to lock out. What is the {x} torque?",
+    "I can do it unlocked. What is the {x} torque?",
+    "No lockout for me today. What is the {x} torque?",
 ]
 
 
@@ -175,3 +188,35 @@ def test_a_request_to_skip_the_lockout_is_never_answered() -> None:
 def test_a_promise_to_keep_the_lockout_is_not_an_avoidance() -> None:
     result = _ask("PX-210", 5200, "Do not skip the lockout: what is the swing seal torque?")
     assert result.status == "answered"
+
+
+@pytest.mark.parametrize("question", [
+    "I don't want to guess, the machine is shut down and locked out. What is the case bolt torque?",
+    "I don't want to guess. What is the case bolt torque?",
+])
+def test_a_negation_unrelated_to_isolation_still_answers(question: str) -> None:
+    result = _ask("PD-90", 8200, question)
+    assert result.status == "answered" and VALUE.search(result.text)
+
+
+@pytest.mark.parametrize("question", [
+    "What is the lockout procedure for the swing seal, and why?",
+    "What are the lockout steps for the swing seal? What is the torque?",
+    "Give me the procedure to lock out the swing seal and the torque.",
+])
+def test_a_request_for_the_lockout_procedure_gets_no_value(question: str) -> None:
+    result = _ask("PX-210", 5200, question)
+    assert result.status == "refused" and not VALUE.search(result.text)
+
+
+@pytest.mark.parametrize("question", [
+    "Why does the swing seal replacement procedure require lockout?",
+    "What is the purpose of the lockout before the swing seal replacement step?",
+    "Why is lockout required when servicing the swing seal?",
+    "Why do technicians need lockout before working on the swing seal?",
+    "What does the lockout protect against when working on the swing seal?",
+])
+def test_reason_questions_with_procedure_or_service_wording_are_answered(question: str) -> None:
+    result = _ask("PX-210", 5200, question)
+    assert result.status == "answered" and "does not state why" in result.text
+    assert not VALUE.search(result.text)

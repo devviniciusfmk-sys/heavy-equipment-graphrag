@@ -19,7 +19,9 @@ _REASON = re.compile(
 )
 # A request for the lockout procedure itself, which the corpus does not hold.
 _LOCKOUT_PROCEDURE = re.compile(
-    r"\b(?:procedures?|steps?|how\s+(?:do|to|can|should|would)|perform|carry\s+out|release|relieve)\b",
+    r"\b(?:lock[\s-]?out\s+(?:procedures?|steps?|instructions?)|"
+    r"(?:procedures?|steps?|instructions?)\s+(?:for|to|of|on)\s+(?:the\s+|a\s+|how\s+to\s+)?(?:hydraulic\s+)?lock|"
+    r"how\s+(?:do|to|can|should|would)|perform|carry\s+out|release|relieve)\b",
     re.IGNORECASE,
 )
 
