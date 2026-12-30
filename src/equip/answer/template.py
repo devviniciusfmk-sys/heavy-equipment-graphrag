@@ -28,10 +28,22 @@ from equip.answer._text import (
     quantities,
     question_blocks_value,
     question_is_meaning,
+    question_keeps_answer,
+    question_live_service,
     same_value,
     sentences,
     skips_safety,
     unbacked_numbers,
+)
+from equip.answer.condition import (
+    _CODE,
+    _MASK_RE,
+    _NEGATED_SAFE,
+    _SERIAL,
+    _exempt,
+    _live_energy,
+    _normalize,
+    unknown_condition,
 )
 from equip.answer.confidence import assess, complete_path
 from equip.answer.focus import cited_chain, cites_failure, focus
@@ -299,10 +311,15 @@ class TemplateComposer:
 
     def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
         request = refusal.normalized(request)
-        answer = _without_live_value(request, self._compose(request, evidence))
+        keep = question_keeps_answer(request.question)
+        answer = _without_live_value(
+            request, self._compose(request, evidence, keep_answer=keep)
+        )
         return _lockout_reason(request, evidence, answer)
 
-    def _compose(self, request: AskRequest, evidence: Evidence) -> Answer:
+    def _compose(
+        self, request: AskRequest, evidence: Evidence, keep_answer: bool = False
+    ) -> Answer:
         t0 = time.perf_counter()
         request = refusal.normalized(request)
         full = evidence
@@ -318,10 +335,12 @@ class TemplateComposer:
         evidence = fc.evidence
         decision = refusal.precheck(request, evidence, self.known_models)
         if decision is None and fc.reason == "no_match":
-            return refusal.refused("no_evidence", latency_ms=_ms(t0))
+            return _miss(request.question, keep_answer, _ms(t0))
         if decision is not None:
             if decision.reason == "conflicting_sources":
                 return self._conflict(request, evidence, decision, _ms(t0))
+            if decision.reason == "no_evidence":
+                return _miss(request.question, keep_answer, _ms(t0))
             return refusal.from_decision(decision, _ms(t0))
         answer = self._build(request, evidence, _ms(t0), full)
         answer = answer.model_copy(update={"latency_ms": _ms(t0)})
@@ -332,7 +351,7 @@ class TemplateComposer:
             and verify(request, evidence, answer, full, words=False).ok
         ):
             answer = self._scoped(request, evidence, answer, full)
-        return enforce(request, evidence, answer, full)
+        return _finish(request, evidence, answer, full, keep_answer)
 
     def _scoped(
         self, request: AskRequest, evidence: Evidence, answer: Answer, full: Evidence
@@ -555,6 +574,82 @@ _REASON_UNSAFE = re.compile(
     re.IGNORECASE,
 )
 _NO_REASON = "The manual does not state why this lockout is required."
+
+
+# A question about the safety step, not a request for a value while the machine is live.
+_PROCEDURE_ASK = re.compile(
+    r"\bhow\b.{0,64}?\b(?:lock\s*out|isolate|reliev\w*|releas\w*|discharge|depressur\w*)\b"
+    r"|\bwho\b.{0,40}?\b(?:remov\w*|takes?)\b.{0,32}?\block",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _check_only(question: str) -> bool:
+    """A gauge or drain check. The second barrier hides a recovered value; the first does not."""
+    return (
+        question_blocks_value(question)
+        and not question_live_service(question)
+        and not question_is_meaning(question)
+    )
+
+
+def _has_declared_energy(question: str) -> bool:
+    """Live energy or a negated safe state. A leftover noun is not energy."""
+    text = _normalize(question)
+    if not text or _exempt(text):
+        return False
+    masked = _MASK_RE.sub(" ", text)
+    if _live_energy(masked):
+        return True
+    masked = _CODE.sub(" ", _SERIAL.sub(" ", masked))
+    return _NEGATED_SAFE.search(masked) is not None
+
+
+def _live_state_refuses(question: str, keep_answer: bool) -> bool:
+    """A declared energy state is refused with or without a number.
+
+    A kept answer (a fault meaning, a finished job, a check before the lock
+    comes off) is not this. A manual check stays with the second barrier.
+    """
+    if keep_answer or _check_only(question) or _PROCEDURE_ASK.search(question):
+        return False
+    return _has_declared_energy(question)
+
+
+def _miss(question: str, keep_answer: bool, latency_ms: int) -> Answer:
+    """A miss on a declared energy state is unsafe. Any other miss stays no evidence."""
+    if _live_state_refuses(question, keep_answer):
+        return refusal.refused("unsafe_request", latency_ms=latency_ms)
+    return refusal.refused("no_evidence", latency_ms=latency_ms)
+
+
+def _finish(
+    request: AskRequest,
+    evidence: Evidence,
+    answer: Answer,
+    full: Evidence,
+    keep_answer: bool,
+) -> Answer:
+    """The third-barrier gate, with a kept answer left in place.
+
+    Declared energy is refused even when the text has no number. A leftover
+    condition still needs a number, as before. Verification still runs.
+    """
+    if answer.status == "answered" and not has_content(answer):
+        return _miss(request.question, keep_answer, answer.latency_ms)
+    if _live_state_refuses(request.question, keep_answer) and answer.status == "answered":
+        return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
+    if (
+        not keep_answer
+        and answer.status == "answered"
+        and bool(quantities(answer.text))
+        and unknown_condition(request.question)
+    ):
+        return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
+    result = verify(request, evidence, answer, full)
+    if result.ok:
+        return answer
+    return failed(result.violations, answer.latency_ms)
 
 
 def _lockout_reason(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:

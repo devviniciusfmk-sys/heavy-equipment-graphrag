@@ -139,6 +139,25 @@ def test_corpus_questions_are_in_scope(question: str) -> None:
     assert not is_out_of_scope(question)
 
 
+# A service verb in another form, or a named component, is still the domain.
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What should the pin on the lift arm be torqued to?",
+        "What should the bucket pins be torqued to?",
+        "How tight is the lift arm pin?",
+        "Torquing the arm pin, what value applies?",
+        "What is the coupling torque on the lift arm?",
+        "How many newton metres for the tow mirror bolts?",
+        "How many newton meters for the mirror screws?",
+        "What torque for the tow mirror nuts?",
+        "Which checks come before I take the lock off?",
+    ],
+)
+def test_inflected_service_words_stay_in_scope(question: str) -> None:
+    assert not is_out_of_scope(question)
+
+
 def test_every_procedure_of_the_corpus_is_in_scope() -> None:
     procedures = set()
     for path in FILES:

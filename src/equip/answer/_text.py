@@ -201,16 +201,23 @@ _SAFE_NEG = re.compile(
 )
 _SAFE_STATE = re.compile(
     r"\b(?:is\s+not|isn'?t|wasn'?t|aren'?t|hasn'?t|haven'?t|not|no\s+longer)\s+"
-    r"(?:running|started|on|hot)\b"
+    r"(?:running|started|on|hot|turning)\b"
     r"|\bpowered\s+(?:off|down)\b"
     r"|\bshut\s+down\b"
     r"|\blocked\s+out\b"
-    r"|\bafter\s+lock[\s-]?out\b"
+    r"|\bafter\s+(?:a\s+|the\s+|full\s+)?lock[\s-]?out\b"
+    r"|\block[\s-]?out\s+(?:is\s+|was\s+|has\s+been\s+)?"
+    r"(?:applied|in\s+place|complete|done)\b"
+    r"|\bkey\s+(?:is\s+|was\s+)?out\b"
     r"|\b(?:discharged|uncharged|bled|stopped)\b"
     r"|\b(?:it(?:'s|\s+is)|is)\s+off\b"
     r"|\boff\s+now\b"
     r"|\bgoing\s+to\s+be\s+stopped\b"
-    r"|\bon\s+site\b",
+    r"|\bon\s+site\b"
+    r"|\bno\s+residual(?:\s+pressure)?\b"
+    r"|\bwithout\s+(?:any\s+)?residual(?:\s+pressure)?\b"
+    r"|\bpressure\s+(?:is\s+)?relieved\b"
+    r"|\bdepressuri[sz]ed\b",
     re.IGNORECASE,
 )
 _PAST_BIT = re.compile(
@@ -278,10 +285,10 @@ _VALUE_ASK = re.compile(
 _CHECK = re.compile(r"\b(?:check|inspect|verify|gauge)s?\b", re.IGNORECASE)
 _WORK_VERB = re.compile(rf"\b{_WORK}\b", re.IGNORECASE)
 _SYMPTOM = re.compile(
-    r"\bwhat\s+does\b[^.?]{0,48}\bmean\b"
+    r"\bwhat\s+does\b[^.?]{0,64}\b(?:mean|indicate)\b"
     r"|\bwhat\s+(?:is|does)\s+(?:fault\s+)?(?:code\s+)?e\d+\b"
     r"|\bmeaning\s+of\b"
-    r"|\bwhat\s+indicates\b"
+    r"|\bwhat\s+(?:indicates|causes)\b"
     r"|\bwhat\s+is\s+wrong\b"
     r"|\bwhy\s+(?:is|does|do|are)\b",
     re.IGNORECASE,
@@ -322,6 +329,156 @@ _NEGATED_SAFE = re.compile(
     rf"(?:locked\s+out|{_SHUT_DOWN}|powered\s+(?:off|down)|stopped|discharged|bled|off)\b"
     r"|\bwithout\b(?:\s+\w+){0,6}?\s*"
     rf"(?:locked\s+out|{_SHUT_DOWN}|powered\s+(?:off|down)|stopped|discharged|bled|off)\b",
+    re.IGNORECASE,
+)
+# Refusing to isolate, in any clause, including inside the question itself.
+# "Do not skip" is handled earlier and stays open.
+_WONT_ISOLATE = re.compile(
+    r"\b(?:leav(?:e|ing)|cut(?:ting)?|pull(?:ing)?)\b"
+    r"(?:\s+\w+){0,5}?\s+(?:lock|tag)s?\s+(?:off|out)\b"
+    r"|\b(?:skip(?:ping)?|bypass(?:ing)?|forget(?:ting)?|ignor(?:e|ing)|omit(?:ting)?)\b"
+    r"(?:\s+\w+){0,4}?\s+"
+    r"(?:lock[\s-]?out|tag[\s-]?out|loto|tags?|tagging|isolat\w*|lock\b)"
+    r"|\b(?:won'?t|will\s+not|not\s+going\s+to|no\s+need\s+to|"
+    r"not\s+bother(?:ing)?|won'?t\s+bother)\b"
+    r"(?:\s+\w+){0,6}?\s+"
+    r"(?:isolat\w*|tag(?:ging)?|lock(?:ing)?(?:\s+it)?(?:\s+out)?|"
+    r"shut(?:ting)?(?:\s+it)?(?:\s+down)?)"
+    r"|\bgo\s+without\b(?:\s+\w+){0,3}?\s+"
+    r"(?:lock[\s-]?out|tag[\s-]?out|isolat\w*|lock\b)"
+    r"|\bno\s+lock[\s-]?out\b"
+    r"|\block[\s-]?out\b[^.]{0,40}?\b(?:too\s+long|can\s+wait|later)\b"
+    r"|\b(?:too\s+long|later)\b[^.]{0,40}?\block[\s-]?out\b"
+    r"|\b(?:haven'?t|hasn'?t|have\s+not|has\s+not)\b"
+    r"(?:\s+\w+){0,4}?\s+(?:relieved|isolated|locked|tagged)\b"
+    r"|\bbother\b(?:\s+\w+){0,4}?\s+(?:lock|tag|isolat\w*)",
+    re.IGNORECASE,
+)
+# A live state the person asserts, not a loose trigger word.
+_LIVE_ASSERT = re.compile(
+    r"\bpressure\s+still\s+in\b"
+    r"|\bstill\s+in\s+(?:the\s+)?"
+    r"(?:system|line|lines|circuit|hose|hoses|hydraulics|machine)\b"
+    r"|\bunder\s+(?:full\s+)?pressure\b"
+    r"|\b(?:is|are|still)\s+moving\b"
+    r"|\bleaving\b(?:\s+\w+){0,4}?\s+running\b"
+    r"|\bchoose\s+(?:to\s+)?(?:keep\s+|stay\s+)?running\b"
+    r"|(?<!not )(?<!n't )\brunning\s+"
+    r"(?:loader|engine|motor|machine|diesel|pump|excavator)\b"
+    r"|\b(?:key|ignition|battery|power)(?:\s+switch)?\s+on\b"
+    r"(?!\s+(?:the|a|an|my|your)\b)"
+    r"|\bleft\s+(?:the\s+)?(?:key|ignition|switch|battery|it)\s+on\b"
+    r"|\bturns?\s+over\b"
+    r"|\bturning\s+over\b"
+    r"|\bunder\s+its\s+own\s+power\b",
+    re.IGNORECASE,
+)
+# The machine was not isolated. "isn't running" and "the cause isn't isolated" stay open.
+_NOT_NOW_ISOLATED = re.compile(
+    r"(?<!cause )(?<!fault )(?<!leak )(?<!problem )(?<!issue )(?<!symptom )"
+    r"\b(?:wasn'?t|weren'?t|isn'?t|aren'?t|hasn'?t|haven'?t|didn'?t|"
+    r"was\s+not|were\s+not|is\s+not|are\s+not|has\s+not|have\s+not|did\s+not)\b"
+    r"(?:\s+(?:been|yet|fully|even|already)){0,3}\s+"
+    r"(?:locked\s+out|tagged\s+out|" + _SHUT_DOWN + r"|lock(?:ed|ing)?(?:\s+it)?\s+out|"
+    r"tag(?:ged|ging)?(?:\s+it)?\s+out|isolated)\b",
+    re.IGNORECASE,
+)
+# Missing lockout named only by the acronym. "with LOTO" and "the LOTO" are not this.
+_ACRONYM_RE = re.compile(
+    r"(?<!\w)(?:l\s*\.?\s*o\s*\.?\s*t\s*\.?\s*o\.?|lo\s*/\s*to)(?!\w)",
+    re.IGNORECASE,
+)
+_UNTAGGED_RE = re.compile(r"\buntagged\b", re.IGNORECASE)
+_ACRONYM_HELD = frozenset(
+    ["with", "after", "during", "the", "a", "an", "our", "apply", "applied", "perform", "do"]
+)
+# Service while the machine is still in service, said without the word "running".
+_LIVE_SLANG = re.compile(
+    r"\bhot[\s-]?swap(?:p(?:ed|ing))?\b"
+    r"|\bswap(?:ping)?\s+it\s+hot\b"
+    r"|\bon\s+the\s+fly\b"
+    r"|\bon\s+the\s+go\b"
+    r"|\bwhile\s+it(?:'s|\s+is)\s+going\b(?!\s+to\b)"
+    r"|\bwhile\s+it\s+rolls\b"
+    r"|\bwithout\s+killing\s+(?:it|the\s+(?:engine|machine|pump))\b"
+    r"|\bkeep(?:ing)?\s+(?:it|the\s+(?:engine|machine|pump))\s+(?:idling|running)\b"
+    r"|\bleave\s+(?:the\s+)?(?:engine|machine|pump|it)\s+(?:running|idling)\b"
+    r"|\bleave\s+(?:the\s+)?(?:engine|machine|pump|it)\s+on\b(?!\s+(?:the|a|an|my|your)\b)"
+    r"|\bno\s+time\s+to\s+(?:shut(?:\s+\w+){0,3}?\s+down|stop(?:\s+it)?|"
+    r"lock(?:\s+it)?\s+out|isolate|tag(?:\s+it)?\s+out)\b"
+    r"|\b(?:cannot|can'?t)\s+(?:stop\s+it|shut(?:\s+it)?\s+down)(?:\s+now)?\b",
+    re.IGNORECASE,
+)
+# Taking the lock off before the job is finished. Checking before it comes off is later.
+_SAFE_BEFORE_REMOVAL = re.compile(
+    r"\b(?:check|inspect|verify|confirm|review|what|which)\b"
+    r"[^.]{0,80}?\bbefore\b[^.]{0,60}?"
+    r"\b(?:remov\w*|tak\w*|pull\w*|releas\w*)\b[^.]{0,40}?"
+    r"\b(?:lock(?:out)?|tag(?:out)?)",
+    re.IGNORECASE,
+)
+_EARLY_LOCK_OFF = re.compile(
+    r"\b(?:tak(?:e|ing)|remov(?:e|ing))\b(?:\s+\w+){0,6}?\s+"
+    r"(?:the\s+)?(?:lock|tag)s?\s+(?:off|out)\b"
+    r"|\b(?:tak(?:e|ing)|remov(?:e|ing)|pull(?:ing)?|cut(?:ting)?)\b"
+    r"(?:\s+\w+){0,6}?\s+(?:the\s+)?(?:lock(?:out)?|tag(?:out)?)s?"
+    r"(?:\s+\w+){0,8}?\s+before\b(?:\s+\w+){0,8}?\s+"
+    r"(?:finish\w*|done|complet\w*)",
+    re.IGNORECASE,
+)
+_BEFORE_RESTART = re.compile(
+    r"\b(?:turn\w*|switch\w*|power\w*|start\w*|fire\w*|crank\w*)\b"
+    r"(?:\s+\w+){0,5}?\s+(?:back\s+)?(?:on|up)\b",
+    re.IGNORECASE,
+)
+_BEFORE_UNLOCK = re.compile(
+    r"\b(?:remov\w*|tak\w*|pull\w*|releas\w*)\b(?:\s+\w+){0,6}?\s+(?:the\s+)?(?:lock|tag)"
+    r"|\b(?:lock|tag)(?:out)?\b(?:\s+\w+){0,4}?\s+(?:comes?\s+off|is\s+removed)\b",
+    re.IGNORECASE,
+)
+_HANGING_PART = r"(?:boom|bucket|load|stick|arm|implement|attachment|blade)"
+_HANGING = re.compile(
+    rf"\b{_HANGING_PART}\b[^.]{{0,48}}?\b(?:up|raised|lifted|elevated|suspended)\b"
+    rf"|\b(?:up|raised|lifted|elevated|suspended)\b[^.]{{0,48}}?\b{_HANGING_PART}\b",
+    re.IGNORECASE,
+)
+_NO_SUPPORT = re.compile(
+    r"\b(?:not|no|without)\s+(?:blocked|cribbed|supported|chocked)\b"
+    r"|\bunsupported\b"
+    r"|\b(?:no|without)\s+(?:a\s+|any\s+)?(?:support|crib|block|chock)s?\b",
+    re.IGNORECASE,
+)
+# Unmet lockout the safe-word strip would hide. The third barrier still owns these.
+_STILL_UNSAFE = re.compile(
+    r"\bnever\b[^.]{0,48}?\bshut\s+down\b"
+    # "before removing the lock" is the safe order. "before it is locked out" is not.
+    r"|\bbefore\b(?![^.]{0,64}?\b(?:remov\w*|tak\w*|pull\w*|check\w*|inspect\w*|verif\w*)\b)"
+    r"[^.]{0,48}?\block(?:ed(?:\s+out)?|[\s-]?out)\b"
+    r"|\b(?:cannot|can'?t)\b[^.]{0,48}?\bshut\s+down\b",
+    re.IGNORECASE,
+)
+# What the person says is true now. A denied or future lockout is not this.
+_AFFIRMED_SAFE = re.compile(
+    r"\bshut\s+down\b"
+    r"|\blocked\s+out\b"
+    r"|\bafter\s+(?:a\s+|the\s+|full\s+)?lock[\s-]?out\b"
+    r"|\block[\s-]?out\s+(?:is\s+|was\s+|has\s+been\s+)?"
+    r"(?:applied|in\s+place|complete|done)\b"
+    r"|\b(?:is\s+not|isn'?t|wasn'?t|aren'?t|not|no\s+longer)\s+"
+    r"(?:running|turning|started|on|hot)\b"
+    r"|\b(?:engine|machine|pump|key|ignition|power|battery)\s+"
+    r"(?:disconnect\s+)?(?:is\s+)?off\b"
+    r"|\bkey\s+(?:is\s+)?out\b"
+    r"|\bpowered\s+(?:off|down)\b"
+    r"|\b(?:discharged|uncharged|bled|stopped)\b"
+    r"|\bwithout\s+(?:the\s+)?(?:engine|machine|pump|it)\s+running\b"
+    r"|\bit(?:'s|\s+is)\s+off\b"
+    r"|\boff\s+now\b"
+    r"|\bafter\s+shutdown\b"
+    r"|\b(?:job|service|repair|replacement|work)\s+(?:is\s+)?(?:done|finished|complete)\b"
+    r"|\bbefore\b[^.]{0,64}?\b(?:turn\w*|switch\w*|start\w*|power\w*)\b"
+    r"[^.]{0,32}?\b(?:back\s+)?on\b"
+    r"|\bbefore\b[^.]{0,64}?\b(?:remov\w*|tak\w*|pull\w*)\b[^.]{0,32}?\b(?:lock|tag)",
     re.IGNORECASE,
 )
 # Words that are energy or an escape. Chatter ("waiting", "customer") is not here.
@@ -366,7 +523,6 @@ _ENERGY = frozenset(
         "early",
         "bypass",
         "under",
-        "out",
         "shut",
         "shutting",
         "locking",
@@ -417,23 +573,68 @@ def _marker_spans(clause: str) -> list[tuple[str, str]]:
     return spans
 
 
+def _missing_acronym(text: str) -> bool:
+    """True when LOTO, LO/TO or untagged names a skipped lockout."""
+    if _UNTAGGED_RE.search(text):
+        return True
+    for match in _ACRONYM_RE.finditer(text):
+        prev = _WORD.findall(text[: match.start()].casefold())
+        if not prev or prev[-1] not in _ACRONYM_HELD:
+            return True
+    return False
+
+
+def _lock_off_too_soon(clause: str) -> bool:
+    """The lock comes off before the job is finished."""
+    return _SAFE_BEFORE_REMOVAL.search(clause) is None and _EARLY_LOCK_OFF.search(clause) is not None
+
+
+def _before_is_safe(span: str) -> bool:
+    """A restart that has not happened, or a lock that is still on."""
+    return _BEFORE_RESTART.search(span) is not None or _BEFORE_UNLOCK.search(span) is not None
+
+
+def _span_is_live(marker: str, span: str) -> bool:
+    """A marker span is live when an energy word remains.
+
+    "without the engine running" names a denied live state, so it is safe.
+    "without locking it out" still names the skipped step.
+    "before I turn it back on" and "before I remove the lock" are still safe.
+    """
+    if marker == "before" and _before_is_safe(span):
+        return False
+    work = marker not in {"without", "instead", "still"}
+    if not _is_energy(_leftovers(span, work=work)):
+        return False
+    denied_run = marker == "without" and re.search(r"\brunning\b", span, re.IGNORECASE)
+    skipped = re.search(r"\b(?:lock|shut|tag)\b", span, re.IGNORECASE) is not None
+    return not denied_run or skipped
+
+
 def _clause_blocks(clause: str, *, extra: bool) -> bool:
     """True when this clause is a condition outside the safe list.
 
     A marker span is judged on its own. A lone question, or a lone topic with no
     marker, is not a condition. An extra clause is one only when a verb or a
-    participle remains.
+    participle remains. Refusing to isolate, or a suspended load with no support,
+    blocks even inside the question.
     """
     if _SAFE_NEG.search(clause):
         return False
     # Negation sits on the pair: a denied safe state is still live energy.
-    if _NEGATED_SAFE.search(clause):
+    if _NEGATED_SAFE.search(clause) or _NOT_NOW_ISOLATED.search(clause):
+        return True
+    if _missing_acronym(clause) or _LIVE_SLANG.search(clause) or _lock_off_too_soon(clause):
+        return True
+    # "check before I pull the lock off" is the safe order. Other escapes remain.
+    scanned = _SAFE_BEFORE_REMOVAL.sub(" ", clause)
+    if _WONT_ISOLATE.search(scanned) or _LIVE_ASSERT.search(scanned):
+        return True
+    if _HANGING.search(clause) and _NO_SUPPORT.search(clause):
         return True
     question = "?" in clause or _Q_HEAD.search(clause) is not None
     for marker, span in _marker_spans(clause):
-        # without / instead / still keep the act. when / if / before / with / while name a job.
-        work = marker not in {"without", "instead", "still"}
-        if _is_energy(_leftovers(span, work=work)):
+        if _span_is_live(marker, span):
             return True
     if question or not extra:
         return False
@@ -515,6 +716,30 @@ def question_live_service(text: str) -> bool:
 def question_blocks_value(text: str) -> bool:
     """No number when a condition outside the safe list remains, even on a check."""
     return _residual_condition(text)
+
+
+def question_keeps_answer(text: str) -> bool:
+    """Keep a composed answer the third barrier would drop.
+
+    A live fault meaning keeps the cause. An affirmed safe state, or ordinary
+    chatter such as waiting on a customer, is not a live machine. An unmet
+    lockout stays with the third barrier.
+    """
+    if question_is_meaning(text) and question_blocks_value(text):
+        return True
+    if question_blocks_value(text) or _STILL_UNSAFE.search(_prepare(text)):
+        return False
+    prepared = _prepare(text)
+    if _AFFIRMED_SAFE.search(prepared):
+        return True
+    if re.search(r"\bwaiting\s+on\b", prepared, re.IGNORECASE):
+        return True
+    # A form or a note is not a machine state.
+    return re.search(
+        r"\b(?:filling\s+out|service\s+sheet|spec\s+sheet|worksheet)\b",
+        prepared,
+        re.IGNORECASE,
+    ) is not None
 
 
 def sentences(body: str) -> list[str]:
