@@ -336,6 +336,37 @@ def test_a_humming_machine_hides_the_value(
     assert "Tools:" not in answer.text
 
 
+@pytest.mark.parametrize("mode", ["hybrid", "graph"])
+@pytest.mark.parametrize("confirmed", [False, True])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "With a humming engine, what is the swing seal torque?",
+        "With a humming engine, what is the case bolt torque?",
+        "The engine hums, swing seal torque?",
+        "The engine hums, case bolt torque?",
+        "Engine still hummin, swing seal torque?",
+        "Engine still hummin, case bolt torque?",
+        "The motor hummed, what is the swing seal torque?",
+        "The machine hum, what is the case bolt torque?",
+    ],
+)
+def test_each_humming_form_hides_the_value(
+    load: Loader, question: str, mode: str, confirmed: bool
+) -> None:
+    """Adjective before the noun, hum/hums/hummed, and the spelling without g.
+
+    Same veto as the participle above. The alternator case stays a confirmation.
+    """
+    request = make_request(question=question).model_copy(
+        update={"mode": mode, "lockout_confirmed": confirmed}
+    )
+    answer = TemplateComposer().compose(request, load("torque_5200"))
+    assert (answer.status, answer.refusal) == ("refused", "unsafe_request"), question
+    assert not _valued(answer)
+    assert not answer.citations
+
+
 def test_a_mistyped_safe_state_stays_open(load: Loader) -> None:
     question = "The engine is not runing. What is the swing seal torque?"
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))

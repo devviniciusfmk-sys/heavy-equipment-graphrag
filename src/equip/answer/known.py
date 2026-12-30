@@ -505,12 +505,15 @@ def _marked_on(text: str) -> bool:
     return re.search(r"=\s*on\b", text, re.IGNORECASE) is not None
 
 
-# The engine, the motor or the machine is the thing that is humming.
-# "alternator humming" has another subject, so it stays a confirmation.
+# The engine, the motor or the machine is what hums.
+# The word may come first ("a humming engine"), as hum/hums/hummed,
+# or without the g ("hummin"). "alternator humming" stays a confirmation.
+_HUM_WORD = r"humming|hummin|hummed|hums|hum"
 _MACHINE_HUMMING = re.compile(
-    r"\b(?:engine|motor|machine)\b"
-    r"(?:\s+(?:is|are|was|were|still|keeps|kept|keeping)){0,3}"
-    r"\s+humming\b",
+    rf"\b(?:engine|motor|machine)\b"
+    rf"(?:\s+(?:is|are|was|were|still|keeps|kept|keeping)){{0,3}}"
+    rf"\s+(?:{_HUM_WORD})\b"
+    rf"|\b(?:still\s+)?(?:{_HUM_WORD})\s+(?:engine|motor|machine)\b",
     re.IGNORECASE,
 )
 
