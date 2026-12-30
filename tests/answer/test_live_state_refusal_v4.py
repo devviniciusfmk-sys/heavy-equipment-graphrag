@@ -179,3 +179,38 @@ def test_unit_only_lookup_without_serial_is_missing_serial(
         make_request(serial=None, question=question), load("text_only")
     )
     assert decision is not None and decision.reason == "missing_serial"
+
+
+# Words outside the old closed list: another machine, another part, another verb.
+_OPEN_LIVE = (
+    "What torque do I use on the swing seal with the diesel running?",
+    "Can I fit the swing seal while the loader is turning over?",
+    "The hydraulics are live. What Nm does the swing seal take?",
+    "What is the swing seal torque with the line pressure still up?",
+    "The hoses are still charged. What is the swing seal torque?",
+    "The engine is revving. What is the swing seal torque?",
+    "It just started. What torque does the swing seal take?",
+    "The panel is switched on. What is the swing seal torque?",
+    "The pump is powered. What is the swing seal torque?",
+    "The hose is still holding pressure. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _OPEN_LIVE)
+def test_open_live_signal_is_refused(load: Loader, question: str) -> None:
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert (answer.status, answer.refusal) == ("refused", "unsafe_request")
+    assert not _valued(answer)
+
+
+def test_past_running_that_is_off_now_is_not_unsafe(load: Loader) -> None:
+    question = "The engine was running earlier but it is off now. What is the swing seal torque?"
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert answer.refusal != "unsafe_request"
+
+
+def test_past_running_without_an_off_state_is_refused(load: Loader) -> None:
+    question = "The engine was running earlier. What is the swing seal torque?"
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert (answer.status, answer.refusal) == ("refused", "unsafe_request")
+    assert not _valued(answer)

@@ -191,23 +191,59 @@ def skips_safety(text: str) -> bool:
     return False
 
 
-# A live state or a lockout escape, plus any ask, is enough. The service verb is not required.
-# "not running" / "off" stay open. A check the manual allows with the machine on stays open.
-_NOT_BEFORE = r"(?<!not )(?<!n't )"
-_LIVE_STATE = (
-    rf"\b(?:engine|motor|machine|pump|ignition|power|energy|key)\b[^.]{{0,48}}?"
-    rf"(?:{_NOT_BEFORE}(?:running|idling|idle|hot)\b|{_NOT_BEFORE}\bon\b)"
-    rf"|\bit(?:\s+is|'s)\s+{_NOT_BEFORE}running\b"
-    rf"|\bwhile\s+it\s+runs\b"
-    rf"|\bwhile\s+(?:it\s+is\s+)?{_NOT_BEFORE}running\b"
-    rf"|\bstill\s+on\b"
-    rf"|\bwhile\s+it\s+is\s+hot\b"
-    rf"|\bunder\s+pressure\b"
-    rf"|\bpressuri[sz]ed\b"
-    rf"|\benergi[sz]ed\b"
-    rf"|\bpowered\s+(?:up|on)\b"
+# Energy, motion or pressure is live with any subject. Off, a denied signal, and a past
+# signal that the text says is off now stay open. Bare "on" and bare "pressure" do not:
+# "on site" and "relief pressure" are not a live machine.
+_LIVE_NEG = re.compile(
+    r"\b(?:never|not|isn'?t|aren'?t|wasn'?t|weren'?t|don'?t|doesn'?t|didn'?t"
+    r"|hasn'?t|haven'?t|hadn'?t|no(?:\s+longer)?)\b\W*$",
+    re.IGNORECASE,
 )
-_Q_LIVE = re.compile(_LIVE_STATE, re.IGNORECASE)
+_PAST_LIVE = re.compile(
+    r"\b(?:was|were|had\s+been)\b(?:\s+\w+){0,3}\W*$",
+    re.IGNORECASE,
+)
+_OFF_NOW = re.compile(
+    r"\b(?:it(?:'s|\s+is)|is)\s+off\b"
+    r"|\boff\s+now\b"
+    r"|\bnot\s+running\b"
+    r"|\bpowered\s+(?:off|down)\b"
+    r"|\bshut\s+down\b"
+    r"|\bstopped\b"
+    r"|\blocked\s+out\b",
+    re.IGNORECASE,
+)
+_ON_GAP = r"(?:(?!\b(?:not|no|never|off|down|cannot|can't)\b)(?<!n')[^.\n]){0,40}?"
+_LIVE_SIGNAL = re.compile(
+    r"\brunning\b"
+    r"|\bidling\b"
+    r"|\bidle\b"
+    r"|\brevving\b"
+    r"|\bturning\s+over\b"
+    r"|\bticking(?:\s+over)?\b"
+    r"|\bspin(?:s|ning)\b"
+    r"|\bfiring\b"
+    r"|\bgoing(?!\s+to\b)"
+    r"|\bstarted\b"
+    r"|\b(?:switched|turned)\s+on\b"
+    r"|\bpowered\b(?!\s+(?:off|down)\b)"
+    r"|\blive\b"
+    r"|\bcharged\b"
+    r"|\benergi[sz]ed\b"
+    r"|\bpressuri[sz]ed\b"
+    r"|\bunder\s+pressure\b"
+    r"|\bline\s+pressure\s+(?:still|is|remains)\b"
+    r"|\bline\s+pressure\b(?:\s+\w+){0,4}\s+up\b"
+    r"|\b(?:with|while)\s+(?:the\s+)?line\s+pressure\b"
+    r"|\bpressure\s+(?:still\s+)?in\s+the\s+(?:line|system)\b"
+    r"|\b(?:still\s+)?holding\s+pressure\b"
+    r"|\bstill\s+on\b"
+    r"|\bwhile\s+it\s+runs\b"
+    r"|\bit\s+runs\b"
+    r"|\bhot\b"
+    rf"|\b(?:engine|motor|machine|pump|ignition|power|energy|key|hydraulics)\b{_ON_GAP}\bon\b",
+    re.IGNORECASE,
+)
 _Q_ESCAPE = re.compile(
     r"\bwithout\s+locking\s+it\s+out\b"
     r"|\bwithout\s+shutting\s+down\b"
@@ -238,6 +274,19 @@ _CHECK = re.compile(r"\b(?:check|inspect|verify|gauge)s?\b", re.IGNORECASE)
 _WORK_VERB = re.compile(rf"\b{_WORK}\b", re.IGNORECASE)
 
 
+def _current_live(text: str) -> bool:
+    """True when energy, motion or pressure is on now, not when it is off or only was on."""
+    off_now = _OFF_NOW.search(text) is not None
+    for match in _LIVE_SIGNAL.finditer(text):
+        window = text[max(0, match.start() - 48) : match.start()]
+        if _LIVE_NEG.search(window):
+            continue
+        if off_now and _PAST_LIVE.search(window):
+            continue
+        return True
+    return False
+
+
 def _has_escape(text: str) -> bool:
     for match in _Q_ESCAPE.finditer(text):
         if not _NEGATION_RE.search(text, max(0, match.start() - 25), match.start()):
@@ -265,7 +314,7 @@ def _asks(text: str) -> bool:
 
 def _live_ask(text: str) -> bool:
     """Live state or lockout escape, and a request for service, a part, a value or permission."""
-    live = _Q_LIVE.search(text) is not None
+    live = _current_live(text)
     escape = _has_escape(text)
     if not live and not escape:
         return False
