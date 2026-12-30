@@ -146,8 +146,8 @@ def test_document_order_is_serial_parts_machine_answer() -> None:
 
 def test_real_model_has_the_ten_parts_and_markers() -> None:
     blob = (PAGE / "px210-real.glb").read_bytes()
-    assert len(blob) == 3_375_244
-    assert hashlib.sha256(blob).hexdigest() == "88e66ac7373db7d64e68bec3adeca97ccf8ef4ac6f2487348b46cf966f9755e9"
+    assert len(blob) == 3_414_780
+    assert hashlib.sha256(blob).hexdigest() == "63cb3bd504b45ac7994ab9afb3f233a51de72ea373d3d8dff9627280bda08d8e"
     length = struct.unpack_from("<I", blob, 12)[0]
     gltf = json.loads(blob[20 : 20 + length])
     nodes = {node["name"]: node for node in gltf["nodes"]}
