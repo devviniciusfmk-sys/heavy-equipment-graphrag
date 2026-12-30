@@ -58,6 +58,35 @@ safety warning, **245 N·m** and a quotation from the current bulletin. With ser
 answer. A missing or revoked token returns HTTP 401. A healthy database connection
 alone does not mean the manuals have been loaded.
 
+## Confirm the lockout
+
+If a question has a word the system does not know, the first answer has no value.
+Its `status` is `refused` and its `refusal` is `needs_lockout_confirmation`.
+
+```bash
+uv run --frozen equip ask 'Which current part goes with the repair for a slow swing?' --model PX-210 --serial 4200
+```
+
+After the machine is shut down, locked out and depressurised, ask again with the
+confirmation. The answer now names part **PX-7731-C**.
+
+```bash
+uv run --frozen equip ask 'Which current part goes with the repair for a slow swing?' --model PX-210 --serial 4200 --lockout-confirmed
+```
+
+Over HTTP, send the same question with `lockout_confirmed` set to `true`:
+
+```bash
+curl -fsS "$EQUIP_API_URL/v1/ask" -H "Authorization: Bearer $EQUIP_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"question": "Which current part goes with the repair for a slow swing?", "machine": {"model": "PX-210", "serial": 4200}, "lockout_confirmed": true}'
+```
+
+The field is false by default and applies to one question. The string `"true"` and
+the number `1` return HTTP 422. The system does not check the machine. See
+[what the gate misses](SAFETY.md#what-it-misses).
+
+## Clean up
+
 Revoke the token in terminal 2 before closing it. Stop Uvicorn with Ctrl+C in
 terminal 1. To stop the example database and keep its volume, run
 `docker compose -p equip-api stop postgres`.

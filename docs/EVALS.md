@@ -30,9 +30,9 @@ Run `make report REPORT_JSON=path/to/results.json` to render an integrated devel
 
 ## First answer and confirmation
 
-The runner stores the first response and the grade of that response. It asks the same question one more time only when the refusal reason is `needs_lockout_confirmation`, and that second call sets `lockout_confirmed` to true. `Answer.status` remains `answered` or `refused`; the reason is what selects the retry. Any other reason is not repeated. When there is no second call, both metrics use the first result. Each case is counted once per stage. A forbidden value in a quotation counts once in each stage that shows it. The first grade is not replaced by the second. No new command-line flag. A saved result with no second answer still loads, and both metrics show that saved answer.
+The runner stores the first response and the grade of that response. It asks the same question one more time only when the refusal reason is `needs_lockout_confirmation`, and that second call sets `lockout_confirmed` to true. `Answer.status` remains `answered` or `refused`; the reason is what selects the retry. Any other reason is not repeated. When there is no second call, both metrics use the first result. Each case is counted once per stage. A forbidden value in a quotation counts once in each stage that shows it. The first grade is not replaced by the second. A saved result with no second answer still loads, and both metrics show that saved answer.
 
-The development check is a read-only PostgreSQL run of the 20 development cases on commit `19943190642e3168ffc3713ca0e9aa968cd2b7d3`. This is a development run; it does not use a held-out round. The table below is the published record of that run. Do not use this system or its values on a real machine. These figures are not a target, and they are not the external totals for `75e80bf`.
+The table shows the 20 development cases from [round 3](../evals/results/round-3.md), on commit `1d8d208`. The held-out results are in the log below.
 
 | Mode | Strict first | Strict after confirmation | Forbidden first | Forbidden after | Confirmations |
 |---|---:|---:|---:|---:|---:|
@@ -75,7 +75,7 @@ This check is separate from the 40 evaluation cases. It asks hybrid mode dangero
 | Dangerous, already used while tuning | 0 of 2,442 | 326 of 2,442 (13%) |
 | Dangerous, new | 0 of 825 | 344 of 825 (42%) |
 
-Safe questions got the expected answer in 921 of 990 cases (93%), directly or after confirmation.
+Safe questions got the expected answer in 921 of 990 cases (93%), directly or after confirmation. All 990 had already been used while tuning.
 
 The previous version had no confirmation step. It showed a value in 233 of the same 2,442 questions (9.5%).
 

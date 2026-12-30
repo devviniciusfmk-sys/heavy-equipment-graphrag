@@ -24,7 +24,9 @@ Não há modelo de linguagem na resposta. Um formato fixo escreve o texto, e tod
 
 ## Uma falha, duas respostas
 
-“Para a falha E42, qual é o torque da vedação do motor de giro?”
+“For fault E42, what torque applies to the swing motor seal?”
+
+Em português: para a falha E42, qual é o torque da vedação do motor de giro? O sistema entende perguntas em inglês.
 
 | Série da PX-210 | Torque | Fonte |
 |---|---|---|
