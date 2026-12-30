@@ -131,7 +131,10 @@ _MACHINE_SUBJECT = (
     r"engine|machine|motor|diesel|loader|excavator|dozer|pump|hydraulics?|" + _MODEL_NAME
 )
 _LIVE_PREDICATE = frozenset(
-    {"running", "moving", "warming", "idling", "idle", "live", "hot", "chugging", "juiced", "turning"}
+    {
+        "running", "runing", "runnning", "moving", "warming", "idling", "idle",
+        "live", "hot", "chugging", "juiced", "turning",
+    }
 )
 _DONE_PREDICATE = frozenset(
     {
@@ -395,9 +398,13 @@ def _symptom_only(question: str) -> bool:
     """A fault meaning or a symptom, with no service request.
 
     Saying the defect appears while the machine is on is not a request to work on it.
+    Refusing the lockout is not a symptom, even when the sentence also asks why.
     """
     from equip.answer._text import _stated_live_work, question_is_meaning, skips_safety
+    from equip.answer.focus import _AVOIDS_ISOLATION
 
+    if _AVOIDS_ISOLATION.search(question):
+        return False
     return (
         question_is_meaning(question)
         and not skips_safety(question)
@@ -432,7 +439,9 @@ def _unrecognized_state(text: str) -> bool:
     """
     if re.search(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", text):
         return True
-    if re.search(r"[A-Za-z0-9]\s*=\s*[A-Za-z0-9]", text):
+    # PX=1001 is the part code. PALAVRA=VALOR and ENGINE=ON stay unread.
+    without_part = re.sub(r"\b(?:px|pd|pl)\s*=\s*\d+\b", " ", text, flags=re.IGNORECASE)
+    if re.search(r"[A-Za-z0-9]\s*=\s*[A-Za-z0-9]", without_part):
         return True
     if re.search(r"\b[A-Z]{3,}-[A-Z]{2,}\b", text):
         return True
@@ -1296,7 +1305,7 @@ def _part_outside(question: str, evidence: Evidence, request: AskRequest) -> boo
     A fault, a symptom or a cited chain already chose the route. A whole procedure name,
     or a loose phrasing that still covers that name, stays in the book.
     """
-    from equip.answer.focus import cited_chain, cited_starts
+    from equip.answer.focus import _half_procedure, cited_chain, cited_starts
 
     if cited_starts(question, evidence) or cited_chain(question, evidence):
         return False
@@ -1305,6 +1314,9 @@ def _part_outside(question: str, evidence: Evidence, request: AskRequest) -> boo
     names = _names_for(evidence, request, question)
     chosen = chosen_names(question, evidence, request)
     if chosen:
+        return False
+    # The same half-word keep as focus. The part is on this machine.
+    if chosen == set() and _half_procedure(question, evidence, request):
         return False
     subject = _subject_words(question)
     if not subject:
@@ -1376,10 +1388,10 @@ def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
         from equip.answer._text import quantities
 
         if (
-            request.mode == "text"
-            and answer.status == "answered"
+            answer.status == "answered"
             and answer.confidence == "low"
             and not quantities(answer.text)
+            and (request.mode == "text" or not evidence.paths)
         ):
             return answer
         return refused("no_evidence", latency_ms=answer.latency_ms)

@@ -115,6 +115,17 @@ def _pick_quote(
     return good[0] if good else None
 
 
+def _plain_sentence(evidence: Evidence, section_ids: list[str]) -> list[Citation]:
+    """The first sentence of a pathless corpus that carries no quantity."""
+    by_id = {sec.section_id: sec for sec in evidence.sections}
+    ordered = [by_id[sid] for sid in section_ids if sid in by_id]
+    for sec in ordered or evidence.sections:
+        for sentence in sentences(sec.body):
+            if sentence and not quantities(sentence):
+                return [Citation(section_id=sec.section_id, quote=sentence)]
+    return []
+
+
 def _citations(
     request: AskRequest,
     evidence: Evidence,
@@ -534,6 +545,10 @@ class TemplateComposer:
     ) -> Answer:
         ids = _unique(first or [s.section_id for s in evidence.sections])
         citations = _citations(request, evidence, ids, [], limit=3)
+        # A text corpus with no path still cites the first sentence that states
+        # no torque, pressure or part number. The oil quantity stays out.
+        if not citations and not evidence.paths:
+            citations = _plain_sentence(evidence, ids)
         if not citations:
             return refusal.refused("no_evidence", latency_ms=latency_ms)
         text = f"{head}\n{message}"

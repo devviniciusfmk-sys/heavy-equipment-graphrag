@@ -381,6 +381,35 @@ def _keep(evidence: Evidence, paths: list[GraphPath]) -> Evidence:
     return evidence.model_copy(update={"paths": paths, "facts": facts})
 
 
+# A bolt, nut, pin, cap or valve is the hardware, not the part. "cab bolt" must not
+# keep the case bolts because the word bolt is shared. Stems, as _words returns them.
+_HARDWARE = frozenset({"bolt", "nut", "pin", "cap", "valve"})
+
+
+def _half_procedure(question: str, evidence: Evidence, request: AskRequest) -> str | None:
+    """One procedure when the non-generic words cover half of themselves.
+
+    Used only after the whole-name choice came back empty. A tie keeps nothing.
+    One shared hardware word is not a part.
+    """
+    model = request.machine.model or ""
+    q = component_text(_lookup_text(question).strip(" ,;:."), model)
+    q_norm = re.sub(r"\block\s+out\b", "lockout", _value_subject(q), flags=re.IGNORECASE)
+    qwords = _question_words(q_norm, {model}) - _HARDWARE
+    if not qwords:
+        return None
+    scores = _procedure_scores(evidence, qwords)
+    if not scores:
+        return None
+    best = max(scores.values())
+    if best == 0 or best < -(-len(qwords) // 2):
+        return None
+    keep = {proc for proc, score in scores.items() if score == best}
+    if len(keep) != 1:
+        return None
+    return next(iter(keep))
+
+
 def _procedure_scores(
     evidence: Evidence, qwords: set[str]
 ) -> dict[str, int]:
@@ -651,6 +680,11 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
         # A part is the whole name. The field also allows a bag of words, then one overlap.
         picked = chosen_names(request.question, evidence, request)
         if picked is not None:
+            # An empty whole-name choice is still no_evidence, except one procedure
+            # whose non-generic words cover half the question. Cab bolt stays empty.
+            if not picked:
+                one = _half_procedure(request.question, evidence, request)
+                picked = {one} if one else set()
             paths = [p for p in paths if any(s.src in picked or s.dst in picked for s in p.steps)]
             reason = "procedure_words"
         else:

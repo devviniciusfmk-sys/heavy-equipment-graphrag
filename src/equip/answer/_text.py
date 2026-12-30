@@ -552,7 +552,6 @@ _ENERGY = frozenset(
         "idle",
         "ticking",
         "revving",
-        "humming",
         "turning",
         "powered",
         "started",

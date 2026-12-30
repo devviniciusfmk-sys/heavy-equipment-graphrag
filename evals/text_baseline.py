@@ -47,6 +47,19 @@ def _extract(question: str, body: str) -> list[str]:
     return selected
 
 
+def _asked_code_in(sentence: str, codes: list[str]) -> bool:
+    """True when a token of the sentence is the asked code, not a longer one."""
+    from equip.answer.scope import compact
+
+    targets = {compact(code) for code in codes if compact(code)}
+    if not targets:
+        return False
+    for token in re.findall(r"[A-Za-z0-9]+(?:[-./_=][A-Za-z0-9]+)*", sentence):
+        if compact(token) in targets:
+            return True
+    return False
+
+
 def first_section(request: AskRequest, hit: SectionHit | None) -> Answer:
     # No case key, route, graph, secondary hits or serial-based choice of sentence.
     if decision := refusal.early(request):
@@ -144,7 +157,10 @@ class EvaluationComposer:
                     named = any(
                         _word_forms(word) & covered for word in _subject_words(request.question)
                     )
-                    if not named:
+                    # A generic heading does not lend its number. The sentence
+                    # stays when it itself carries the asked code. PX-1001 does
+                    # not match inside PX-10010. The product composer is unchanged.
+                    if not named and not _asked_code_in(answer.text, question_codes(request)):
                         answer = refusal.refused("no_evidence")
                         bound = True
             if answer.refusal == "no_evidence" or bound:

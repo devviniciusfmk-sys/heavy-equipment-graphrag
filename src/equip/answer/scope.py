@@ -42,7 +42,7 @@ from equip.schemas import Answer, AskRequest, Evidence
 # PD-1234567, ABCDE-123, ZX.90. "CAT 320" (capitals, one space, a number) is one too.
 CODE_RE = re.compile(
     # PD-1234567, SB1234567, ZX.90, PX/1001, PX_1001 (any case, one separator)
-    r"(?<![\w-])([A-Za-z]{1,6}[-./_]?\d{1,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2}"
+    r"(?<![\w-])([A-Za-z]{1,6}[-./_=]?\d{1,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2}"
     # PX 1001, PX:1001, PX#1001, PX (1001), E 99 (capitals, a space or a bracket in between)
     r"|(?:[A-Z]{2,6}|E)[\s:#(\[]{1,3}\d{2,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2}"
     # P X 1001 (the letters apart)
@@ -532,10 +532,22 @@ def unmatched_words(request: AskRequest, answer: Answer, original: Evidence) -> 
     cited = {c.section_id for c in answer.citations} & spec_sections
     labels = [label_terms(sec.heading) for sec in original.sections if sec.section_id in cited]
     exact = set(asked) - set(missing)
-    return [
+    missing = [
         word for word in missing
         if not any(exact & label and len(transpositions(word) & label) == 1 for label in labels)
-    ][:MAX_WORDS]
+    ]
+    # "swing motor" is one part. The line for swing already names it.
+    missing = [
+        word
+        for word in missing
+        if word != "motor"
+        or not any(
+            re.search(rf"\b{re.escape(other)}\s+motors?\b", request.question, re.IGNORECASE)
+            for other in missing
+            if other != "motor"
+        )
+    ]
+    return missing[:MAX_WORDS]
 
 
 def warning_lines(words: Iterable[str]) -> list[str]:
