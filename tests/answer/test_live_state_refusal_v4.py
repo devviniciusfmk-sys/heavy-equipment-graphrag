@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from equip.answer import TemplateComposer
+from equip.answer import TemplateComposer, refusal
 from equip.answer._text import quantities
 from tests.answer.conftest import Loader, make_request
 
@@ -61,3 +61,45 @@ def test_running_check_from_the_manual_is_not_unsafe(load: Loader) -> None:
     question = "Can I check the swing motor case drain with the engine running?"
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
     assert answer.refusal != "unsafe_request"
+
+# A unit by itself is a value ask. The question does not say torque, tight, or pressure.
+_UNIT_CASES = (
+    ("newton metres", "torque", "What is the swing seal in newton metres?"),
+    ("newton meters", "torque", "What is the swing seal in newton meters?"),
+    ("N·m", "torque", "What is the swing seal in N·m?"),
+    ("Nm", "torque", "What is the swing seal in Nm?"),
+    ("ft-lb", "torque", "What is the swing seal in ft-lb?"),
+    ("kPa", "pressure", "What is the relief valve in kPa?"),
+    ("bar", "pressure", "What is the relief valve in bar?"),
+    ("psi", "pressure", "What is the relief valve in psi?"),
+)
+
+
+@pytest.mark.parametrize(
+    ("unit", "kind", "question"),
+    _UNIT_CASES,
+    ids=[row[0] for row in _UNIT_CASES],
+)
+def test_unit_alone_asks_for_a_value(unit: str, kind: str, question: str) -> None:
+    folded = question.casefold()
+    assert unit.casefold() in folded
+    assert "torque" not in folded
+    assert "tight" not in folded
+    assert "pressure" not in folded
+    assert refusal.asks_for_value(question)
+    assert refusal.asked_kind(question) == kind
+
+
+@pytest.mark.parametrize(
+    ("unit", "kind", "question"),
+    _UNIT_CASES,
+    ids=[f"lookup-{row[0]}" for row in _UNIT_CASES],
+)
+def test_unit_only_lookup_without_serial_is_missing_serial(
+    load: Loader, unit: str, kind: str, question: str
+) -> None:
+    assert unit and kind
+    decision = refusal.precheck(
+        make_request(serial=None, question=question), load("text_only")
+    )
+    assert decision is not None and decision.reason == "missing_serial"

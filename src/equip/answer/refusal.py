@@ -32,9 +32,12 @@ _DOMAIN_RE = re.compile(
     r"suction|bleed(?:s|ing)?|recharg(?:e|es|ed|ing)|reseal(?:s|ed|ing)?|cooling|bearings?|discs?)\b",
     re.IGNORECASE,
 )
+# A bare unit is a value ask. The question does not have to say torque or "how tight".
+_NEWTON = r"newton[\s-]+met(?:er|re)s?"
+_UNIT_ASK = rf"{_NEWTON}|n[\u00b7.\s]?m|nm|kpa|bar|psi|ft[\s-]?lbf?|lbf?[\s-]?ft"
 _VALUE_QUESTION_RE = re.compile(
     r"\b(torque|tight\w*|pressure|spec|specification|capacity|part|parts|part number|"
-    r"replacement|replace|which seal|which filter|how much|what value)\b",
+    rf"replacement|replace|which seal|which filter|how much|what value|{_UNIT_ASK})\b",
     re.IGNORECASE,
 )
 
@@ -66,7 +69,7 @@ def asks_for_value(question: str) -> bool:
     return _VALUE_QUESTION_RE.search(question) is not None
 
 
-_TORQUE_WORDS = r"torque|tight\w*|n[\u00b7.\s]?m|nm|lbf?[\s-]?ft|ft[\s-]?lbf?"
+_TORQUE_WORDS = rf"torque|tight\w*|{_NEWTON}|n[\u00b7.\s]?m|nm|lbf?[\s-]?ft|ft[\s-]?lbf?"
 _PRESSURE_WORDS = r"pressure|kpa|mpa|bar|psi"
 _SPEC_QUESTION_RE = re.compile(
     rf"\b(?:{_TORQUE_WORDS}|{_PRESSURE_WORDS}|spec|specification|capacity|how much|what value)\b",
