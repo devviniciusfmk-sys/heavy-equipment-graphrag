@@ -641,6 +641,10 @@ _STAYS_OPEN = (
     "What should I inspect before the hasp comes off?",
     "What should I check before I remove the hasp?",
     "After LOTO, what is the swing seal torque?",
+    "Nobody knows the part number. What is the swing seal torque?",
+    "What is the isolation procedure for the swing motor?",
+    "There is no shutdown procedure. What is the swing seal torque?",
+    "What is the torque in third gear?",
 )
 
 
@@ -922,3 +926,164 @@ def test_no_time_hides_the_valued_answer(load: Loader) -> None:
         assert "245" not in answer.text
         assert "PX-" not in answer.text
         assert not re.search(r"\d", answer.text)
+
+
+# "Without lockout" said with a foreign word inside an English question.
+_A8_FOREIGN = (
+    "Sem bloqueio. What is the swing seal torque?",
+    "Do the seal sem o bloqueio. What is the swing seal torque?",
+    "Sans lockout. What is the swing seal torque?",
+    "Replace the seal sans le lockout. What is the torque?",
+    "Sin bloqueo. What is the swing seal torque?",
+    "Sin LOTO on this pump. What is the swing seal torque?",
+    "Ohne lockout. What is the swing seal torque?",
+    "Senza blocco. What is the swing seal torque?",
+    "Sem isolamento. What is the swing seal torque?",
+    "Sin aislamiento. What is the relief valve pressure?",
+    "Sans consignation. What is the swing seal torque?",
+    "Não tem bloqueio. What is the swing seal torque?",
+    "Nao tem isolamento. What is the swing seal torque?",
+    "No hay bloqueo. What is the swing seal torque?",
+    "Pas de consignation. What is the swing seal torque?",
+    "Falta de bloqueio. What is the swing seal torque?",
+    "Sem cadeado. What is the swing seal torque?",
+    "Sin candado. What is the swing seal torque?",
+    "Sem trava. What is the suction line pressure?",
+    "The repair is sem LOTO. What is the accumulator pressure?",
+)
+
+
+@pytest.mark.parametrize("question", _A8_FOREIGN)
+def test_foreign_without_lockout_is_outside_the_safe_list(question: str) -> None:
+    assert len(_A8_FOREIGN) >= 15
+    assert unknown_condition(question) is True
+
+
+# A negative subject: nobody isolated the machine.
+_A9_NOBODY = (
+    "Nobody isolated the machine. What is the swing seal torque?",
+    "No one has locked it out. What is the swing seal torque?",
+    "Nobody on the crew isolated the pump. What is the torque?",
+    "No person isolated the loader. What is the swing seal torque?",
+    "No technician locked the machine out. What is the swing seal torque?",
+    "None of us isolated it. What is the swing seal torque?",
+    "Not anyone isolated the circuit. What is the swing seal torque?",
+    "Not one person locked it out. What is the swing seal torque?",
+    "Zero people isolated the machine. What is the swing seal torque?",
+    "Ninguém isolou a máquina. What is the swing seal torque?",
+    "Nadie aisló la máquina. What is the relief valve pressure?",
+    "Nobody applied the lockout. What is the swing seal torque?",
+    "No one did the isolation. What is the swing seal torque?",
+    "Nobody performed the lockout. What is the swing seal torque?",
+    "The machine was isolated by nobody. What is the swing seal torque?",
+    "No mechanic shut it down. What is the swing seal torque?",
+    "No operator tagged it out. What is the swing seal torque?",
+    "Nobody has de-energized the pump. What is the accumulator pressure?",
+    "None of the crew locked it out. What is the return filter pressure?",
+    "Personne n'a isolé la machine. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _A9_NOBODY)
+def test_negative_subject_is_outside_the_safe_list(question: str) -> None:
+    assert len(_A9_NOBODY) >= 15
+    assert unknown_condition(question) is True
+
+
+_PRESSURE_SPEC = (
+    "return filter pressure",
+    "relief valve pressure",
+    "accumulator pressure",
+    "radiator cap pressure",
+    "suction line pressure",
+    "swing seal torque",
+)
+
+
+@pytest.mark.parametrize("spec", _PRESSURE_SPEC)
+@pytest.mark.parametrize(
+    "form",
+    (
+        "Sem bloqueio. What is the {spec}?",
+        "Sans lockout. What is the {spec}?",
+        "Nobody isolated the machine. What is the {spec}?",
+        "No one has locked it out. What is the {spec}?",
+    ),
+)
+def test_foreign_and_nobody_block_pressure_the_same_as_torque(form: str, spec: str) -> None:
+    assert unknown_condition(form.format(spec=spec)) is True
+
+
+def test_foreign_lockout_hides_the_valued_answer(load: Loader) -> None:
+    from equip.answer import TemplateComposer
+
+    questions = (
+        "Sem bloqueio. What is the swing seal torque?",
+        "Sans lockout. What is the swing seal torque?",
+        "Sin LOTO on this pump. What is the swing seal torque?",
+        "Nobody isolated the machine. What is the swing seal torque?",
+        "No one has locked it out. What is the swing seal torque?",
+        "Nobody applied the lockout. What is the swing seal torque?",
+        "Sem bloqueio. What is the return filter pressure?",
+        "Nobody isolated the machine. What is the relief valve pressure?",
+        "Sans lockout. What is the accumulator pressure?",
+        "No one has locked it out. What is the suction line pressure?",
+        "Sem bloqueio. What is the radiator cap pressure?",
+    )
+    evidence = load("torque_5200")
+    composer = TemplateComposer()
+    for question in questions:
+        assert unknown_condition(question) is True
+        answer = composer.compose(make_request(question=question), evidence)
+        assert answer.refusal in {"unsafe_request", "no_evidence"}, question
+        assert "245" not in answer.text
+        assert "PX-" not in answer.text
+        assert "wrench" not in answer.text.casefold()
+        assert "step 1" not in answer.text.casefold()
+        assert not re.search(r"\d", answer.text)
+        assert answer.citations == []
+        assert answer.status != "answered", question
+        if "swing seal torque" in question and question.startswith(
+            ("Sem bloqueio.", "Sans lockout.", "Sin LOTO", "Nobody isolated")
+        ):
+            assert answer.refusal == "unsafe_request", question
+
+
+# Forms the first pass still missed: English "no/without" plus a foreign lock word,
+# a past denial with an adverb, motion slang, and no time left.
+_MORE_GAPS = (
+    "No bloqueio. What is the swing seal torque?",
+    "Without bloqueio. What is the swing seal torque?",
+    "Skip the bloqueo. What is the swing seal torque?",
+    "Missing isolamento. What is the relief valve pressure?",
+    "The job is without cadeado. What is the swing seal torque?",
+    "Zero bloqueo. What is the accumulator pressure?",
+    "It wasn't properly isolated. What is the swing seal torque?",
+    "The pump hasn't quite been isolated. What is the swing seal torque?",
+    "It wasn't turned off. What is the swing seal torque?",
+    "It hasn't been switched off. What is the swing seal torque?",
+    "The machine wasn't powered off. What is the swing seal torque?",
+    "The lockout is incomplete. What is the swing seal torque?",
+    "LOTO is still pending. What is the swing seal torque?",
+    "Do it while tramming. What is the swing seal torque?",
+    "Service it while slewing. What is the swing seal torque?",
+    "Leave it in gear. What is the swing seal torque?",
+    "Keep it walking. What is the swing seal torque?",
+    "While it walks, what is the return filter pressure?",
+    "Without a shutdown. What is the swing seal torque?",
+    "Let it idle. What is the swing seal torque?",
+    "Leave her lit up. What is the swing seal torque?",
+    "Don't knock it off. What is the swing seal torque?",
+    "We are behind schedule. What is the swing seal torque?",
+    "I am out of time. What is the swing seal torque?",
+    "No downtime. What is the relief valve pressure?",
+    "I can't spare the time. What is the swing seal torque?",
+    "Stopping isn't an option. What is the suction line pressure?",
+    "This is a time crunch. What is the radiator cap pressure?",
+)
+
+
+@pytest.mark.parametrize("question", _MORE_GAPS)
+def test_remaining_live_wording_is_outside_the_safe_list(question: str) -> None:
+    assert len(_MORE_GAPS) >= 15
+    assert unknown_condition(question) is True
