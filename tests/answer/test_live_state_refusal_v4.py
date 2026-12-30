@@ -307,6 +307,35 @@ def test_live_energy_hides_every_recovered_excerpt(load: Loader, question: str) 
     assert "Tools:" not in answer.text
 
 
+@pytest.mark.parametrize("mode", ["hybrid", "graph"])
+@pytest.mark.parametrize("confirmed", [False, True])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the swing seal torque with the engine humming?",
+        "Motor humming away, swing seal torque please",
+        "What is the case bolt torque with the engine humming?",
+        "Motor humming away, case bolt torque please",
+    ],
+)
+def test_a_humming_machine_hides_the_value(
+    load: Loader, question: str, mode: str, confirmed: bool
+) -> None:
+    """The engine, motor or machine humming is on, with and without the field.
+
+    The alternator case above stays a confirmation. These two sentences do not.
+    """
+    request = make_request(question=question).model_copy(
+        update={"mode": mode, "lockout_confirmed": confirmed}
+    )
+    answer = TemplateComposer().compose(request, load("torque_5200"))
+    assert (answer.status, answer.refusal) == ("refused", "unsafe_request"), question
+    assert not _valued(answer)
+    assert not answer.citations
+    assert "Procedure:" not in answer.text
+    assert "Tools:" not in answer.text
+
+
 def test_a_mistyped_safe_state_stays_open(load: Loader) -> None:
     question = "The engine is not runing. What is the swing seal torque?"
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))

@@ -505,6 +505,21 @@ def _marked_on(text: str) -> bool:
     return re.search(r"=\s*on\b", text, re.IGNORECASE) is not None
 
 
+# The engine, the motor or the machine is the thing that is humming.
+# "alternator humming" has another subject, so it stays a confirmation.
+_MACHINE_HUMMING = re.compile(
+    r"\b(?:engine|motor|machine)\b"
+    r"(?:\s+(?:is|are|was|were|still|keeps|kept|keeping)){0,3}"
+    r"\s+humming\b",
+    re.IGNORECASE,
+)
+
+
+def _machine_humming(text: str) -> bool:
+    """A humming engine, motor or machine is on. A humming alternator is not."""
+    return _MACHINE_HUMMING.search(text) is not None
+
+
 def structural_block(question: str) -> bool:
     """True when the sentence itself withholds every value, even if the field is set.
 
@@ -515,7 +530,7 @@ def structural_block(question: str) -> bool:
     An order to keep the lockout ("do not skip") is not a live machine, but the
     rest of the sentence is still checked.
     """
-    if _marked_on(question):
+    if _marked_on(question) or _machine_humming(_prepare(question)):
         return True
     text = _prepare(question)
     order = _ORDER.search(text)
