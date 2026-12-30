@@ -42,3 +42,13 @@ def test_work_order_cannot_substitute_a_component(model: str, subject: str) -> N
     result = ASKER.ask(AskRequest(machine=Machine(model=model, serial=5200), mode="hybrid",
                                   question=f"For this job card, what is the torque for the {subject}?"))
     assert result.refusal == "no_evidence" and not QUANTITY.search(result.text)
+
+
+@pytest.mark.parametrize("pin", ["pin on the boom", "linkage pin", "bucket pin", "track pin",
+                                "pin on the lift arm cover", "lift arm cylinder pin"])
+@pytest.mark.parametrize("template", ["Which torque is listed for the {}?",
+                                     "For our work order, what is the torque for the {}?"])
+def test_pin_owner_must_have_its_own_specification(pin: str, template: str) -> None:
+    result = ASKER.ask(AskRequest(machine=Machine(model="PL-150", serial=3510),
+                                  question=template.format(pin), mode="hybrid"))
+    assert result.refusal == "no_evidence" and not QUANTITY.search(result.text)

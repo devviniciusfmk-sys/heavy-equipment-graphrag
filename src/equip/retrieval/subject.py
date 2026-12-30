@@ -73,6 +73,30 @@ def component_text(question: str, model: str) -> str:
     return question
 
 
+_PIN_REQUEST = re.compile(
+    r"(?:^|[.!?,;:]\s*)\s*(?:please\s+)?(?:(?:what|which)\s+(?:is\s+)?)?(?:the\s+)?"
+    r"(?:"
+    r"(?:torque|pressure)(?:\s+(?:is|should be))?(?:\s+(?:listed|specified|required|used))?"
+    r"\s+(?:for|of|on)\s+(?:the\s+)?(?P<after>[a-z][a-z -]*?)"
+    r"|(?P<before>[a-z][a-z -]*?)\s+(?:torque|pressure)"
+    r")\s*[?.!]?\s*$", re.IGNORECASE,
+)
+_PIN_LINK = re.compile(r"\s+(?:on|of|for)\s+(?:the\s+)?", re.IGNORECASE)
+
+
+def requested_pin(question: str, model: str) -> set[str]:
+    """Keep both the pin and its owner, including physical modifiers on either."""
+    text = component_text(lookup_clause(question), model)
+    match = _PIN_REQUEST.search(text)
+    if not match:
+        return set()
+    noun = match["after"] or match["before"]
+    words = {form(token) for token in _PIN_LINK.sub(" ", noun.lower()).replace("-", " ").split()}
+    if "pin" not in words or any(word in _BOUNDARY and word != "bolt" for word in words):
+        return set()
+    return words
+
+
 def _noun(tokens: list[str]) -> set[str]:
     result = set()
     for token in tokens:

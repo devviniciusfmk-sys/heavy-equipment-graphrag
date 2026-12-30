@@ -8,7 +8,7 @@ from equip.retrieval.graph import walk
 from equip.retrieval.normalize import matches
 from equip.retrieval.route import asks_lockout_reason, route
 from equip.retrieval.spec_terms import NATIVE_UNIT, VALUE_WORD, label_terms, match_terms
-from equip.retrieval.subject import component_text, direct_subject, fastener_owners, lookup_clause
+from equip.retrieval.subject import component_text, direct_subject, fastener_owners, lookup_clause, requested_pin
 from equip.retrieval.text import keyword
 from equip.schemas import AskRequest, Evidence, Fact, GraphPath, PathStep, SectionHit
 
@@ -58,6 +58,17 @@ def retrieve(
     expand: Callable[[list[str]], tuple[list[list[PathStep]], bool]] | None = None,
     keyword_ranks: list[str] | None = None,
 ) -> Evidence:
+    pin = requested_pin(request.question, request.machine.model or "")
+    if pin:
+        # A component (e.g. a bucket pin) being mentioned elsewhere in the
+        # manual does not establish a measured specification for that component.
+        titles = (
+            label_terms(data.sections[e.section_id].heading)
+            for e in data.edges if e.rel == "HAS_SPEC"
+        )
+        if not any(pin <= title for title in titles):
+            return Evidence(route=route(request.question, set()), machine=request.machine,
+                            sections=[], paths=[], facts=[], truncated=False)
     owners = fastener_owners(request.question)
     if owners:
         # A generic bolt is not evidence about its owner. Check complete names
