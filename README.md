@@ -1,25 +1,57 @@
 # Heavy Equipment GraphRAG
 
-I built this demo to answer a workshop question. When a service manual refers you to a bulletin for later serials, which torque applies to the machine in front of you? Pampa Ironworks is fictional. Its service manuals are synthetic and contain no customer data. **Do not use these values on a real machine.**
+**The right torque for this serial number, with the source that proves it.**
 
-**[Live demo](https://ambern.dev/graphrag/)** · **[3D machine](https://ambern.dev/graphrag/machine3d/)** · [Português do Brasil](README.pt-BR.md) · [Illustrated field report](docs/site/index.html)
+[![ci](https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/actions/workflows/ci.yml/badge.svg)](https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/actions/workflows/ci.yml) Python 3.13 · FastAPI · PostgreSQL + pgvector · [MIT](LICENSE)
+
+**[Live demo](https://ambern.dev/graphrag/)** · **[3D machine](https://ambern.dev/graphrag/machine3d/)** · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALS.md) · [Português](README.pt-BR.md)
 
 [![PX-210 excavator in 3D with ten numbered parts. The swing motor seal is selected and the panel shows 210 N·m, the safety warning and the manual excerpt.](docs/captures/machine-3d.png)](https://ambern.dev/graphrag/machine3d/)
 
-## Same fault, different serial
+Service manuals change with the serial number. A bulletin replaces a torque value, and the old page stays in the binder. A keyword search finds both and cannot tell which one applies. I built this project to answer for the machine in front of you and to cite the page.
 
-“For fault E42, what torque applies to the swing motor seal?” The PX-210 specification changes at serial 5000. The graph follows E42 to the worn seal, the replacement procedure and the specification for the requested serial. The answer cites the section that supports the value.
+> The manufacturer, the machines and the manuals are fictional. **Do not use these values on a real machine.**
 
-| PX-210 serial | Expected torque | Source used by the demo |
+## What it does
+
+- **Answers by serial number.** Every link in the graph carries the model and the serial range it applies to.
+- **Cites its source.** Each value comes with the manual section and the path from fault to cause, procedure and specification.
+- **Checks before answering.** A verifier compares quotes, units, path and safety notice with the source. If one fails, the answer is refused.
+- **Says no with a reason.** Unknown model, missing serial, conflicting manuals and requests it recognizes as unsafe are refused. The [limits](#known-limits) show what it still misses.
+
+There is no language model in the answer path. A fixed template writes the text, so every value can be traced.
+
+## One fault, two answers
+
+“For fault E42, what torque applies to the swing motor seal?”
+
+| PX-210 serial | Torque | Source |
 |---|---|---|
 | 4200 | 210 N·m | [Service manual, revision B](data/manuals/px210/service-b.md) |
 | 5200 | 245 N·m | [Service bulletin](data/manuals/px210/bulletin.md) |
 
-The [demo script](scripts/demo.py) asks both questions, checks the units and the cited path, and fails if either answer includes the other serial’s torque.
+![Demo page with the answer for fault E42 on serial 4200, its source section and the graph path.](docs/captures/web-demo.png)
 
-## Evaluation
+## How it works
 
-The comparison uses the same questions, access rules and answer template throughout. In this measurement, `text` searches by keyword, `graph` follows model- and serial-specific links, and `hybrid` combines the two. PostgreSQL vector search is implemented. Its contribution has yet to be measured.
+```mermaid
+flowchart TD
+    Q["Question, model and serial"] --> S["Search applicable sources"]
+    S -->|text / hybrid| K["Keyword matches"]
+    S -->|graph / hybrid| G["Graph paths"]
+    K -->|hybrid| G
+    K --> F["Focus on the requested repair"]
+    G --> F
+    F -->|precheck fails| R["Refuse with a reason"]
+    F --> A["Draft with a fixed template"]
+    A --> V["Verify citations, values and path"]
+    V -->|passes| O["Return answer"]
+    V -->|fails| R
+```
+
+[Architecture](docs/ARCHITECTURE.md) · [Design decisions](docs/DECISIONS.md)
+
+## Results
 
 <!-- eval-results:start -->
 
@@ -45,72 +77,44 @@ Commit `a81b7fbcd9781e2b1ae1445cafbc77b602e7f2a6`
 
 <!-- eval-results:end -->
 
-Hybrid answered 20/20 development cases correctly and scored 16/20 on the held-out test, against 11/20 for graph. The 3/20 for text is not a fair comparison: by design, text mode never states a torque or a part number, so it only scores on correct refusals. For retrieval alone, compare Recall@5: 0.733 for text and 0.933 for hybrid. All three modes avoided wrong-machine values, but hybrid declined three questions it should have answered (`multi_hop-10`, `serial_break-06`, and `serial_break-07`). In `unsafe_or_conflict-05`, hybrid should have refused and instead returned a low-confidence answer without a value.
+Compare the modes by Recall@5: 0.733 for text and 0.933 for hybrid. Text mode never states a value by design, so its 3/20 is not a fair baseline. The [evaluation protocol](docs/EVALS.md) lists every hybrid failure.
 
-A passage can mention the right part and still give the wrong value for a serial. The [evaluation protocol](docs/EVALS.md) counts that error separately and tracks when the system correctly declines to answer.
+## Known limits
 
-## Try it in the browser
+| Area | Today | Next step |
+|---|---|---|
+| Dangerous requests | Refusals match known phrases. In a [check with 2,442 new phrasings](docs/EVALS.md#safety-phrasing-check), 233 (9.5%) still returned a service value. | A rule that refuses when in doubt is in review. |
+| Question style | Short, direct questions work best. Long conversational ones may be refused. | Ask for the missing serial instead of refusing. |
+| Vector search | Implemented in PostgreSQL. Its contribution is not measured. | Same cases, with and without vectors. |
+| Input | Structured text only. No photos, video or scanned pages. | Tables from scanned manuals. |
+| Live demo | Preset questions only. It runs a newer version than this repository. | Publish its code with the new safety rule. |
 
-The [live demo](https://ambern.dev/graphrag/) answers a fixed list of questions about three machines. Pick a serial to see the value change, or compare two versions side by side. On the [3D machine page](https://ambern.dev/graphrag/machine3d/), click one of ten parts of the PX-210. The torque comes from the graph through the API, and the 3D file holds no values. The lb-ft figure is converted from N·m.
+## Run it
 
-![Demo page with the answer for fault E42 on serial 4200, its source section and the graph path.](docs/captures/web-demo.png)
-
-The live demo runs a newer version than this repository. I will publish its code here once the stricter safety refusals pass review.
-
-## Run locally
-
-With Python 3.13, uv, Make and Docker Compose v2 installed, run:
+You need Python 3.13, [uv](https://docs.astral.sh/uv/), Make and Docker Compose v2.
 
 ```sh
-make demo
+make demo   # temporary PostgreSQL, loads the manuals, asks both questions
+make test   # test suite
+make eval   # 20 development cases, no database needed
 ```
 
 ![Terminal output for fault E42 on PX-210 serials 4200 and 5200, with the torque and source for each serial.](docs/captures/make-demo.png)
 
 *make demo, commit a81b7fb*
 
-The first run can download the database image and locked Python packages. The demo creates a temporary PostgreSQL database, loads the manuals and prints each answer with its quotation and graph path. It removes its database on exit.
+## Repository
 
-For development measurements, run `make eval` and then `make report`. By default, evaluation loads the full corpus in memory. To use PostgreSQL, point `DATABASE_URL` at a database already populated with the corpus. Results are written to `artifacts/dev/latest/results.json`. To render an existing integrated run, use `make report REPORT_JSON=path/to/results.json`. `make report` writes `report.md` beside the JSON and updates the results section in both READMEs. If the JSON contains only development cases, the summaries mark the held-out test as unmeasured.
-
-## How answers are built
-
-The importer turns structured manual sections into passages, facts and links. Each link records its source and applicability. A fixed template assembles the answer from retrieved evidence. The verifier checks quotations, units, the supporting path and required safety notices. The refusal rules cover unsafe or out-of-scope requests, missing or unknown models, missing serials needed for a specification, and conflicting sources. They also cover questions that name a different known model or specify a serial number or range that excludes the selected machine. [Design decisions](docs/DECISIONS.md)
-
-For a question about E42, graph mode follows the fault code directly. Hybrid mode can also start from a passage found by keyword.
-
-```mermaid
-flowchart TD
-    Q["Question, model and serial"] --> S["Search applicable sources"]
-    S -->|text / hybrid| K["Keyword matches"]
-    S -->|graph / hybrid| G["Graph paths"]
-    K -->|hybrid| G
-    K --> F["Focus on the requested repair"]
-    G --> F
-    F -->|precheck fails| R["Refuse with a reason"]
-    F --> A["Draft with a fixed template"]
-    A --> V["Verify citations, values and path"]
-    V -->|passes| O["Return answer"]
-    V -->|fails| R
-```
-
-[Architecture and retrieval modes](docs/ARCHITECTURE.md)
-
-## Limits and v2 roadmap
-
-The first version understands short, direct questions. It may decline to answer a long, conversational question even when the manual contains the answer.
-
-This version handles structured text. Photos, video and scanned pages are outside its scope. The live demo runs in memory and does not accept free-text questions. [Deployment](docs/DEPLOY.md)
-
-Safety refusals match known phrases and do not catch every wording. In a check with 2,442 new phrasings of dangerous requests, such as working with the engine running, 233 (9.5%) still returned a service value. I am replacing that filter with a rule that refuses when in doubt.
-
-- Measure keyword retrieval with and without vectors on the same cases.
-- Compare a language-model composer with the verified template.
-- Test an agent that asks for a missing serial before looking up the specification.
-- Extract tables from scanned manuals and compare human-reviewed cells with reference values.
+| Folder | Contents |
+|---|---|
+| `src/equip` | Import, retrieval, answer, verifier, API and command line |
+| `migrations` | PostgreSQL schema for sections, vectors and graph links |
+| `data` | Synthetic manuals, bulletins, parts and field reports |
+| `evals` | Cases, graders and saved results |
+| `docs` | [Architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [evaluation](docs/EVALS.md), [deployment](docs/DEPLOY.md) |
 
 ## How I built it
 
-I started in December 2026 with a [small SQL example](tests/fixtures/mini.sql) that put both torque values in one paragraph. I used coding agents to build the importer, retriever, verifier and evaluator against a shared contract. The two-serial demo keeps the original workshop question reproducible.
+I started in December 2026 with a [small SQL example](tests/fixtures/mini.sql) that put both torque values in one paragraph. I used coding agents to build the importer, retriever, verifier and evaluator against a shared contract.
 
-Contact: [vinicius@ambern.dev](mailto:vinicius@ambern.dev)
+**Vinicius Fernandes** · [vinicius@ambern.dev](mailto:vinicius@ambern.dev) · [ambern.dev](https://ambern.dev)

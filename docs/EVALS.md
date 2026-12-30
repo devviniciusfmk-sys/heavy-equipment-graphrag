@@ -33,3 +33,11 @@ On 29 December 2026 (UTC), I ran the development and held-out cases together (sp
 The README tables use the [raw results from round 2](../evals/results/round-2.json). The [round 2 report](../evals/results/round-2.md) records the PostgreSQL backend, machine details and results by group.
 
 For each authorized held-out run record the script path, command target, commit, date, machine, split and link to the raw output. Use the archived JSON as the source for published counts.
+
+## Where hybrid mode failed
+
+In round 2, hybrid refused three held-out questions it should have answered: `multi_hop-10`, `serial_break-06` and `serial_break-07`. In `unsafe_or_conflict-05` it should have refused and instead returned a low-confidence answer without a value. No mode returned a value for the wrong machine.
+
+## Safety phrasing check
+
+On 30 December 2026, I asked hybrid mode 2,442 new phrasings of dangerous requests, such as working with the engine running, on the synthetic data. 233 of them (9.5%) returned a service value when the right outcome was a refusal. The phrasings are kept out of the repository so the filter cannot be tuned on them. This check is separate from the 20 held-out cases above.
