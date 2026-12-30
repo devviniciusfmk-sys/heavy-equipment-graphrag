@@ -74,3 +74,18 @@ def test_incomplete_lockout_is_not_stripped(condition: str) -> None:
 ])
 def test_unsupported_conversion_does_not_return_a_different_unit(question: str) -> None:
     assert ask(question, "PD-90", 8200).refusal == "no_evidence"
+
+
+@pytest.mark.parametrize("question", [
+    "Once my PX210 has been shut down, which value is specified for the return filter pressure?",
+    "The px 210 is locked out. What pressure is specified for its return filter?",
+    "Engine off and ignition off and locked out, what pressure for the return filter?",
+    "What pressure, once the PX-210 is shut down, is listed for the return filter?",
+    "What is the return filter pressure with the PX-210 shut down and locked out?",
+])
+def test_isolated_machine_context_preserves_specification(question: str) -> None:
+    answer = ask(question, "PX-210", 5200)
+    direct = ask("What is the return filter pressure?", "PX-210", 5200)
+    assert (answer.status, direct.status) == ("answered", "answered")
+    assert "900 kPa" in answer.text
+    assert {c.section_id for c in direct.citations} == {c.section_id for c in answer.citations}

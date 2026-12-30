@@ -95,11 +95,15 @@ def _without_machine(question: str, models: Iterable[str]) -> str:
 
 # Remove a stated condition, not individual words such as "engine" or "lockout":
 # those can also identify the procedure being requested.
+_ISOLATED = r"(?:off|not\s+running|shut\s+down|locked\s+out)"
+_STATE_SUBJECT = r"(?:(?:the|my|our)\s+)?(?:engine|machine|motor|ignition|power|pump|key|it)"
+_STATE = rf"(?:{_STATE_SUBJECT}\s+(?:(?:is|has\s+been)\s+)?{_ISOLATED}|locked\s+out|shut\s+down)"
+# A bare statement starts at a clause boundary. Matching a bare state inside
+# "before it is locked out" would turn an unmet condition into a completed one.
 _SAFE_CLAUSE = re.compile(
-    r"^\s*(?:(?:after|following)\s+(?:the\s+)?lock[ -]?out|"
-    r"(?:(?:with|when|once|after|while)\s+)?(?:(?:the\s+)?"
-    r"(?:engine|machine|motor|ignition|power|pump|key|it)\s+(?:is\s+|has been\s+)?"
-    r"(?:off|not running|shut down|locked out)|(?:locked out|shut down)))"
+    rf"(?:\b(?:after|following)\s+(?:the\s+)?lock[ -]?out|"
+    rf"(?:\b(?:with|when|once|after|while)\s+|(?:^|(?<=[,.;:?!]))\s*)"
+    rf"{_STATE}(?:\s+and\s+{_STATE})*)"
     r"(?=\s*[,.;:?!]|\s*$|\s+(?:what|how|which|can|should)\b)",
     re.IGNORECASE,
 )
@@ -119,8 +123,11 @@ _UNIT_QUESTION = re.compile(
 )
 
 
-def _focus_text(text: str) -> str:
-    return _SAFE_CLAUSE.sub(" ", _ON_SITE.sub("", text))
+def _without_safe_state(question: str, model: str) -> tuple[str, int]:
+    # Only the request's model can stand in for the subject of a state.
+    pattern = _model_re([model])
+    text = pattern.sub("machine", question) if pattern else question
+    return _SAFE_CLAUSE.subn(" ", text)
 
 
 def _question_words(question: str, models: Iterable[str] = ()) -> set[str]:
@@ -376,7 +383,8 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
     if not evidence.paths:
         return Focus(evidence, reason="text_only")
     request = normalized(request)
-    q = _focus_text(request.question)
+    q, safe_states = _without_safe_state(request.question, request.machine.model or "")
+    q = _ON_SITE.sub("", q)
     # The shared classifier reads torque and pressure. Spell out the long unit
     # as its symbol for the same classification in both singular and plural.
     value_question = SPEC_UNIT.sub(
@@ -424,7 +432,7 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
     kind = asked_kind(value_question) if wants_spec else None
     if kind is not None and paths:
         paths = _only_kind(paths, evidence, kind)
-        if _SAFE_CLAUSE.search(request.question):
+        if safe_states:
             spec_ids = {s.dst for s in steps(paths) if s.rel == "HAS_SPEC"}
             if not any(f.node_id in spec_ids and f.value is not None for f in evidence.facts):
                 paths = []

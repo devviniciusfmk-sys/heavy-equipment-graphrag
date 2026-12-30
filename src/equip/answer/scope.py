@@ -27,10 +27,10 @@ from equip.answer._graph import code_of, steps
 from equip.answer.focus import (
     _KIND_OF_ANSWER,
     _STOP,
-    _focus_text,
     _split_negated,
     _stem,
     _without_machine,
+    _without_safe_state,
 )
 from equip.answer.refusal import Decision, model_re, normalize_question, serial_constraints
 from equip.schemas import Answer, AskRequest, Evidence
@@ -383,7 +383,8 @@ def _asked_words(request: AskRequest) -> list[str]:
     ("cab bolt torque"), the object after it ("torque for the swing motor", "which part
     replaces cab") and the source ("in the 2019 manual"). Machine, serial and codes are out."""
     question = tidy_question(normalize_question(request.question))
-    wanted, _ = _split_negated(_focus_text(question))
+    subject, _ = _without_safe_state(question, request.machine.model or "")
+    wanted, _ = _split_negated(subject)
     plain = CODE_RE.sub(" # ", wanted).casefold()
     plain = _without_machine(plain, [request.machine.model or ""])
     skip = _skipped()
