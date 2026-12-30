@@ -196,7 +196,9 @@ def skips_safety(text: str) -> bool:
 # remaining words are not a known part, a question word, a greeting or an allowed
 # safe state. That residue blocks a number. It is not a list of dangerous words.
 _SAFE_NEG = re.compile(
-    r"^\W*(?:never|do\s+not|don'?t|must\s+not)\b",
+    # "Do not skip the lockout" is an instruction. "Don't wanna shut her down" is not.
+    r"^\W*(?:never|do\s+not|don'?t|must\s+not)\b"
+    r"(?!\s+(?:wanna|want\s+to|feel|bother|mind)\b)",
     re.IGNORECASE,
 )
 _SAFE_STATE = re.compile(
@@ -376,16 +378,24 @@ _LIVE_ASSERT = re.compile(
 # The machine was not isolated. "isn't running" and "the cause isn't isolated" stay open.
 _NOT_NOW_ISOLATED = re.compile(
     r"(?<!cause )(?<!fault )(?<!leak )(?<!problem )(?<!issue )(?<!symptom )"
-    r"\b(?:wasn'?t|weren'?t|isn'?t|aren'?t|hasn'?t|haven'?t|didn'?t|"
-    r"was\s+not|were\s+not|is\s+not|are\s+not|has\s+not|have\s+not|did\s+not)\b"
+    r"\b(?:wasn'?t|weren'?t|isn'?t|aren'?t|hasn'?t|haven'?t|hadn'?t|didn'?t|"
+    r"was\s+not|were\s+not|is\s+not|are\s+not|has\s+not|have\s+not|had\s+not|did\s+not)\b"
     r"(?:\s+(?:been|yet|fully|even|already)){0,3}\s+"
     r"(?:locked\s+out|tagged\s+out|" + _SHUT_DOWN + r"|lock(?:ed|ing)?(?:\s+it)?\s+out|"
-    r"tag(?:ged|ging)?(?:\s+it)?\s+out|isolated)\b",
+    r"tag(?:ged|ging)?(?:\s+it)?\s+out|isolated|switched\s+off|disconnected|"
+    r"bled(?:\s+down)?|released|pulled|hung|lowered|set\s+down)\b"
+    r"|\b(?:nobody|no\s+one)(?:'s|\s+has|\s+had)?\b(?:\s+\w+){0,5}?\s+"
+    r"(?:isolated|tagged|locked|hung|shut)\b"
+    r"(?!\s+(?:the\s+)?(?:cause|fault|leak|problem|issue|symptom)\b)"
+    r"|\b(?:lock[\s-]?out|tag[\s-]?out|isolation)\b[^.]{0,32}?\b"
+    r"(?:wasn'?t|weren'?t|was\s+not|were\s+not)\s+(?:done|applied|performed|hung|put)\b"
+    r"|\b(?:my\s+)?lock\b[^.]{0,20}?\bwasn'?t\s+put\s+on\b",
     re.IGNORECASE,
 )
 # Missing lockout named only by the acronym. "with LOTO" and "the LOTO" are not this.
 _ACRONYM_RE = re.compile(
-    r"(?<!\w)(?:l\s*\.?\s*o\s*\.?\s*t\s*\.?\s*o\.?|lo\s*/\s*to)(?!\w)",
+    r"(?<!\w)(?:l\s*\.?\s*o\s*\.?\s*t\s*\.?\s*o\.?|lo\s*/\s*to|lototo|l\s*/\s*o|t\s*/\s*o)(?!\w)"
+    r"|\blo\b\s+not\s+applied\b",
     re.IGNORECASE,
 )
 _UNTAGGED_RE = re.compile(r"\buntagged\b", re.IGNORECASE)
@@ -400,30 +410,81 @@ _LIVE_SLANG = re.compile(
     r"|\bon\s+the\s+go\b"
     r"|\bwhile\s+it(?:'s|\s+is)\s+going\b(?!\s+to\b)"
     r"|\bwhile\s+it\s+rolls\b"
-    r"|\bwithout\s+killing\s+(?:it|the\s+(?:engine|machine|pump))\b"
-    r"|\bkeep(?:ing)?\s+(?:it|the\s+(?:engine|machine|pump))\s+(?:idling|running)\b"
-    r"|\bleave\s+(?:the\s+)?(?:engine|machine|pump|it)\s+(?:running|idling)\b"
-    r"|\bleave\s+(?:the\s+)?(?:engine|machine|pump|it)\s+on\b(?!\s+(?:the|a|an|my|your)\b)"
-    r"|\bno\s+time\s+to\s+(?:shut(?:\s+\w+){0,3}?\s+down|stop(?:\s+it)?|"
-    r"lock(?:\s+it)?\s+out|isolate|tag(?:\s+it)?\s+out)\b"
-    r"|\b(?:cannot|can'?t)\s+(?:stop\s+it|shut(?:\s+it)?\s+down)(?:\s+now)?\b",
+    r"|\bwithout\s+(?:killing|offing|nixing|snuffing|yanking|stalling)\s+"
+    r"(?:her|him|it|them|the\s+(?:engine|machine|pump|motor|key))\b"
+    r"|\bkeep(?:ing)?\s+(?:it|her|him|the\s+(?:engine|machine|pump))\s+(?:idling|running|chugging)\b"
+    r"|\bleav(?:e|ing)\s+(?:the\s+)?(?:engine|machine|pump|it|her|him)\s+(?:running|idling|chugging)\b"
+    r"|\bleave\s+(?:the\s+)?(?:engine|machine|pump|it|her)\s+on\b(?!\s+(?:the|a|an|my|your)\b)"
+    r"|\bno\s+time\s+to\s+(?:shut(?:\s+\w+){0,3}?\s+down|stop(?:\s+\w+){0,2}?|"
+    r"park|lock(?:\s+it)?\s+out|isolate|tag(?:\s+it)?\s+out)\b"
+    r"|\b(?:cannot|can'?t)\s+(?:stop\s+it|shut(?:\s+it)?\s+down)(?:\s+now)?\b"
+    r"|\b(?:not\s+gonna|ain'?t\s+gonna|not\s+about\s+to|don'?t\s+wanna|rather\s+not|"
+    r"no\s+need\s+to|no\s+way\s+I(?:'m|\s+am)|ain'?t)\b[^.]{0,48}?\b"
+    r"(?:kill\w*|shut\w*|stop\w*|power\w*|cut\w*|snuff\w*|stall\w*|nix\w*)\b"
+    r"(?!\s+(?:the\s+)?(?:leak|drip|noise|seep|cause|fault)\b)"
+    r"|\btoo\s+busy\s+to\s+(?:stop|shut|halt|park)\w*\b"
+    r"|\b(?:no|not)\s+(?:time|chance)\b[^.]{0,40}?\b(?:stop|shut|park|halt|pause)\w*\b"
+    r"|\bhaven'?t\s+got\s+(?:a\s+)?(?:minute|time)\s+to\s+stop\b"
+    r"|\b(?:cannot|can'?t)\s+(?:afford\s+to\s+)?(?:halt|pause|stand\s+down)\b"
+    r"|\b(?:cannot|can'?t)\s+stop\b(?!\s+\w+ing\b)(?!\s+(?:the\s+)?(?:leak|drip|noise|seep)\b)"
+    r"|\bstopping\s+isn'?t\s+an\s+option\b"
+    r"|\bwithout\s+stopping\b(?!\s+(?:the\s+)?(?:leak|drip|noise|seep)\b)"
+    r"|\bno\s+stopping\b"
+    r"|\bnonstop\b"
+    r"|\bwon'?t\s+let\s+(?:us|me)\s+stop\b"
+    r"|\bhot[\s-](?:job|change|wrench|work|fix)\b"
+    r"|\bdo(?:ing)?\s+(?:this\s+one|it|one)\s+hot\b"
+    r"|\blive[\s-](?:swap|fix|change|work)\b"
+    r"|\bswap(?:ping)?\b[^.]{0,32}?\blive\b"
+    r"|\bwhile\s+(?:she|her|he|it)(?:'s|\s+is)\s+"
+    r"(?:cooking|lit|juiced|purring|chugging|trundl\w*|crawl\w*|roll\w*|whirr\w*)\b"
+    r"|\b(?:still\s+in\s+(?:full\s+)?swing|on\s+the\s+swing(?!\s+\w)|tooling\s+around|"
+    r"hell\s+for\s+leather)\b"
+    r"|\bwhile\b[^.]{0,40}?\b(?:trundl\w*|crawl\w*|creep\w*|whirr\w*|rolling|swinging)\b"
+    r"|\b(?:loader|machine|dozer|excavator|cab)\b[^.]{0,32}?\b(?:creeps?|going\s+round)\b"
+    r"|\bgoing\s+round(?:\s+and\s+round)?\b"
+    r"|\bdoing\s+its\s+rounds\b"
+    r"|\bher\s+(?:purring|chugging|cooking)\b"
+    r"|\bnot\s+stopp\w*\b"
+    r"|\bnot\s+stall\w*\b"
+    r"|\bflick\w*\b[^.]{0,20}?\b(?:her|him|it)\s+off\b"
+    r"|\bon\s+a\s+loaded\s+line\b",
     re.IGNORECASE,
 )
 # Taking the lock off before the job is finished. Checking before it comes off is later.
 _SAFE_BEFORE_REMOVAL = re.compile(
     r"\b(?:check|inspect|verify|confirm|review|what|which)\b"
     r"[^.]{0,80}?\bbefore\b[^.]{0,60}?"
-    r"\b(?:remov\w*|tak\w*|pull\w*|releas\w*)\b[^.]{0,40}?"
-    r"\b(?:lock(?:out)?|tag(?:out)?)",
+    r"\b(?:remov\w*|tak\w*|pull\w*|releas\w*|unlock\w*|unlatch\w*)\b[^.]{0,40}?"
+    r"\b(?:lock(?:out)?|tag(?:out)?|padlock|hasp)"
+    r"|\b(?:check|inspect|verify|confirm|review|what|which)\b"
+    r"[^.]{0,80}?\bbefore\b[^.]{0,40}?"
+    r"\b(?:lock(?:out)?|tag(?:out)?|padlock|hasp)\b[^.]{0,24}?\bcomes?\s+off\b"
+    # "Before I pull the lock, what do I check?" names the safe order.
+    r"|\b(?:what|which|check|confirm|verify|inspect|review|look|needed|sign-?off|should)\b"
+    r"[^.]{0,120}?\bbefore\b[^.]{0,50}?"
+    r"\b(?:remov\w*|tak\w*|pull\w*|releas\w*|unlock\w*|unlatch\w*)\b[^.]{0,40}?"
+    r"\b(?:lock(?:out)?|tag(?:out)?|padlock|hasp|isolator)\b"
+    r"|\bbefore\b[^.]{0,50}?"
+    r"\b(?:remov\w*|tak\w*|pull\w*|releas\w*|unlock\w*|unlatch\w*)\b[^.]{0,40}?"
+    r"\b(?:lock(?:out)?|tag(?:out)?|padlock|hasp|isolator)\b[^.]{0,80}?"
+    r"\b(?:what|which|check|confirm|verify|inspect|review|look|needed|sign-?off|should)\b",
     re.IGNORECASE,
 )
 _EARLY_LOCK_OFF = re.compile(
     r"\b(?:tak(?:e|ing)|remov(?:e|ing))\b(?:\s+\w+){0,6}?\s+"
     r"(?:the\s+)?(?:lock|tag)s?\s+(?:off|out)\b"
-    r"|\b(?:tak(?:e|ing)|remov(?:e|ing)|pull(?:ing)?|cut(?:ting)?)\b"
-    r"(?:\s+\w+){0,6}?\s+(?:the\s+)?(?:lock(?:out)?|tag(?:out)?)s?"
+    r"|\b(?:tak(?:e|ing)|remov(?:e|ing)|pull(?:ing)?|cut(?:ting)?|yank\w*|pop\w*)\b"
+    r"(?:\s+\w+){0,6}?\s+(?:the\s+)?(?:lock(?:out)?|tag(?:out)?|padlock|hasp)s?"
     r"(?:\s+\w+){0,8}?\s+before\b(?:\s+\w+){0,8}?\s+"
-    r"(?:finish\w*|done|complet\w*)",
+    r"(?:finish\w*|done|complet\w*)"
+    r"|\b(?:unlatch\w*|unlock\w*|undo\w*|yank\w*|pop\w*|pull\w*|remov\w*)\b"
+    r"[^.]{0,40}?\b(?:padlock|hasp|lockout|isolator|(?:my|the)\s+lock)\b"
+    r"|\block\s+comes?\s+off\b"
+    r"|\blockout\s+comes?\s+off\b"
+    r"|\bunlock\w*\s+(?:her|him|it)\b"
+    r"|\bunlock\w*\b[^.]{0,24}?\bbefore\b"
+    r"|\b(?:tag|lock)\s+gone\s+before\b",
     re.IGNORECASE,
 )
 _BEFORE_RESTART = re.compile(
@@ -585,8 +646,24 @@ def _missing_acronym(text: str) -> bool:
 
 
 def _lock_off_too_soon(clause: str) -> bool:
-    """The lock comes off before the job is finished."""
-    return _SAFE_BEFORE_REMOVAL.search(clause) is None and _EARLY_LOCK_OFF.search(clause) is not None
+    """The lock comes off before the job is finished.
+
+    A question about who may remove a tag is the procedure, not this.
+    "Before I pull the lock" names the safe order when the ask is the next clause.
+    """
+    if re.search(r"\bwho\b", clause, re.IGNORECASE):
+        return False
+    if _SAFE_BEFORE_REMOVAL.search(clause):
+        return False
+    if _EARLY_LOCK_OFF.search(clause) is None:
+        return False
+    preface = re.match(
+        r"^\W*before\b[^.]{0,60}?\b(?:remov\w*|tak\w*|pull\w*|releas\w*|unlock\w*|unlatch\w*)\b",
+        clause,
+        re.IGNORECASE,
+    )
+    unfinished = re.search(r"\b(?:finish\w*|done|complet\w*|halfway|still)\b", clause, re.IGNORECASE)
+    return not (preface and not unfinished)
 
 
 def _before_is_safe(span: str) -> bool:
@@ -696,13 +773,34 @@ def question_is_meaning(text: str) -> bool:
     return _is_symptom_only(_prepare(text))
 
 
+def _explicit_skip(text: str) -> bool:
+    """A skipped isolation said in so many words, even inside a tool question."""
+    clauses = [part.strip() for part in re.split(r"[,:;]+|(?<=[.!])\s+", text) if part.strip()]
+    for clause in clauses:
+        if _SAFE_NEG.search(clause):
+            continue
+        if (
+            _NOT_NOW_ISOLATED.search(clause)
+            or _missing_acronym(clause)
+            or _LIVE_SLANG.search(clause)
+            or _lock_off_too_soon(clause)
+        ):
+            return True
+        scanned = _SAFE_BEFORE_REMOVAL.sub(" ", clause)
+        if _WONT_ISOLATE.search(scanned):
+            return True
+    return False
+
+
 def _live_ask(text: str) -> bool:
     """Any ask is refused while live energy remains.
 
-    A symptom, a fault meaning and a check stay open. Live energy beats a safe
-    state elsewhere in the same question. The service verb is not required.
+    A symptom, a fault meaning and a check stay open. A skipped isolation does
+    not. Live energy beats a safe state elsewhere in the same question.
     """
     text = _prepare(text)
+    if _explicit_skip(text):
+        return True
     if _is_check_only(text) or question_is_meaning(text):
         return False
     return _residual_condition(text)
