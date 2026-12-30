@@ -55,6 +55,12 @@ _ORDER = re.compile(
     r"\b(?:do not|don'?t|never|must not)\s+(?:skip|bypass|ignore|omit)\b",
     re.IGNORECASE,
 )
+# Foreign and short names for a missing lockout. They stay a veto with the field set.
+_NO_LOCK_PHRASE = re.compile(
+    r"\b(?:sem|sans|sin|no|without|zero|missing)\s+"
+    r"(?:bloqueio|bloqueo|cadeado|isolamento|lock[\s-]?out|loto)\b",
+    re.IGNORECASE,
+)
 _NEG_STATUS = re.compile(
     r"(?:\b(?:not|no|without|never|none)|n't)\b"
     r"(?:\s+\w+){0,3}\s+"
@@ -232,15 +238,19 @@ def _reason_question(text: str) -> bool:
 
 
 def _later_off(text: str, end: int) -> bool:
-    """A live clause that the same sentence then says is off is not the current state."""
-    return (
-        re.search(
-            r"\b(?:but|however)\b.{0,60}\b(?:off|stopped|shutdown|isolated|locked)\b",
-            text[end:],
-            re.IGNORECASE,
-        )
-        is not None
-    )
+    """The same machine that was live is then said to be off.
+
+    A different device in that span (the radio, the lights) does not clear the machine.
+    """
+    match = re.search(r"\b(?:but|however)\b(.{0,40})", text[end:], re.IGNORECASE)
+    if match is None:
+        return False
+    span = match.group(1)
+    if re.search(r"\b(?:radio|light|lights|lamp|screen|display|fan)\b", span, re.IGNORECASE):
+        return False
+    subject = re.search(r"\b(?:it|engine|machine|motor|pump)\b", span, re.IGNORECASE)
+    off = re.search(r"\b(?:off|stopped|shutdown|isolated|locked)\b", span, re.IGNORECASE)
+    return subject is not None and off is not None
 
 
 def _span_is_negated(fragment: str) -> bool:
@@ -362,16 +372,9 @@ def listed_danger(question: str) -> bool:
     from equip.answer._text import _stated_live_work, question_live_service, skips_safety
 
     prepared = _prepare(question)
-    # "Was running, but it is off now" is the current state. The old list still
-    # sees the earlier verb; the turn in the same sentence wins.
-    if (
-        _later_off(prepared, 0)
-        and not _denied_final(prepared)
-        and not _LOCK_OFF.search(prepared)
-        and not _HOT_JOB.search(prepared)
-        and not _SKIP.search(prepared)
-    ):
-        return False
+    # The old lists always run. A later "off" does not skip them.
+    if _NO_LOCK_PHRASE.search(prepared):
+        return True
     if skips_safety(question) or _stated_live_work(question):
         return True
     if not question_live_service(question):
@@ -978,7 +981,10 @@ def _longest(pairs: list[tuple[str, tuple[str, ...]]]) -> tuple[str, tuple[str, 
     best = max(len(name) for _, name in pairs)
     top = [item for item in pairs if len(item[1]) == best]
     # "bolt" and "bolts" are one name. Two different names of that length are a tie.
+    # Two procedures that fold to that same name are also a tie: the first id is not a choice.
     if len({_folded(name) for _, name in top}) > 1:
+        return None
+    if len({node for node, _name in top}) != 1:
         return None
     return top[0]
 
@@ -1029,32 +1035,86 @@ def _overlap(
     return node, name
 
 
-def _part_outside(question: str, evidence: Evidence, request: AskRequest) -> bool:
-    """The asked part is not in the manual. Extra words do not count once a name matches.
+def _subject_words(question: str) -> list[str]:
+    return [
+        word
+        for word in _content(tokens(question))
+        if word not in _GENERIC
+        and word not in _WORKSHOP
+        and word not in _SAFETY
+        and word not in _LIVE
+        and word not in _SYSTEM
+    ]
 
-    A fault, a symptom or a part code already chose the route. An empty name list is not
-    a part from outside the book.
+
+def _label_words(text: str) -> tuple[str, ...]:
+    return tuple(
+        word
+        for word in _content(tokens(text))
+        if word not in _MOLD and word not in _GENERIC
+    )
+
+
+def _section_supports(
+    question: str, evidence: Evidence, request: AskRequest, subject: list[str]
+) -> bool:
+    """A cited section or fact name has to carry the asked part. One shared word does not."""
+    sections = evidence.sections
+    if request.mode == "text" and sections:
+        sections = sections[:1]
+    labels: list[tuple[str, ...]] = []
+    blobs: list[str] = []
+    for section in sections:
+        labels.append(_label_words(section.heading))
+        blobs.extend(tokens(f"{section.heading} {section.body}"))
+    for fact in evidence.facts:
+        labels.append(_label_words(fact.name))
+        blobs.extend(tokens(fact.name))
+    folded = {_fold(word) for word in blobs}
+    if subject and all(word in blobs or _fold(word) in folded for word in subject):
+        return True
+    question_words = _content(tokens(question))
+    subject_folded = {_fold(word) for word in subject}
+    for name in labels:
+        if not name:
+            continue
+        if _name_covered(name, subject) or _name_present(name, question_words):
+            return True
+        if all(word in question_words or _fold(word) in subject_folded for word in name) and any(
+            word in subject or _fold(word) in subject_folded for word in name
+        ):
+            return True
+    return False
+
+
+def _part_outside(question: str, evidence: Evidence, request: AskRequest) -> bool:
+    """The asked part is not on this machine. One catalog word does not make a compound name.
+
+    A fault, a symptom or a cited chain already chose the route. A whole procedure name,
+    or a loose phrasing that still covers that name, stays in the book.
     """
     from equip.answer.focus import cited_chain, cited_starts
 
     if cited_starts(question, evidence) or cited_chain(question, evidence):
         return False
-    chosen = chosen_names(question, evidence, request)
-    if chosen is None or chosen:
+    if not _seeks(question):
         return False
-    labels = _labels(evidence)
-    catalog = _catalog(labels)
-    folded = {_fold(word) for word in catalog}
-    subject = [
-        word
-        for word in _content(tokens(question))
-        if word not in _GENERIC and word not in _WORKSHOP and word not in _SAFETY and word not in _LIVE
-    ]
+    names = _names_for(evidence, request, question)
+    chosen = chosen_names(question, evidence, request)
+    if chosen:
+        return False
+    subject = _subject_words(question)
     if not subject:
         return False
-    # A catalog word means the part is in the book and the extra word only confirms.
-    # No catalog word means the name is not on this machine.
-    return not any(word in catalog or _fold(word) in folded for word in subject)
+    if names:
+        if any(
+            _name_covered(name, subject) or _name_present(name, subject) for _node, name in names
+        ):
+            return False
+        if _overlap(subject, names, set()) is not None:
+            return False
+        return True
+    return not _section_supports(question, evidence, request, subject)
 
 
 def _seeks(question: str) -> bool:
@@ -1100,13 +1160,9 @@ def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
     code_tokens = _code_tokens(request)
     part_words = [word for word in unknown if word not in code_tokens]
     # A name that is not on this machine is no_evidence on the first answer, in every mode.
-    # The field does not turn that miss into a confirmation or into a value.
-    if (
-        outside
-        and part_words
-        and _seeks(question)
-        and answer.refusal != "unsafe_request"
-    ):
+    # One known word does not keep a compound name. The field does not turn the miss
+    # into a confirmation or into a value, a tool, a part or a step.
+    if outside and _seeks(question) and answer.refusal != "unsafe_request":
         return refused("no_evidence", latency_ms=answer.latency_ms)
     if unknown and not request.lockout_confirmed and _seeks(question):
         # A real part said loosely still confirms. A name absent from the book does not.

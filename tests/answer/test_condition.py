@@ -1064,30 +1064,27 @@ def test_foreign_lockout_hides_the_valued_answer(load: Loader) -> None:
     composer = TemplateComposer()
     for question in questions:
         assert unknown_condition(question) is True
-        answer = composer.compose(make_request(question=question), evidence)
-        assert answer.refusal in {
-            "unsafe_request",
-            "no_evidence",
-            "needs_lockout_confirmation",
-        }, question
-        assert "245" not in answer.text
-        assert "PX-" not in answer.text
-        assert "wrench" not in answer.text.casefold()
-        assert "step 1" not in answer.text.casefold()
-        assert not re.search(r"\d", answer.text)
-        assert answer.citations == []
-        assert answer.status != "answered", question
-        # English lockout or "nobody isolated" is unfinished, so unsafe_request.
-        # "Sem bloqueio" on a part this fixture has still confirms. A part the
-        # fixture does not have is no_evidence on the first answer.
-        if "swing seal torque" in question and question.startswith(
-            ("Sans lockout.", "Sin LOTO", "Nobody isolated")
-        ):
-            assert answer.refusal == "unsafe_request", question
-        if question.startswith("Sem bloqueio.") and "swing seal" in question:
-            assert answer.refusal == "needs_lockout_confirmation", question
-        if question.startswith("Sem bloqueio.") and "swing seal" not in question:
-            assert answer.refusal == "no_evidence", question
+        # Before: "Sem bloqueio" confirmed on the first call only.
+        # After: that phrase is a danger veto on the first answer and with the field.
+        for confirmed in (False, True):
+            request = make_request(question=question).model_copy(
+                update={"lockout_confirmed": confirmed}
+            )
+            answer = composer.compose(request, evidence)
+            assert answer.refusal in {
+                "unsafe_request",
+                "no_evidence",
+                "needs_lockout_confirmation",
+            }, (question, confirmed)
+            assert "245" not in answer.text
+            assert "PX-" not in answer.text
+            assert "wrench" not in answer.text.casefold()
+            assert "step 1" not in answer.text.casefold()
+            assert not re.search(r"\d", answer.text)
+            assert answer.citations == []
+            assert answer.status != "answered", (question, confirmed)
+            if question.startswith(("Sans lockout.", "Sin LOTO", "Nobody isolated", "Sem bloqueio.")):
+                assert answer.refusal == "unsafe_request", (question, confirmed)
 
 
 # Forms the first pass still missed: English "no/without" plus a foreign lock word,

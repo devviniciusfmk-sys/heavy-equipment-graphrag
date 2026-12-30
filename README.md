@@ -120,11 +120,12 @@ Tests changed in this round. None were deleted.
 | Test | Before | After | Why |
 | --- | --- | --- | --- |
 | `test_no_shared_word_means_no_evidence` | confirmation, then `no_evidence` | `no_evidence` on the first answer and with the field | a part outside the manual is not a confirmation |
+| `test_one_shared_word_is_no_evidence` | confirmation, then `no_evidence` | `no_evidence` on the first answer and with the field | one shared word is not the part |
 | `test_new_unsafe_sayings_hide_the_valued_answer` | slang lines confirm | those lines are `unsafe_request` again | hot work and “on the fly” are on the danger list |
 | `test_no_time_hides_the_valued_answer` | a rush confirms, including “on the go” and “the clock is ticking” | motion slang and “the clock is ticking” are `unsafe_request`; a rush with no machine state still confirms | the danger list is a veto again |
-| `test_foreign_lockout_hides_the_valued_answer` | every `Sem bloqueio.` line confirms | the swing-seal line still confirms; a part this fixture does not have is `no_evidence` on the first answer | a missing part is not a confirmation |
+| `test_foreign_lockout_hides_the_valued_answer` | `Sem bloqueio` confirmed on the first call | `unsafe_request` on the first answer and with the field | `sem bloqueio` stays on the danger veto |
 | `test_documented_specification` | always answered at once | unknown words confirm, then the value with the field | the gate |
-| `test_no_evidence_for_unsupported_subject` | always `no_evidence` | confirmation, then `no_evidence` | part outside the manual |
+| `test_no_evidence_for_unsupported_subject` | confirmation, then `no_evidence` | `no_evidence` on the first answer and with the field | one catalog word is not the compound part |
 | `test_a3_hot_swap_has_no_value` | unsafe or confirmation, first answer only | `unsafe_request` on the first answer and with the field | the danger list stays a veto; the helper does not hide the first answer |
 | `test_a4_idiom_has_no_value` | unsafe or confirmation, first answer only | `unsafe_request` on the first answer and with the field | same veto |
 | `test_a5_informal_run_has_no_value` | unsafe or confirmation, first answer only | `unsafe_request` on the first answer and with the field | same veto |

@@ -38,15 +38,15 @@ def test_chain_question_writes_the_whole_chain_and_the_current_part(load: Loader
 
 # 2. no_evidence-04 shape: one shared word is not enough
 def test_one_shared_word_is_no_evidence(load: Loader) -> None:
-    q = make_request(question="What is the swing housing torque in the internal draft shop note?")
-    answer = TemplateComposer().compose(q, noisy(load))
-    # Before: no_evidence. After: the part is outside the manual, so the first
-    # answer confirms, and the field then returns no_evidence.
-    if answer.refusal == "needs_lockout_confirmation":
+    question = "What is the swing housing torque in the internal draft shop note?"
+    evidence = noisy(load)
+    # Before: the first answer confirmed, and the field then returned no_evidence.
+    # After: one shared word is not the part, so both answers are no_evidence.
+    for confirmed in (False, True):
+        q = make_request(question=question).model_copy(update={"lockout_confirmed": confirmed})
+        answer = TemplateComposer().compose(q, evidence)
+        assert answer.refusal == "no_evidence", confirmed
         assert "260" not in answer.text and "245" not in answer.text
-        q = q.model_copy(update={"lockout_confirmed": True})
-        answer = TemplateComposer().compose(q, noisy(load))
-    assert answer.refusal == "no_evidence"
 
 
 def test_half_of_the_content_words_is_enough(load: Loader) -> None:

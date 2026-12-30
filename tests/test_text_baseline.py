@@ -52,6 +52,27 @@ def test_literal_extract(question: str, body: str, expected: str) -> None:
     assert [(c.section_id, c.quote) for c in answer.citations] == [("manual#bracket", expected)]
 
 
+def test_part_absent_from_the_section_is_no_evidence() -> None:
+    """A part the first section does not carry is no_evidence, with or without the field."""
+    composer = EvaluationComposer(RefusingComposer())
+    question = "What is the torque for the ladder mounting bolt?"
+    data = evidence("The brake bracket takes 81 N·m.")
+    for confirmed in (False, True):
+        asked = request(question).model_copy(update={"lockout_confirmed": confirmed})
+        answer = composer.compose(asked, data)
+        assert answer.refusal == "no_evidence", confirmed
+        assert "81" not in answer.text and "62" not in answer.text
+        assert answer.citations == []
+
+
+def test_same_folded_name_on_two_procedures_is_a_tie() -> None:
+    from equip.answer.known import _longest
+
+    assert _longest([("proc:a", ("case", "bolt")), ("proc:b", ("case", "bolt"))]) is None
+    picked = _longest([("proc:a", ("case", "bolt")), ("proc:a", ("case", "bolts"))])
+    assert picked is not None and picked[0] == "proc:a"
+
+
 def test_no_fallback_to_another_section_or_graph_fact() -> None:
     composer = EvaluationComposer(RefusingComposer())
     answer = composer.compose(request(), evidence("The brake bracket has a serial stamp."))

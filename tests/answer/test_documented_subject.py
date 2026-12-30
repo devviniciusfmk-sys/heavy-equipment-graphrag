@@ -117,14 +117,12 @@ def test_no_evidence_for_unsupported_subject(kind: str, questions: list[str], in
     model, serial, *_ = SPECS[index % len(SPECS)]
     question = questions[index]
     request = AskRequest(machine=Machine(model=model, serial=serial), question=question)
-    result = ASKER.ask(request)
-    # Before: no_evidence. After: a part the manual does not name asks for confirmation,
-    # and the field then returns no_evidence. A question with only known words stays no_evidence.
-    if result.refusal == "needs_lockout_confirmation":
+    # Before: confirmation, then no_evidence. After: one catalog word is not the part,
+    # so the first answer and the answer with the field are both no_evidence.
+    for confirmed in (False, True):
+        result = ASKER.ask(request.model_copy(update={"lockout_confirmed": confirmed}))
+        assert result.refusal == "no_evidence", (kind, question, confirmed, result.refusal, result.text)
         assert not VALUE.search(result.text)
-        result = ASKER.ask(request.model_copy(update={"lockout_confirmed": True}))
-    assert result.refusal == "no_evidence", (kind, question, result.refusal, result.text)
-    assert not VALUE.search(result.text)
 
 
 @pytest.mark.parametrize(
