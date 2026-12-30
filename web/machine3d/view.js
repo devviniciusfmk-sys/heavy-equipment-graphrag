@@ -163,6 +163,7 @@ export async function open(stage, keys, select) {
     }
   })
 
+  const DOT_RADIUS = 3.5
   const lines = document.createElementNS(SVG, 'svg')
   canvas.after(lines)
   for (const part of parts) {
@@ -170,7 +171,7 @@ export async function open(stage, keys, select) {
     part.leader.dataset.key = part.key
     part.line = document.createElementNS(SVG, 'line')
     part.dot = document.createElementNS(SVG, 'circle')
-    part.dot.setAttribute('r', '3.5')
+    part.dot.setAttribute('r', String(DOT_RADIUS))
     part.leader.append(part.line, part.dot)
     lines.append(part.leader)
   }
@@ -500,6 +501,17 @@ export async function open(stage, keys, select) {
   canvas.addEventListener('pointerup', event => {
     if (!down || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 6) return
     const box = canvas.getBoundingClientRect()
+    // A leader dot identifies its own part even when another mesh covers it.
+    // Use the closest dot within the painted radius, then fall back to the mesh.
+    if (zoom === 0 && !turning) {
+      const x = event.clientX - box.left, y = event.clientY - box.top
+      let target = null, distance = DOT_RADIUS
+      for (const part of parts) {
+        const d = Math.hypot(x - part.x, y - part.y)
+        if (d <= distance) { target = part; distance = d }
+      }
+      if (target) return select(target.key)
+    }
     ray.setFromCamera(new THREE.Vector2(
       (event.clientX - box.left) / box.width * 2 - 1,
       1 - (event.clientY - box.top) / box.height * 2), camera)

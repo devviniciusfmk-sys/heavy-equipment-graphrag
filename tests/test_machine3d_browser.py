@@ -160,22 +160,23 @@ def test_markers_and_line_ends_select_their_own_part(url: str, width: int, heigh
         pressed = "#parts [aria-pressed=true]"
 
         def whole() -> None:
-            if page.get_attribute("#stage", "data-view") == "part":
-                page.click(".whole")
-                page.wait_for_selector("#stage[data-view=whole]", timeout=20000)
+            # Selection updates aria-pressed before the first frame of the close-up.
+            page.wait_for_selector("#stage[data-view=part]", timeout=20000)
+            page.click(".whole")
+            page.wait_for_selector("#stage[data-view=whole]", timeout=20000)
 
         for key in keys:
-            whole()
             page.tap(f"#stage button[data-key={key}]")
             assert page.get_attribute(pressed, "data-key") == key
-        for key in reversed(keys):
             whole()
+        for key in reversed(keys):
             page.locator("#stage").scroll_into_view_if_needed()
             dot = page.locator(f"#stage g[data-key={key}] circle")
             box = page.locator("#stage").bounding_box()
             page.mouse.click(box["x"] + float(dot.get_attribute("cx")),
                              box["y"] + float(dot.get_attribute("cy")))
             assert page.get_attribute(pressed, "data-key") == key
+            whole()
         browser.close()
 
 
