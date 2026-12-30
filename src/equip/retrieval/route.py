@@ -1,5 +1,13 @@
+import re
+
 from equip.retrieval.normalize import words
 from equip.schemas import Route
+
+# Keep compounds intact: the tokenizer separates the two letters of N·m.
+SPEC_UNIT = re.compile(
+    r"\b(?:newton[ -]+met(?:re|er)s?|n[·. -]?m|ft[ -]?lbf?|lbf?[ -]?ft|kpa|mpa|psi|bar)\b",
+    re.IGNORECASE,
+)
 
 
 def route(question: str, kinds: set[str]) -> Route:
@@ -8,7 +16,8 @@ def route(question: str, kinds: set[str]) -> Route:
         return "parts"
     # Track tension names a specification. Other questions still fall through to lookup.
     if (
-        {"track", "tension"} <= tokens
+        SPEC_UNIT.search(question)
+        or {"track", "tension"} <= tokens
         or {"lock", "out"} <= tokens
         or kinds & {"fault_code", "cause", "symptom", "procedure"}
         or tokens

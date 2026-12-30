@@ -23,6 +23,7 @@ from equip.answer._graph import chain, code_of, kind_of, steps, supersede_map
 from equip.answer._text import PART_CODE_RE
 from equip.answer.refusal import asked_kind, asks_for_spec, normalized, unit_kinds
 from equip.answer.refusal import model_re as _model_re
+from equip.retrieval.route import SPEC_UNIT
 from equip.schemas import AskRequest, Evidence, GraphPath
 
 _STOP = frozenset(
@@ -92,8 +93,40 @@ def _without_machine(question: str, models: Iterable[str]) -> str:
     return _SOURCE_PHRASE_RE.sub(" ", text)
 
 
+# Remove a stated condition, not individual words such as "engine" or "lockout":
+# those can also identify the procedure being requested.
+_SAFE_CLAUSE = re.compile(
+    r"^\s*(?:(?:after|following)\s+(?:the\s+)?lock[ -]?out|"
+    r"(?:(?:with|when|once|after|while)\s+)?(?:(?:the\s+)?"
+    r"(?:engine|machine|motor|ignition|power|pump|key|it)\s+(?:is\s+|has been\s+)?"
+    r"(?:off|not running|shut down|locked out)|(?:locked out|shut down)))"
+    r"(?=\s*[,.;:?!]|\s*$|\s+(?:what|how|which|can|should)\b)",
+    re.IGNORECASE,
+)
+_ON_SITE = re.compile(
+    r"^\s*(?:i(?:['’]m| am)|we(?:['’]re| are)) on[ -]site"
+    r"(?: with (?:the |an? )?(?:excavator|loader|tractor|machine))?[.,;:]\s*",
+    re.IGNORECASE,
+)
+_VALUE_WORDING = re.compile(r"\b(?:how many|how tight|tighten)\b", re.IGNORECASE)
+
+
+# A unit in the question slot names the kind of value. A unit elsewhere can
+# be a requested conversion and must remain part of the evidence match.
+_UNIT_QUESTION = re.compile(
+    rf"^\s*(?:how many\s+)?(?:{SPEC_UNIT.pattern})(?=\s+(?:for|on|of)\b)",
+    re.IGNORECASE,
+)
+
+
+def _focus_text(text: str) -> str:
+    return _SAFE_CLAUSE.sub(" ", _ON_SITE.sub("", text))
+
+
 def _question_words(question: str, models: Iterable[str] = ()) -> set[str]:
     text = _without_machine(question, models)
+    text = _UNIT_QUESTION.sub(" ", text)
+    text = _VALUE_WORDING.sub(" ", text)
     return {w for w in _words(text) if w not in _STOP and w not in _KIND_OF_ANSWER}
 
 
@@ -343,7 +376,13 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
     if not evidence.paths:
         return Focus(evidence, reason="text_only")
     request = normalized(request)
-    q = request.question
+    q = _focus_text(request.question)
+    # The shared classifier reads torque and pressure. Spell out the long unit
+    # as its symbol for the same classification in both singular and plural.
+    value_question = SPEC_UNIT.sub(
+        lambda m: "Nm" if m[0].casefold().startswith("newton") else m[0], q
+    )
+    wants_spec = asks_for_spec(value_question)
     paths = list(evidence.paths)
     starts = cited_starts(q, evidence)
     reason = "all"
@@ -354,7 +393,7 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
     if members:
         touching = set(members)
         paths = [p for p in paths if any(s.src in touching or s.dst in touching for s in p.steps)]
-        if asks_for_spec(q):
+        if wants_spec:
             paths = _narrow_by_procedure(paths, evidence, touching, q, request.machine.model or "")
             # A value asked together with a part: the specifications of the procedures that use
             # the part stay, so the conflict between them is still checked.
@@ -382,9 +421,13 @@ def focus(request: AskRequest, evidence: Evidence) -> Focus:
                     if any(s.src in keep or s.dst in keep for s in p.steps)
                 ]
             reason = "procedure_words"
-    kind = asked_kind(q) if asks_for_spec(q) else None
+    kind = asked_kind(value_question) if wants_spec else None
     if kind is not None and paths:
         paths = _only_kind(paths, evidence, kind)
+        if _SAFE_CLAUSE.search(request.question):
+            spec_ids = {s.dst for s in steps(paths) if s.rel == "HAS_SPEC"}
+            if not any(f.node_id in spec_ids and f.value is not None for f in evidence.facts):
+                paths = []
     if not paths:
         return Focus(_keep(evidence, []), starts, members, "no_match", len(evidence.paths))
     kept = _with_safety(paths, list(evidence.paths))
