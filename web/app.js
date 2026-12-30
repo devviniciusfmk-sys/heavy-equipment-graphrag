@@ -1,8 +1,8 @@
 // The page only shows what the API returns. Text is inserted as text, never as markup.
 import { $, getJSON, h, measured, onLanguage, page, t, translate } from './base.js'
 
-const state = { version: null, mode: 'answer', asked: '', view: null, notice: '' }
-let catalog, recorded, sequence = 0
+const state = { version: null, mode: 'answer', asked: '', view: null, notice: '', gate: null }
+let catalog, recorded, sequence = 0, flight = new AbortController()
 
 const versions = () => catalog.machines.flatMap(machine =>
   machine.versions.map(version => ({ ...version, model: machine.model })))
@@ -29,6 +29,16 @@ const RELATIONS = {
   LOCATED_IN: ['located in', 'fica em']
 }
 const CONFIDENCE = { high: ['High', 'Alta'], medium: ['Medium', 'Média'], low: ['Low', 'Baixa'] }
+
+// These six answers stay hidden until this question's lockout is confirmed.
+const LOCKOUT_PAIRS = new Set([
+  'slow-swing|PX-210|4200', 'slow-swing|PX-210|5200',
+  'cooling-tool|PX-210|4200', 'cooling-tool|PX-210|5200',
+  'track-tension|PD-90|7999', 'track-tension|PD-90|8210'
+])
+const pairKey = (id, version) => `${id}|${version.model}|${version.serial}`
+const hasValue = response => /\d+(?:\.\d+)?[ \u00a0](N·m|kPa)\b/.test(response?.text ?? '')
+  || (response?.facts ?? []).some(fact => Number.isFinite(fact?.value))
 
 // Translations of the safety notices the engine writes. The original stays on screen.
 const SAFETY_PT = { 'Safety: hydraulic lockout.': 'Segurança: bloqueio hidráulico.' }
@@ -60,36 +70,77 @@ function proof(item) {
   return found ? [found] : []
 }
 
-async function askOne(question, version) {
+function savedEntry(preset, version) {
+  return Object.values(recorded?.answers ?? {}).find(entry =>
+    entry.request?.question_id === preset.id && entry.request.machine?.model === version.model &&
+    entry.request.machine?.serial === version.serial)
+}
+
+// A usable recording has the answered request flagged and a separate refusal.
+function recordingReady(entry) {
+  const prior = entry?.unconfirmed?.response
+  return entry?.request?.lockout_confirmed === true
+    && entry.response?.status === 'answered'
+    && entry.response.refusal == null
+    && !hasValue(prior)
+    && prior?.status === 'refused'
+    && prior.refusal === 'needs_lockout_confirmation'
+}
+
+async function askOne(question, version, confirmed = false, signal) {
   if (question.trim().length < 3) return { kind: 'invalid', version, question }
   // Only a preset can be sent, and only by its ID.
   const preset = presetFor(question)
   if (!preset) return { kind: 'closed', version, question }
   const request = { question_id: preset.id, machine: { model: version.model, serial: version.serial } }
+  // Omitted means false. A real boolean is sent only after this question is confirmed.
+  if (confirmed) request.lockout_confirmed = true
+  const gated = LOCKOUT_PAIRS.has(pairKey(preset.id, version))
   try {
     const response = await getJSON('v1/ask', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request)
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(request), signal
     })
+    if (response.status === 'refused' && response.refusal === 'needs_lockout_confirmation') {
+      if (confirmed || hasValue(response)) return { kind: 'stale', version, question }
+      return { kind: 'lockout', version, question }
+    }
+    if (response.status === 'refused')
+      return { kind: 'live', version, question, response, sections: {} }
     const ids = [...new Set(response.citations.map(c => c.section_id))]
     const sections = await Promise.all(ids.map(id =>
-      getJSON('v1/sections/' + encodeURIComponent(id)).catch(() => null)))
+      getJSON('v1/sections/' + encodeURIComponent(id), { signal }).catch(() => null)))
     return { kind: 'live', version, question, response,
       sections: Object.fromEntries(ids.map((id, i) => [id, sections[i]])) }
   } catch (error) {
+    if (error.name === 'AbortError' || signal?.aborted) return { kind: 'aborted', version, question }
+    if (confirmed && (error.status === 422 || error.status === 403))
+      return { kind: 'stale', version, question }
     if (error.status === 422) return { kind: 'invalid', version, question }
     if (error.status === 403) return { kind: 'closed', version, question }
-    const saved = Object.values(recorded?.answers ?? {}).find(entry =>
-      entry.request.question_id === preset.id && entry.request.machine.model === version.model &&
-      entry.request.machine.serial === version.serial)
+    const saved = savedEntry(preset, version)
     const busy = error.status === 429
+    if (gated) {
+      if (!recordingReady(saved)) return { kind: 'stale', busy, version, question }
+      if (!confirmed) return { kind: 'lockout', busy, version, question }
+      return { kind: 'recorded', busy, version, question, response: saved.response, sections: recorded.sections }
+    }
     if (!saved) return { kind: 'offline', busy, version, question }
     return { kind: 'recorded', busy, version, question, response: saved.response, sections: recorded.sections }
   }
 }
 
+function nextFlight() {
+  flight.abort()
+  flight = new AbortController()
+}
+
 async function run(mode = state.mode) {
+  nextFlight()
   const current = ++sequence
+  const signal = AbortSignal.any([AbortSignal.timeout(8000), flight.signal])
   state.mode = mode
+  state.gate = null
   const notice = state.notice
   state.notice = ''
   // What is asked is always the text on the screen. A preset is sent in English.
@@ -99,11 +150,29 @@ async function run(mode = state.mode) {
   const targets = mode === 'compare' ? versions().filter(v => v.model === chosen.model) : [chosen]
   state.view = null
   render()
-  const view = await Promise.all(targets.map(version => askOne(state.asked, version)))
-  if (current !== sequence) return
+  const view = await Promise.all(targets.map(version => askOne(state.asked, version, false, signal)))
+  if (current !== sequence || view.some(item => item.kind === 'aborted')) return
   state.view = view
+  if (view.some(item => item.kind === 'lockout'))
+    state.gate = { token: current, question: state.asked, mode, items: view }
   render()
   $('status').textContent = notice || t('Result updated', 'Resultado atualizado')
+}
+
+async function confirmLockout() {
+  const gate = state.gate
+  if (!gate || gate.token !== sequence || !$('lockout-confirmed')?.checked) return
+  const current = sequence
+  const signal = AbortSignal.any([AbortSignal.timeout(8000), flight.signal])
+  state.view = null
+  render()
+  const view = await Promise.all(gate.items.map(item =>
+    item.kind === 'lockout' ? askOne(gate.question, item.version, true, signal) : item))
+  if (current !== sequence || view.some(item => item.kind === 'aborted')) return
+  state.gate = null
+  state.view = view
+  render()
+  $('status').textContent = t('Result updated', 'Resultado atualizado')
 }
 
 function marked(body, quotes) {
@@ -206,6 +275,7 @@ const safety = notices => notices.length > 0 && h('div', { class: 'safety' },
 
 // Both versions' values together, above the details.
 function summary(items) {
+  if (items.some(item => item.kind === 'lockout' || item.kind === 'stale')) return null
   if (!items.every(item => item.response && item.response.status !== 'refused' && headline(item))) return null
   const values = items.map(item => focusOf(item.question) === 'spec'
     ? headline(item).match(/\d+ (N·m|kPa)/)?.[0] : named(headline(item)))
@@ -236,6 +306,12 @@ function body(item, paired) {
       h('p', { class: 'alert' }, outage(item)),
       h('p', {}, t('There is no recorded example for this question. Select a preset question or try again later.',
         'Não há exemplo gravado para esta pergunta. Escolha uma pergunta pronta ou tente mais tarde.')))
+  }
+  if (item.kind === 'stale') {
+    return h('div', { class: 'facts' }, h('h2', {}, heading),
+      h('p', { class: 'alert' }, t(
+        'No value is shown. The lockout confirmation for this question is missing or does not match.',
+        'Nenhum valor é mostrado. A confirmação de bloqueio desta pergunta falta ou não confere.')))
   }
   const r = item.response
   const lines = r.text.split('\n').filter(Boolean)
@@ -269,10 +345,41 @@ function body(item, paired) {
       sources(item)))
 }
 
+function lockoutStep() {
+  return h('section', { class: 'lockout', 'aria-labelledby': 'lockout-title' },
+    h('h2', { id: 'lockout-title' }, t('Confirm before the value', 'Confirme antes do valor')),
+    h('p', { id: 'lockout-why' }, t(
+      'The value appears only after you confirm.',
+      'O valor só aparece depois que você confirma.')),
+    h('p', { id: 'lockout-demo', class: 'note' }, t(
+      'This demo does not check the machine. It only records what you declare.',
+      'Esta demonstração não verifica a máquina. Só registra o que você declara.')),
+    h('label', { class: 'lock', for: 'lockout-confirmed' },
+      h('input', { type: 'checkbox', id: 'lockout-confirmed', 'aria-describedby': 'lockout-why lockout-demo' }),
+      h('span', {}, t(
+        'The machine is shut down, locked out and depressurised.',
+        'A máquina está desligada, bloqueada e despressurizada.'))),
+    h('button', { type: 'button', id: 'show-answer', disabled: '' }, t('Show the answer', 'Mostrar a resposta')))
+}
+
+function bindLockout() {
+  const box = $('lockout-confirmed')
+  const show = $('show-answer')
+  if (!box || !show) return
+  box.checked = false
+  show.disabled = true
+  box.addEventListener('change', () => { show.disabled = !box.checked })
+  show.addEventListener('click', confirmLockout)
+  if (document.activeElement !== box && document.activeElement !== show) box.focus()
+}
+
 function renderResult() {
   const result = $('result')
+  const waiting = state.view?.some(item => item.kind === 'lockout')
   if (state.view === null) {
     result.replaceChildren(h('p', { class: 'facts' }, t('Searching…', 'Buscando…')))
+  } else if (waiting) {
+    result.replaceChildren(lockoutStep())
   } else if (state.mode === 'compare') {
     result.replaceChildren(
       h('h2', { class: 'pairtitle', lang: presetFor(state.asked) ? page.lang : null },
@@ -283,9 +390,10 @@ function renderResult() {
   } else {
     result.replaceChildren(body(state.view[0], false))
   }
-  result.dataset.mode = state.mode
+  result.dataset.mode = waiting ? 'lockout' : state.mode
   result.setAttribute('aria-busy', String(state.view === null))
   result.setAttribute('aria-label', t('Result', 'Resultado'))
+  bindLockout()
 }
 
 // The language only travels in the URL, so links to the other pages have to carry it.
@@ -404,7 +512,8 @@ function listen() {
   onLanguage(() => {
     const preset = presetFor($('question').value)
     if (preset) $('question').value = preset[page.lang]
-    render()
+    state.gate = null
+    run(state.mode === 'compare' ? 'compare' : 'answer')
   })
   wide.addEventListener('change', () => { $('presets').open = wide.matches })
 }
