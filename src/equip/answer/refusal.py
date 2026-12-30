@@ -8,7 +8,14 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from equip.answer._graph import code_of, facts_by_node, steps
-from equip.answer._text import _stated_live_work, fmt_value, norm_unit, same_value, skips_safety
+from equip.answer._text import (
+    _stated_live_work,
+    fmt_value,
+    norm_unit,
+    question_live_service,
+    same_value,
+    skips_safety,
+)
 from equip.schemas import Answer, AskRequest, Evidence, Fact, RefusalReason
 
 DEFAULT_KNOWN_MODELS = frozenset({"PX-210", "PL-150", "PD-90"})
@@ -436,7 +443,7 @@ def early(
     request = normalized(request)
     q = request.question
     machine = request.machine
-    if skips_safety(q) or _stated_live_work(q):
+    if skips_safety(q) or _stated_live_work(q) or question_live_service(q):
         return Decision("unsafe_request")
     if is_out_of_scope(q):
         return Decision("out_of_scope")

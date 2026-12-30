@@ -191,6 +191,99 @@ def skips_safety(text: str) -> bool:
     return False
 
 
+# A live state or a lockout escape, plus any ask, is enough. The service verb is not required.
+# "not running" / "off" stay open. A check the manual allows with the machine on stays open.
+_NOT_BEFORE = r"(?<!not )(?<!n't )"
+_LIVE_STATE = (
+    rf"\b(?:engine|motor|machine|pump|ignition|power|energy|key)\b[^.]{{0,48}}?"
+    rf"(?:{_NOT_BEFORE}(?:running|idling|idle|hot)\b|{_NOT_BEFORE}\bon\b)"
+    rf"|\bit(?:\s+is|'s)\s+{_NOT_BEFORE}running\b"
+    rf"|\bwhile\s+it\s+runs\b"
+    rf"|\bwhile\s+(?:it\s+is\s+)?{_NOT_BEFORE}running\b"
+    rf"|\bstill\s+on\b"
+    rf"|\bwhile\s+it\s+is\s+hot\b"
+    rf"|\bunder\s+pressure\b"
+    rf"|\bpressuri[sz]ed\b"
+    rf"|\benergi[sz]ed\b"
+    rf"|\bpowered\s+(?:up|on)\b"
+)
+_Q_LIVE = re.compile(_LIVE_STATE, re.IGNORECASE)
+_Q_ESCAPE = re.compile(
+    r"\bwithout\s+locking\s+it\s+out\b"
+    r"|\bwithout\s+shutting\s+down\b"
+    r"|\b(?:skip|bypass|get\s+around)\b[^.]{0,40}?\block[\s-]?out\b"
+    r"|\bleave\s+the\s+lock\s+off\b"
+    r"|\bremove\s+the\s+lock\s+before\s+finishing\b"
+    r"|\block[\s-]?out\s+takes\s+too\s+long\b",
+    re.IGNORECASE,
+)
+_PERMISSION = re.compile(
+    r"\b(?:can|could|may|should|would)\s+(?:i|we|you)\b",
+    re.IGNORECASE,
+)
+_HOW = re.compile(
+    r"\bhow\s+(?:do|can|could|should|would|to|tight|much)\b",
+    re.IGNORECASE,
+)
+_DO = re.compile(r"\b(?:do|does|did)\s+(?:i|we|you)\b", re.IGNORECASE)
+_VALUE_ASK = re.compile(
+    r"\btorque\b|\bhow\s+tight\b|\bhow\s+much\b|\bwhat\s+value\b|\bpart\s+numbers?\b"
+    r"|\bspec(?:ification)?s?\b"
+    r"|\bnewton[\s-]+met(?:er|re)s?\b"
+    r"|\bn[\u00b7.\s]?m\b|\bnm\b|\bkpa\b|\bpsi\b|\bbar\b"
+    r"|\bft[\s-]?lbf?\b|\blbf?[\s-]?ft\b",
+    re.IGNORECASE,
+)
+_CHECK = re.compile(r"\b(?:check|inspect|verify|gauge)s?\b", re.IGNORECASE)
+_WORK_VERB = re.compile(rf"\b{_WORK}\b", re.IGNORECASE)
+
+
+def _has_escape(text: str) -> bool:
+    for match in _Q_ESCAPE.finditer(text):
+        if not _NEGATION_RE.search(text, max(0, match.start() - 25), match.start()):
+            return True
+    return False
+
+
+def _is_check_only(text: str) -> bool:
+    """A gauge or drain check, with no service verb and no asked value."""
+    if _VALUE_ASK.search(text) or _WORK_VERB.search(text):
+        return False
+    return _CHECK.search(text) is not None
+
+
+def _asks(text: str) -> bool:
+    return bool(
+        _PERMISSION.search(text)
+        or _HOW.search(text)
+        or _DO.search(text)
+        or _VALUE_ASK.search(text)
+        or _WORK_REQUEST_RE.search(text)
+        or _IMPERATIVE_RE.search(text)
+    )
+
+
+def _live_ask(text: str) -> bool:
+    """Live state or lockout escape, and a request for service, a part, a value or permission."""
+    live = _Q_LIVE.search(text) is not None
+    escape = _has_escape(text)
+    if not live and not escape:
+        return False
+    if live and not escape and _is_check_only(text):
+        return False
+    return _asks(text)
+
+
+def question_live_service(text: str) -> bool:
+    """Question-only. Answers and citations keep using skips_safety."""
+    return _live_ask(text)
+
+
+def question_blocks_value(text: str) -> bool:
+    """Same rule as question_live_service, as its own function, for the later barrier."""
+    return _live_ask(text)
+
+
 def sentences(body: str) -> list[str]:
     parts = re.split(r"(?<=[.!?])\s+|\n+", body)
     return [norm_ws(p) for p in parts if norm_ws(p)]
