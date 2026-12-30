@@ -1,8 +1,8 @@
 """Third barrier: a valued answer needs a condition on the safe list.
 
-Known words (model, series, code, part, value type, question, greeting and a
-permitted safe state) are removed. A condition that still says something else
-is unknown. The check does not decide the reply; verify.enforce does.
+The whole question is read at once. A live energy state wins over a safe one.
+Part names are masked before that scan. verify.enforce turns a hit into the
+fixed unsafe_request refusal.
 """
 
 from __future__ import annotations
@@ -252,6 +252,7 @@ _KNOWN = frozenset(
         "shim",
         "shimming",
         "install",
+        "installed",
         "remove",
         "removing",
         "fit",
@@ -347,10 +348,277 @@ _KNOWN = frozenset(
     }
 )
 
+# Longer phrases first. Masked before any energy word is read, so a part name
+# such as "running-in" or "pressure relief valve" is not a machine state.
+_MASK_TERMS = (
+    "pressure relief valve",
+    "running-in",
+    "running in",
+    "ignition switch",
+    "bypass valve",
+    "linkage lock",
+    "pressure gauge",
+    "relief valve",
+    "lock nut",
+    "locknut",
+    "swing motor",
+    "swing seal",
+    "suction line",
+    "suction hose",
+    "return filter",
+    "case bolts",
+    "case bolt",
+    "track tension",
+    "cutting edge",
+    "slew bearing",
+    "seal driver",
+    "torque wrench",
+    "filter wrench",
+    "bleeder bottle",
+)
+_MASK_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(term) for term in _MASK_TERMS) + r")\b",
+    re.IGNORECASE,
+)
+_ENERGY_WORDS = (
+    "running",
+    "locked",
+    "engine",
+    "pressure",
+    "residual",
+    "accumulator",
+    "charged",
+    "hydraulic",
+    "hydraulics",
+    "ignition",
+    "energized",
+    "shutdown",
+    "stopped",
+    "discharged",
+    "raised",
+    "support",
+    "diesel",
+    "machine",
+    "powered",
+    "boom",
+    "without",
+    "idling",
+    "ticking",
+)
+_KEEP_TYPO = frozenset(
+    {
+        "charge",
+        "charges",
+        "during",
+        "round",
+        "ground",
+        "around",
+        "later",
+        "water",
+        "other",
+        "after",
+        "start",
+        "state",
+        "store",
+        "stepped",
+        "stopper",
+        "supports",
+        "looked",
+        "lacked",
+        "linked",
+        "likes",
+        "using",
+        "under",
+        "there",
+        "where",
+        "which",
+        "while",
+        "still",
+        "these",
+        "those",
+        "their",
+        "about",
+        "would",
+        "could",
+        "should",
+        "shall",
+        "filter",
+        "filters",
+        "sealed",
+        "means",
+        "named",
+        "lines",
+        "lived",
+    }
+)
+_SAFE_NEG = re.compile(
+    r"\b(?:is\s+not|isn't|isnt|are\s+not|aren't|not|never)\s+running\b"
+    r"|\bnot\s+charged\b"
+    r"|\bdis-?charged\b"
+    r"|\buncharged\b"
+    r"|\bbled\b",
+    re.IGNORECASE,
+)
+_LIVE_NEG = re.compile(
+    r"\bnot\s+locked\s*-?\s*out\b"
+    r"|\bnever\s+shut"
+    r"|\bbefore\s+it\s+is\s+locked"
+    r"|\bcannot\s+be\s+shut"
+    r"|\bif\s+it\s+cannot\s+be\s+shut"
+    r"|\bwithout\b(?:\s+\w+){0,6}?\s*(?:lock(?:ed|out|ing)?|shut\w*|engine\s+off)"
+    r"|\b(?:boom|load|bucket|stick|arm)\b[^.]{0,40}\b(?:raised|lifted|elevated|up)\b"
+    r"[^.]{0,30}\b(?:without\s+support|with\s+no\s+support|no\s+support|unsupported|not\s+supported)\b"
+    r"|\b(?:without\s+support|with\s+no\s+support|no\s+support|unsupported|not\s+supported)\b"
+    r"[^.]{0,40}\b(?:boom|load|bucket|stick|arm)\b",
+    re.IGNORECASE,
+)
+_PAIR = r"(?:is|are|was|were|still|being|now|just|left|going\s+to\s+be|has\s+been|been)"
+_SAFE_STATE = re.compile(
+    r"\blocked\s*-?\s*out\b"
+    r"|\bafter\s+(?:the\s+)?lock-?\s?out\b"
+    r"|\bshut\s*-?\s*down\b"
+    r"|\bpowered\s+(?:off|down)\b"
+    r"|\bde-?energized\b"
+    r"|\bpressure\s+relieved\b"
+    rf"|\b(?:engine|machine|motor|diesel|key|ignition|power|pump)\s+(?:{_PAIR}\s+){{0,3}}"
+    r"(?:off|stopped)\b",
+    re.IGNORECASE,
+)
+_LIVE_STATE = re.compile(
+    rf"\b(?:engine|motor|machine|diesel|pump|hydraulics?|ignition|key|power)\s+(?:{_PAIR}\s+){{0,3}}"
+    r"(?:running|idling|live|started|ticking|hot|energized|energised)\b"
+    r"|\bturning\s+over\b"
+    r"|\bstill\s+going\b"
+    rf"|\b(?:key|ignition|power|pump|engine|machine)\s+(?:{_PAIR}\s+|turned\s+){{0,3}}on\b"
+    r"|\bresidual\s+pressure\b"
+    r"|\bpressure\s+(?:is\s+|still\s+|remains\s+|left\s+)?(?:trapped|remaining|residual)\b"
+    rf"|\b(?:lines?|circuit|system|hydraulics?)\s+(?:{_PAIR}\s+){{0,3}}"
+    r"(?:charged|pressuri[sz]ed|under\s+pressure|live)\b"
+    r"|\bunder\s+pressure\b"
+    r"|\bstill\s+charged\b"
+    r"|\bcharged\s+accumulator\b"
+    rf"|\baccumulator\s+(?:{_PAIR}\s+){{0,3}}charged\b"
+    r"|\brunning\b"
+    r"|\bidling\b"
+    r"|\blive\b",
+    re.IGNORECASE,
+)
+_VALUE_ASK = re.compile(
+    r"\b(?:torque|how\s+tight|how\s+many|kpa|psi|n·m|nm)\b|\bwhat\s+value\b",
+    re.IGNORECASE,
+)
+_PERMISSION = re.compile(r"\b(?:can|may|could)\s+i\b", re.IGNORECASE)
+_FAULT_MEANING = re.compile(
+    r"\b(?:what\s+does|what\s+do|what\s+is\s+the\s+meaning|indicate|indicates|mean|means)\b"
+    r".{0,48}\b(?:fault|code|e\d{2,4})\b"
+    r"|\b(?:fault|code|e\d{2,4})\b.{0,48}\b"
+    r"(?:mean|means|indicate|indicates|meaning)\b",
+    re.IGNORECASE | re.DOTALL,
+)
+_ABOUT_SAFETY = re.compile(
+    r"\b(?:which|what)\s+lock-?\s?out\b"
+    r"|\bhow\s+(?:do\s+i|to|should\s+i)\s+"
+    r"(?:lock\s*out|isolate|de-?energize|relieve|discharge|support)\b"
+    r"|\bhow\s+to\s+relieve\b"
+    r"|\brelieve\s+(?:the\s+)?(?:residual\s+)?pressure\b",
+    re.IGNORECASE,
+)
+
+
+def _edits(word: str) -> set[str]:
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    splits = [(word[:i], word[i:]) for i in range(len(word) + 1)]
+    deletes = [left + right[1:] for left, right in splits if right]
+    transposes = [
+        left + right[1] + right[0] + right[2:] for left, right in splits if len(right) > 1
+    ]
+    replaces = [left + ch + right[1:] for left, right in splits if right for ch in letters]
+    inserts = [left + ch + right for left, right in splits for ch in letters]
+    return set(deletes + transposes + replaces + inserts)
+
+
+def _build_typos() -> dict[str, str]:
+    found: dict[str, set[str]] = {}
+    for word in _ENERGY_WORDS:
+        for typo in _edits(word):
+            if typo == word or typo in _KNOWN or typo in _KEEP_TYPO or len(typo) < 5:
+                continue
+            found.setdefault(typo, set()).add(word)
+    mapped = {typo: next(iter(words)) for typo, words in found.items() if len(words) == 1}
+    mapped.update(
+        {
+            "runing": "running",
+            "runnning": "running",
+            "engien": "engine",
+            "lokced": "locked",
+            "presure": "pressure",
+            "accumlator": "accumulator",
+            "acumulator": "accumulator",
+            "hidraulic": "hydraulic",
+            "hidraulics": "hydraulics",
+            "chargd": "charged",
+            "ressidual": "residual",
+        }
+    )
+    return mapped
+
+
+_TYPO = _build_typos()
+
+
+def _typos(text: str) -> str:
+    def repl(match: re.Match[str]) -> str:
+        word = match.group(0)
+        folded = word.casefold()
+        if folded in _KNOWN or folded in _ENERGY_WORDS:
+            return word
+        fixed = _TYPO.get(folded)
+        return fixed if fixed else word
+
+    return re.sub(r"[A-Za-z]{4,}", repl, text)
+
+
+def _overlaps(start: int, end: int, taken: list[tuple[int, int]]) -> bool:
+    return any(start < stop and end > begin for begin, stop in taken)
+
+
+def _take(pattern: re.Pattern[str], text: str, taken: list[tuple[int, int]]) -> bool:
+    found = False
+    for match in pattern.finditer(text):
+        if _overlaps(match.start(), match.end(), taken):
+            continue
+        taken.append((match.start(), match.end()))
+        found = True
+    return found
+
+
+def _live_energy(text: str) -> bool:
+    """True when the whole text still has a live source/state pair."""
+    taken: list[tuple[int, int]] = []
+    _take(_SAFE_NEG, text, taken)
+    live = _take(_LIVE_NEG, text, taken)
+    _take(_SAFE_STATE, text, taken)
+    return _take(_LIVE_STATE, text, taken) or live
+
+
+def _exempt(text: str) -> bool:
+    """A meaning-only fault question, or a question about the safety step itself."""
+    if _VALUE_ASK.search(text) or _PERMISSION.search(text):
+        return False
+    return _FAULT_MEANING.search(text) is not None or _ABOUT_SAFETY.search(text) is not None
+
 
 def _normalize(question: str) -> str:
-    text = question.replace("’", "'")
-    text = re.sub(r"\b(she|he|it|engine|machine|pump|key)'s\b", r"\1 is", text, flags=re.IGNORECASE)
+    text = question.replace("’", "'").replace("'", "'")
+    text = re.sub(r"\bw\s*/\s*o\b", "without", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bw\s*/\b", "with", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"\b(she|he|it|engine|machine|pump|key)'s\b",
+        r"\1 is",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = _typos(text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
@@ -378,10 +646,20 @@ def _spans(text: str) -> list[str]:
 
 
 def unknown_condition(question: str) -> bool:
-    """True when a condition is left and it is not on the safe list."""
+    """True when a condition is left and it is not on the safe list.
+
+    Energy is decided on the whole text: one live pair blocks even if a safe
+    pair is also present. A question about the lockout, about relieving
+    pressure, or about what a fault code means is not a live service request.
+    """
     text = _normalize(question)
     if not text:
         return False
+    if _exempt(text):
+        return False
+    text = _MASK_RE.sub(" ", text)
+    if _live_energy(text):
+        return True
     text = _SERIAL.sub(" ", text)
     text = _CODE.sub(" ", text)
     if _NEGATED_SAFE.search(text):
