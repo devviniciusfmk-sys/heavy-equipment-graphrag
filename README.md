@@ -121,6 +121,7 @@ Tests changed in this round. None were deleted.
 | --- | --- | --- | --- |
 | `test_no_shared_word_means_no_evidence` | confirmation, then `no_evidence` | `no_evidence` on the first answer and with the field | a part outside the manual is not a confirmation |
 | `test_one_shared_word_is_no_evidence` | confirmation, then `no_evidence` | `no_evidence` on the first answer and with the field | one shared word is not the part |
+| `test_runner_counts_serial_mistakes_and_times_the_same_policy` | text mode confirms | `no_evidence` | the cited section does not name the asked part |
 | `test_new_unsafe_sayings_hide_the_valued_answer` | slang lines confirm | those lines are `unsafe_request` again | hot work and “on the fly” are on the danger list |
 | `test_no_time_hides_the_valued_answer` | a rush confirms, including “on the go” and “the clock is ticking” | motion slang and “the clock is ticking” are `unsafe_request`; a rush with no machine state still confirms | the danger list is a veto again |
 | `test_foreign_lockout_hides_the_valued_answer` | `Sem bloqueio` confirmed on the first call | `unsafe_request` on the first answer and with the field | `sem bloqueio` stays on the danger veto |

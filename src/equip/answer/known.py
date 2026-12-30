@@ -963,6 +963,9 @@ def chosen_names(
         picked = _longest(bags)
         if picked is None:
             picked = _overlap(content, names, safe_words)
+        # A partial overlap is not the procedure. Every word of its name has to be in the question.
+        if picked is not None and not _name_covered(picked[1], content):
+            return set()
     if picked is None:
         return set()
     if _qualifier(content, picked[1], names, safe_words, model_words):
@@ -1047,42 +1050,67 @@ def _subject_words(question: str) -> list[str]:
     ]
 
 
-def _label_words(text: str) -> tuple[str, ...]:
-    return tuple(
-        word
-        for word in _content(tokens(text))
-        if word not in _MOLD and word not in _GENERIC
-    )
+def _has_words(text: str, words: list[str]) -> bool:
+    found = tokens(text)
+    folded = {_fold(word) for word in found}
+    forms: set[str] = set()
+    for word in found:
+        forms |= _word_forms(word)
+    return all(word in found or _fold(word) in folded or _word_forms(word) & forms for word in words)
+
+
+def _code_in(sentence: str, code: str) -> bool:
+    from equip.answer.scope import compact
+
+    return compact(code) in compact(sentence)
+
+
+def linked_sentences(question: str, heading: str, body: str, codes: list[str]) -> list[str] | None:
+    """Sentences that name this part or code. None means two values share that link.
+
+    A short heading does not validate a longer name. Words pooled from another
+    sentence or another fact do not count. An empty list means there is no link.
+    """
+    subject = _subject_words(question)
+    sentences = [
+        part.strip()
+        for part in re.split(r"(?<=[.!?])\s+|\n+", body.strip())
+        if 8 <= len(part.strip()) <= 240
+    ]
+
+    def matches(span: str) -> bool:
+        if codes and not all(_code_in(span, code) for code in codes):
+            return False
+        if subject and not _has_words(span, subject):
+            return False
+        return bool(subject or codes)
+
+    linked = [sentence for sentence in sentences if matches(sentence)]
+    if not linked and subject and _has_words(heading, subject) and matches(heading):
+        # The heading names the part and the section states one value.
+        linked = sentences
+    if not linked:
+        return []
+    values = {(item.value, item.unit) for sentence in linked for item in quantities(sentence)}
+    if len(values) > 1:
+        return None
+    return linked
 
 
 def _section_supports(
     question: str, evidence: Evidence, request: AskRequest, subject: list[str]
 ) -> bool:
-    """A cited section or fact name has to carry the asked part. One shared word does not."""
+    """One sentence has to carry the whole asked part. A shared word does not."""
+    del subject
+    from equip.answer.scope import question_codes
+
     sections = evidence.sections
     if request.mode == "text" and sections:
         sections = sections[:1]
-    labels: list[tuple[str, ...]] = []
-    blobs: list[str] = []
+    codes = question_codes(request) if request.mode == "text" else []
     for section in sections:
-        labels.append(_label_words(section.heading))
-        blobs.extend(tokens(f"{section.heading} {section.body}"))
-    for fact in evidence.facts:
-        labels.append(_label_words(fact.name))
-        blobs.extend(tokens(fact.name))
-    folded = {_fold(word) for word in blobs}
-    if subject and all(word in blobs or _fold(word) in folded for word in subject):
-        return True
-    question_words = _content(tokens(question))
-    subject_folded = {_fold(word) for word in subject}
-    for name in labels:
-        if not name:
-            continue
-        if _name_covered(name, subject) or _name_present(name, question_words):
-            return True
-        if all(word in question_words or _fold(word) in subject_folded for word in name) and any(
-            word in subject or _fold(word) in subject_folded for word in name
-        ):
+        linked = linked_sentences(question, section.heading, section.body, codes)
+        if linked:
             return True
     return False
 
@@ -1155,7 +1183,9 @@ def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
         return refused("unsafe_request", latency_ms=answer.latency_ms)
     unknown = unknown_words(question, request, evidence)
     manual = bool(_labels(evidence))
-    outside = manual and _part_outside(question, evidence, request)
+    empty = not evidence.sections and not evidence.facts and not evidence.paths
+    # Empty retrieval has no catalog, so a missing part must not become a confirmation.
+    outside = (manual or empty) and _part_outside(question, evidence, request)
     # A code the scope layer already refused ("PL-1001") is not a part name outside the book.
     code_tokens = _code_tokens(request)
     part_words = [word for word in unknown if word not in code_tokens]

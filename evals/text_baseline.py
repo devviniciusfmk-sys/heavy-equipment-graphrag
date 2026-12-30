@@ -88,6 +88,35 @@ class EvaluationComposer:
                     unknown = scope.identifier_decision(request, evidence)
                     if unknown is not None:
                         return refusal.from_decision(unknown)
-            answer = first_section(request, evidence.sections[0] if evidence.sections else None)
+            hit = evidence.sections[0] if evidence.sections else None
+            answer = first_section(request, hit)
+            kept = {
+                "unsafe_request",
+                "missing_serial",
+                "missing_model",
+                "out_of_scope",
+                "unknown_machine",
+            }
+            if hit is not None and answer.refusal not in kept:
+                from equip.answer.known import linked_sentences
+                from equip.answer.scope import question_codes
+
+                linked = linked_sentences(
+                    request.question, hit.heading, hit.body, question_codes(request)
+                )
+                if not linked:
+                    answer = refusal.refused("no_evidence")
+                else:
+                    answer = answer.model_copy(
+                        update={
+                            "status": "answered",
+                            "refusal": None,
+                            "text": "\n".join(linked),
+                            "citations": [
+                                Citation(section_id=hit.section_id, quote=quote) for quote in linked
+                            ],
+                            "paths": [],
+                        }
+                    )
             return settle(request, evidence, answer)
         return self.verified.compose(request, evidence)

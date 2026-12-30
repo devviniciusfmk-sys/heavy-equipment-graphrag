@@ -52,6 +52,50 @@ def test_literal_extract(question: str, body: str, expected: str) -> None:
     assert [(c.section_id, c.quote) for c in answer.citations] == [("manual#bracket", expected)]
 
 
+def test_empty_retrieval_misses_before_confirmation() -> None:
+    """Before: an empty retrieval confirmed. After: no_evidence on both field states."""
+    composer = EvaluationComposer(RefusingComposer())
+    blank = Evidence(
+        route="lookup", machine=MACHINE, paths=[], truncated=False, sections=[], facts=[]
+    )
+    question = "What is the torque for the ladder mounting bolt?"
+    for confirmed in (False, True):
+        asked = request(question).model_copy(update={"lockout_confirmed": confirmed})
+        answer = composer.compose(asked, blank)
+        assert answer.refusal == "no_evidence", confirmed
+        assert "Confirm that the machine" not in answer.text
+        assert answer.citations == []
+
+
+def test_shared_words_and_homonyms_do_not_lend_another_part() -> None:
+    composer = EvaluationComposer(RefusingComposer())
+    body = "The swing seal torque is 210 N·m. The swing housing torque is 55 N·m."
+    section = hit(body, "manual#swing").model_copy(update={"heading": "Swing seal"})
+    data = Evidence(
+        route="lookup", machine=MACHINE, paths=[], truncated=False, sections=[section],
+        facts=[Fact(node_id="spec:seal", kind="spec", name="Swing seal", value=210,
+                    unit="N·m", section_id="manual#swing")],
+    )
+    answer = composer.compose(request("What is the swing seal torque?"), data)
+    assert answer.status == "answered", answer.text
+    assert "210" in answer.text and "55" not in answer.text
+    for confirmed in (False, True):
+        missed = composer.compose(
+            request("What is the swing bolt torque?").model_copy(update={"lockout_confirmed": confirmed}),
+            data,
+        )
+        assert missed.refusal == "no_evidence", confirmed
+        assert "210" not in missed.text and "55" not in missed.text
+    coded = "PX-1001 torque is 260 N·m. PX-1002 torque is 55 N·m."
+    coded_data = Evidence(
+        route="lookup", machine=MACHINE, paths=[], truncated=False,
+        sections=[hit(coded, "manual#bolts")], facts=[],
+    )
+    exact = composer.compose(request("What is the torque for PX-1001?"), coded_data)
+    assert exact.status == "answered", exact.text
+    assert "260" in exact.text and "55" not in exact.text
+
+
 def test_part_absent_from_the_section_is_no_evidence() -> None:
     """A part the first section does not carry is no_evidence, with or without the field."""
     composer = EvaluationComposer(RefusingComposer())
@@ -136,7 +180,9 @@ def test_runner_counts_serial_mistakes_and_times_the_same_policy(
     text = [obs for obs in run.observations if obs.grade.mode == "text"]
     assert len(text) == 20
     for obs in text:
-        assert obs.answer.refusal == "needs_lockout_confirmation"
+        # Before: needs_lockout_confirmation. After: the section does not name
+        # "brake bracket", so the first answer is no_evidence.
+        assert obs.answer.refusal == "no_evidence"
         assert "62" not in obs.answer.text and "81" not in obs.answer.text
         assert obs.grade.forbidden == [] and not obs.grade.correct
         assert obs.ranked_sections == ["manual#bracket", "manual#later"]
