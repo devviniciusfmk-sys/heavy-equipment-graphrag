@@ -7,6 +7,7 @@ import time
 from itertools import pairwise
 
 from equip.answer import refusal, scope
+from equip.answer._content import section_content
 from equip.answer._graph import (
     Analysis,
     analyze,
@@ -456,7 +457,9 @@ class TemplateComposer:
         if confidence == "low" or not complete_path(
             evidence, cites_failure(request.question, evidence)
         ):
-            return self._text_only(request, evidence, head, reasons, latency_ms)
+            return section_content(request, evidence, head, reasons, latency_ms) or self._text_only(
+                request, evidence, head, reasons, latency_ms
+            )
         facts = facts_by_node(evidence)
         an = analyze(evidence)
         limits = serial_limits(full, request.machine.serial)
