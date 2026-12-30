@@ -15,6 +15,10 @@ class Observation(BaseModel):
     grade: Grade
     ranked_sections: list[str]
     answer: Answer
+    # Absent on an archived result. The report then reuses the first answer.
+    confirmed_grade: Grade | None = None
+    confirmed_answer: Answer | None = None
+    retried: bool = False
 
 
 class Run(BaseModel):

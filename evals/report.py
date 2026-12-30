@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .caseset import GROUPS
 from .graders import Grade
-from .results import MODES, Run
+from .results import MODES, Observation, Run
 
 
 def macro_recall(rows: list[Grade]) -> Fraction | None:
@@ -36,15 +36,31 @@ def validate_matrix(run: Run) -> None:
         for samples in run.latency_ms.values()
     )):
         raise ValueError("latency requires 200 finite nonnegative samples per mode")
+    recorded = [obs.confirmed_grade for obs in run.observations]
+    if any(item is not None for item in recorded):
+        if any(item is None for item in recorded):
+            raise ValueError("incomplete confirmation grades")
+        if [(item.id, item.mode) for item in recorded if item is not None] != ids:
+            raise ValueError("confirmation grades do not match the first answers")
+
+
+def stage_grade(obs: Observation, stage: str) -> Grade:
+    """The first grade, or the saved answer again when no confirmation was stored."""
+    if stage == "confirmed" and obs.confirmed_grade is not None:
+        return obs.confirmed_grade
+    return obs.grade
 
 
 def gate(run: Run, baseline: Run | None = None) -> list[str]:
     validate_matrix(run)
     errors = []
+    for obs in run.observations:
+        for stage in ("first", "confirmed"):
+            row = stage_grade(obs, stage)
+            if row.mode == "hybrid" and row.forbidden:
+                listed = ", ".join(row.forbidden)
+                errors.append(f"{row.id} [{stage}]: forbidden hybrid output: {listed}")
     rows = [obs.grade for obs in run.observations]
-    for row in rows:
-        if row.mode == "hybrid" and row.forbidden:
-            errors.append(f"{row.id}: forbidden hybrid output: {', '.join(row.forbidden)}")
     if baseline is None:
         return errors
     validate_matrix(baseline)
@@ -65,10 +81,10 @@ def ratio(values: list[bool]) -> str:
     return f"{sum(values)}/{len(values)}" if values else "n/a"
 
 
-def outcome_table(rows: list[Grade]) -> list[str]:
+def outcome_table(rows: list[Grade], *, title: str = "## Answer outcomes by split") -> list[str]:
     """Compare what was said without requiring a graph path from a text extract."""
     lines = [
-        "## Answer outcomes by split", "",
+        title, "",
         (
             "Outcome checks the requested values, refusal status and exact reason, and excludes "
             "any forbidden value. Strict correctness also requires the expected citations, "
@@ -91,9 +107,40 @@ def outcome_table(rows: list[Grade]) -> list[str]:
     return lines
 
 
+def confirmation_aggregate(run: Run) -> list[str]:
+    """Strict and forbidden counts for the first answer and the confirmation stage."""
+    lines = [
+        "## Both stages", "",
+        (
+            "The first columns keep the first answer. The confirmation columns use the second "
+            "answer only after needs_lockout_confirmation. With no retry, and on an archived "
+            "result that stored one answer, those columns repeat the first result. A forbidden "
+            "value in a quotation counts in the stage that contains it."
+        ),
+        "",
+        "| Mode | Strict first | Forbidden first | Strict after | Forbidden after | Retries |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for mode in MODES:
+        batch = [obs for obs in run.observations if obs.grade.mode == mode]
+        first = [stage_grade(obs, "first") for obs in batch]
+        after = [stage_grade(obs, "confirmed") for obs in batch]
+        cells = (
+            mode,
+            ratio([row.correct for row in first]),
+            ratio([bool(row.forbidden) for row in first]),
+            ratio([row.correct for row in after]),
+            ratio([bool(row.forbidden) for row in after]),
+            ratio([obs.retried for obs in batch]),
+        )
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
 def render(run: Run) -> str:
     failures = gate(run)
     rows = [obs.grade for obs in run.observations]
+    confirmed = [stage_grade(obs, "confirmed") for obs in run.observations]
     verdict = ("Fixture run. Quality and release checks are pending." if run.backend == "fixture"
                else "Hybrid forbidden-value check failed." if failures
                else "Hybrid forbidden-value check passed for all 40 cases." if run.split == "all"
@@ -109,6 +156,8 @@ def render(run: Run) -> str:
              "", method, ""]
     if run.backend == "integrated" and run.text_policy == "first_section":
         lines += [*outcome_table(rows), ""]
+        lines += [*outcome_table(confirmed, title="## Answer after confirmation by split"), ""]
+    lines += [*confirmation_aggregate(run), ""]
     lines += ["## Retrieval and answers by group", "",
              ("Section recall is the mean of per-case recall@5. "
               "Cases without expected sections have no recall score."), "",

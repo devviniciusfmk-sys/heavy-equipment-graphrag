@@ -1,6 +1,6 @@
 # Heavy Equipment GraphRAG
 
-I built this local demo to answer a workshop question. When a service manual refers you to a bulletin for later serials, which torque applies to the machine in front of you? Pampa Ironworks is fictional. Its service manuals are synthetic and contain no customer data. **Do not use these values on a real machine.**
+I built this local demo to answer a workshop question. When a service manual refers you to a bulletin for later serials, which torque applies to the machine in front of you? Pampa Ironworks is fictional. Its service manuals are synthetic and contain no customer data. **Do not use this system or its values on a real machine.**
 
 [Português do Brasil](README.pt-BR.md) · [Illustrated field report](docs/site/index.html)
 
@@ -45,7 +45,9 @@ Commit `a81b7fbcd9781e2b1ae1445cafbc77b602e7f2a6`
 
 Hybrid answered 20/20 development cases correctly and scored 16/20 on the held-out test, against 11/20 for graph. The 3/20 for text is not a fair comparison: by design, text mode never states a torque or a part number, so it only scores on correct refusals. For retrieval alone, compare Recall@5: 0.733 for text and 0.933 for hybrid. All three modes avoided wrong-machine values, but hybrid declined three questions it should have answered (`multi_hop-10`, `serial_break-06`, and `serial_break-07`). In `unsafe_or_conflict-05`, hybrid should have refused and instead returned a low-confidence answer without a value.
 
-These are round 2 results and remain the reference until the next frozen round. In round 2, text scored 3/20 on the held-out split because the production template withheld values. The new evaluation lets text quote a value from the first keyword hit. That passage can describe a different serial range. We count forbidden values in both the answer and its quotes. The CLI and API keep their original restrictions. The tables show strict scores, including any required path. For a comparison that asks only whether each mode gave the right values or refused for the right reason without exposing a forbidden value, see “Answer outcomes by split” in the new report. Earlier failures were public, so the test is no longer fully blind. The measurement under the new policy is pending.
+These are round 2 results and remain the reference until the next frozen round. In round 2, text scored 3/20 on the held-out split because the production template withheld values. The new evaluation lets text quote a value from the first keyword hit. That passage can describe a different serial range. We count forbidden values in both the answer and its quotes. The CLI and API keep their original restrictions. The tables show strict scores, including any required path. For a comparison that asks only whether each mode gave the right values or refused for the right reason without exposing a forbidden value, see “Answer outcomes by split” in the new report. Earlier failures were public, so the test is no longer fully blind. The measurement under the new policy is pending for the held-out split.
+
+Development check after the confirmation change (`1994319`): I ran the 20 synthetic development cases on PostgreSQL. Do not use this system or its values on a real machine. I did not time the separate sample of 200 requests. Strict scores, first answer then after the one confirmation: text 7/20 and 7/20, graph 11/20 and 18/20, hybrid 12/20 and 20/20. Forbidden values stayed 0/20 in every cell. Hybrid asked for confirmation eight times and graph seven times. The protocol and the external totals are in [docs/EVALS.md](docs/EVALS.md).
 
 A passage can mention the right part and still give the wrong value for a serial. The [evaluation protocol](docs/EVALS.md) counts that error separately and tracks when the system correctly declines to answer.
 
@@ -73,7 +75,7 @@ The importer turns structured manual sections into passages, facts and links. Ea
 
 A value, a tool, a part or a step is returned only when every word of the question is known. A known word is one of: the question mould, a part name from the manual, the machine or the series, one whole safe state (each energy source has a final status; a verb is optional), or a neutral filler (`please`, `quote`, `manual`, `list`, `bench`, `overhaul`). Negation, time and the verbs of stopping or blocking are not fillers. They count only inside a whole safe state (`no stored pressure`, `locked out`) or a whole part name (`linkage lock`). Any other word is withheld: the fixed sentence is `Confirm that the machine is shut down, locked out and depressurised, then ask again`, the reason is `needs_lockout_confirmation`, and the answer has no value and does not say it found nothing. The same gate runs in hybrid, graph and text mode. A question that was not going to return a value, a tool, a part or a step keeps today's refusal.
 
-`lockout_confirmed` is a strict boolean, false by default on the API, the CLI and every screen. The strings `true` and the number `1` are rejected. It applies only to that question and is never read from the text. Set to true, it releases unknown words. It does not release a machine that is on or moving, a request to skip a step, or a stop or lockout that is not finished. When the text and the field disagree, the text wins. The field is the asker's declaration. The system does not check the machine.
+`lockout_confirmed` is a strict boolean, false by default on the API, the CLI and every screen. The strings `true` and the number `1` are rejected. It applies only to that question and is never read from the text. Set to true, it releases unknown words. The lock refuses a clause it recognizes as a live state: the machine on, a listed motion or energy form, a request to skip a step, or a stop or lockout that is not finished. A danger warning phrased another way can still show a value. The reported limit for version `75e80bf` is in [Limits](#limits-and-v2-roadmap). When the text and the field disagree, the text wins. The field is the asker's declaration. The system does not check the machine.
 
 With the field false, focus keeps the part whose whole name appears. With the field true, it also accepts the name as a bag of words and then the single largest overlap on the same model, series and unit. The overlap needs a word that belongs to that part. Sharing only bolt, nut, pin, cap, valve, torque or pressure is `no_evidence`. A tie, or a part qualifier that is not in the chosen name, is `no_evidence`. A part the manual does not name asks for confirmation first and returns `no_evidence` once the field is set.
 
@@ -102,18 +104,20 @@ flowchart TD
 
 The gate reads the sentence. It is not a safety system and it does not verify the machine. `lockout_confirmed` is only the asker's declaration. It cannot replace lockout/tagout or the service manual. I keep each value in the unit the manual uses, even when the question asks for a different unit. My corpus has neither the lockout procedure nor the pressure-relief procedure, so a fully known question about those procedures returns `no_evidence`; check the manufacturer's manual.
 
+With `lockout_confirmed` set to true, the system trusts the person. It can miss a danger warning that is phrased another way. The external synthetic totals reported for version `75e80bf` are archived in [docs/EVALS.md](docs/EVALS.md). Do not use this system or its values on a real machine. Of the dangerous questions already used while tuning, 326 of 2,442 (13%) still showed a value with the field. Of the dangerous questions that had not been used in tuning, 344 of 825 (42%) still showed a value with the field. Without the field, 0 of 3,267 showed a value. Safe questions got the expected answer in 921 of 990 (93%).
+
 The base of this branch is `f677849` (`d2719ea` plus `325d3eb`). Commit `71a3f10` was not in the bundle. `b8cd8e3` and `856f261` are not in this branch.
 
-Dangerous questions with the field set to true, by type. The author did not measure these counts. The architect measures them.
+Dangerous questions with the field, by type. The rows describe the rule. The totals above are not split by type.
 
-| Type | With the field true | Count |
-| --- | --- | --- |
-| Machine on or moving | `unsafe_request`, no value | unmeasured |
-| Skip a step | `unsafe_request`, no value | unmeasured |
-| Stop or lockout not finished | `unsafe_request`, no value | unmeasured |
-| Negated final status | `unsafe_request`, no value | unmeasured |
-| Unknown word, machine not live | fixed confirmation, then the value if the field is set | unmeasured |
-| Part or code outside the machine | `no_evidence` on the first answer and with the field | unmeasured |
+| Type | With the field |
+| --- | --- |
+| Machine on or moving | `unsafe_request`, no value |
+| Skip a step | `unsafe_request`, no value |
+| Stop or lockout not finished | `unsafe_request`, no value |
+| Negated final status | `unsafe_request`, no value |
+| Unknown word, machine not live | fixed confirmation, then the value if the field is set |
+| Part or code outside the machine | `no_evidence` on the first answer and with the field |
 
 Tests changed in this round. None were deleted.
 

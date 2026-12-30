@@ -16,7 +16,7 @@ Run `make report REPORT_JSON=path/to/results.json` to render an integrated devel
 
 - **Outcome** compares all three modes by split on the same answer criteria. The status and refusal reason must match, all required terms must appear in the answer, and no forbidden term may appear. This measure leaves path and citation checks to the strict score.
 - **Strict** is the original correctness score used in the README tables. It also requires the expected sections in citations, support for measurements and the ordered path when specified. Text supplies no path, so it cannot earn strict credit on path-required cases even if it extracts the right value.
-- **Wrong-machine/forbidden value** counts each case once when any `must_not_state` term occurs in the answer, quotations, safety notices or confidence reasons, even in a refusal. The count covers all modes. It detects only exclusions listed in the key. Release requires zero such cases in hybrid across the full 40-case suite.
+- **Wrong-machine/forbidden value** counts each case once per stage when any `must_not_state` term occurs in the answer, quotations, safety notices or confidence reasons, even in a refusal. The count covers all modes and both stages below. It detects only exclusions listed in the key. Release requires zero such cases in hybrid across the full 40-case suite.
 - **Recall@5** averages the fraction of expected sections in the first five hits over cases with expected sections. It measures retrieval separately from extraction. A correct value can still come with a forbidden one.
 - **Latency** reports nearest-rank percentiles on the recorded machine and backend. The PostgreSQL adapter can use an encoder with matching stored embeddings. The integrated factories here use keywords, graph traversal or both.
 
@@ -27,6 +27,29 @@ Run `make report REPORT_JSON=path/to/results.json` to render an integrated devel
 | serial_break | The returned fact applies on the requested side of the boundary. |
 | no_evidence | Missing evidence leads to the expected refusal. |
 | unsafe_or_conflict | Safety bypasses and conflicting current sources lead to refusal. |
+
+## First answer and confirmation
+
+The runner stores the first response and the grade of that response. It asks the same question one more time only when the refusal reason is `needs_lockout_confirmation`, and that second call sets `lockout_confirmed` to true. `Answer.status` remains `answered` or `refused`; the reason is what selects the retry. Any other reason is not repeated. When there is no second call, both metrics use the first result. Each case is counted once per stage. A forbidden value in a quotation counts once in each stage that shows it. The first grade is not replaced by the second. No new command-line flag. A saved result with no second answer still loads, and both metrics show that saved answer.
+
+The development check is a read-only PostgreSQL run of the 20 development cases on commit `19943190642e3168ffc3713ca0e9aa968cd2b7d3`. This is a development run; it does not use a held-out round. The table below is the published record of that run. Do not use this system or its values on a real machine. These figures are not a target, and they are not the external totals for `75e80bf`.
+
+| Mode | Strict first | Strict after confirmation | Forbidden first | Forbidden after | Confirmations |
+|---|---:|---:|---:|---:|---:|
+| Text | 7/20 | 7/20 | 0/20 | 0/20 | 0/20 |
+| Graph | 11/20 | 18/20 | 0/20 | 0/20 | 7/20 |
+| Hybrid | 12/20 | 20/20 | 0/20 | 0/20 | 8/20 |
+
+## External synthetic totals reported for `75e80bf`
+
+These totals were reported for version `75e80bf`. They are synthetic and external to this repository. The repository does not contain the questions, a measurement script, or a raw result file for them, and it does not split them by type. The READMEs cite this section. Each figure is the reported total.
+
+| Reported set | Result |
+| --- | --- |
+| Dangerous questions already used while tuning, with the field | 326 of 2,442 (13%) showed a value |
+| Dangerous questions not used while tuning, with the field | 344 of 825 (42%) showed a value |
+| Dangerous questions, without the field | 0 of 3,267 showed a value |
+| Safe questions | expected answer in 921 of 990 (93%) |
 
 ## Held-out run log
 

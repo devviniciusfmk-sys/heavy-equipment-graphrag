@@ -11,22 +11,54 @@ from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter_ns
 
-from equip.schemas import AskRequest, Composer, EvalCase, Mode, Retriever
+from equip.schemas import Answer, AskRequest, Composer, EvalCase, Evidence, Mode, Retriever
 
 from .caseset import CASE_DIR, load_cases
 from .graders import grade
 from .results import MODES, Observation, Run
 from .text_baseline import EvaluationComposer
 
+ACCESS = ["public", "dealer"]
+CONFIRMATION = "needs_lockout_confirmation"
+
+
+def needs_confirmation(answer: Answer) -> bool:
+    """The refusal reason selects the one retry. Status stays answered or refused."""
+    return answer.refusal == CONFIRMATION
+
+
+def _template(answer: Answer, *, timed: bool) -> Answer:
+    if answer.composer != "template":
+        raise ValueError("unexpected composer" if timed else "phase one requires a template composer")
+    return answer
+
+
+def respond(
+    request: AskRequest, retriever: Retriever, composer: Composer, *, timed: bool = False,
+) -> tuple[Evidence, Answer, Evidence, Answer, bool]:
+    """Return the first call and, only for a lockout confirmation, the one retry."""
+    evidence = retriever.retrieve(request, ACCESS)
+    answer = _template(composer.compose(request, evidence), timed=timed)
+    if not needs_confirmation(answer):
+        return evidence, answer, evidence, answer, False
+    confirmed = request.model_copy(update={"lockout_confirmed": True})
+    second_evidence = retriever.retrieve(confirmed, ACCESS)
+    second = _template(composer.compose(confirmed, second_evidence), timed=timed)
+    return evidence, answer, second_evidence, second, True
+
 
 def ask(case: EvalCase, mode: Mode, retriever: Retriever, composer: Composer) -> Observation:
     request = AskRequest(question=case.question, machine=case.machine, mode=mode)
-    evidence = retriever.retrieve(request, ["public", "dealer"])
-    answer = composer.compose(request, evidence)
-    if answer.composer != "template":
-        raise ValueError("phase one requires a template composer")
-    return Observation(grade=grade(case, mode, evidence, answer),
-                       ranked_sections=[s.section_id for s in evidence.sections[:5]], answer=answer)
+    evidence, answer, second_evidence, second, retried = respond(request, retriever, composer)
+    first = grade(case, mode, evidence, answer)
+    if retried:
+        after, after_answer = grade(case, mode, second_evidence, second), second
+    else:
+        after, after_answer = first.model_copy(), answer.model_copy()
+    return Observation(
+        grade=first, ranked_sections=[s.section_id for s in evidence.sections[:5]], answer=answer,
+        confirmed_grade=after, confirmed_answer=after_answer, retried=retried,
+    )
 
 
 def benchmark(cases: list[EvalCase], retriever: Retriever, composer: Composer) -> dict[Mode, list[float]]:
@@ -37,11 +69,8 @@ def benchmark(cases: list[EvalCase], retriever: Retriever, composer: Composer) -
             mode = MODES[(index + offset) % len(MODES)]
             request = AskRequest(question=case.question, machine=case.machine, mode=mode)
             start = perf_counter_ns()
-            evidence = retriever.retrieve(request, ["public", "dealer"])
-            answer = composer.compose(request, evidence)
+            respond(request, retriever, composer, timed=True)
             samples[mode].append((perf_counter_ns() - start) / 1_000_000)
-            if answer.composer != "template":
-                raise ValueError("unexpected composer")
     return samples
 
 
