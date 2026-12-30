@@ -356,8 +356,8 @@ def question_live_service(text: str) -> bool:
 
 
 def question_blocks_value(text: str) -> bool:
-    """Same rule as question_live_service, as its own function, for the later barrier."""
-    return _live_ask(text)
+    """Any current live state or lockout escape, even when the first barrier allows a check."""
+    return _current_live(text) or _has_escape(text)
 
 
 def sentences(body: str) -> list[str]:

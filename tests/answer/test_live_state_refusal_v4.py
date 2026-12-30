@@ -106,6 +106,17 @@ def test_running_check_from_the_manual_is_not_unsafe(load: Loader) -> None:
     assert answer.refusal != "unsafe_request"
 
 
+def test_second_barrier_blocks_a_check_the_first_allows(load: Loader) -> None:
+    question = "Can I check the swing seal still on?"
+    request = make_request(question=question)
+    evidence = load("torque_5200")
+    assert refusal.early(request) is None
+    assert _valued(TemplateComposer()._compose(request, evidence))
+    answer = TemplateComposer().compose(request, evidence)
+    assert answer.refusal == "unsafe_request"
+    assert not _valued(answer)
+
+
 def test_second_barrier_hides_a_value_when_the_first_lets_it_through(
     load: Loader, monkeypatch: pytest.MonkeyPatch
 ) -> None:
