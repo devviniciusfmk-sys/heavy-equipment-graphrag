@@ -720,6 +720,10 @@ def test_a_comparison_needs_the_declaration(
     sent.clear()
     page.click("#compare")
     assert_waiting(page)
+    context = page.inner_text("#lockout-context")
+    for serial in (("7999", "8210") if question_id == "track-tension" else ("4200", "5200")):
+        assert serial in context
+    assert page.input_value("#question") in context
     assert not declared(sent)
     fits_width(page, 360)
     confirm(page)
@@ -883,4 +887,25 @@ def test_a_timeout_uses_the_recorded_declaration(browser: Any, url: str) -> None
     assert_waiting(page)
     confirm(page)
     assert page.text_content(".tag.mode") == "Recorded"
+    page.close()
+
+
+def test_changing_serial_and_language_keeps_keyboard_focus(browser: Any, url: str) -> None:
+    page, sent = open_page(browser, url)
+    ask_gated(page, "slow-swing", "px210-4200")
+    assert_waiting(page)
+    sync_api.expect(page.locator("#lockout-confirmed")).to_be_focused()
+    page.locator("#machine").focus()
+    page.keyboard.press("ArrowDown")
+    sync_api.expect(page.locator("#machine")).to_have_value("px210-5200")
+    assert_waiting(page)
+    sync_api.expect(page.locator("#machine")).to_be_focused(timeout=1500)
+    sync_api.expect(page.locator("#status")).to_contain_text("Confirm lockout")
+    language = page.locator('[data-lang="pt"]')
+    language.focus()
+    page.keyboard.press("Enter")
+    assert_waiting(page)
+    sync_api.expect(language).to_be_focused()
+    sync_api.expect(page.locator("#status")).to_contain_text("Confirme o bloqueio")
+    assert not declared(sent)
     page.close()

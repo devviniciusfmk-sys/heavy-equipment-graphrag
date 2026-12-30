@@ -164,7 +164,9 @@ async function run(mode = state.mode) {
   if (view.some(item => item.kind === 'lockout'))
     state.gate = { token: current, question: state.asked, mode, items: view }
   render()
-  $('status').textContent = notice || t('Result updated', 'Resultado atualizado')
+  $('status').textContent = state.gate
+    ? [notice, t('Confirm lockout to see the answer.', 'Confirme o bloqueio para ver a resposta.')].filter(Boolean).join(' ')
+    : notice || t('Result updated', 'Resultado atualizado')
 }
 
 async function confirmLockout() {
@@ -355,8 +357,11 @@ function body(item, paired) {
 }
 
 function lockoutStep() {
+  const question = presetFor(state.asked)[page.lang]
+  const machines = state.gate.items.map(item => versionLabel(item.version)).join(' / ')
   return h('section', { class: 'lockout', 'aria-labelledby': 'lockout-title' },
     h('h2', { id: 'lockout-title' }, t('Confirm machine lockout', 'Confirme o bloqueio da máquina')),
+    h('p', { id: 'lockout-context' }, question, h('br'), machines),
     h('p', { id: 'lockout-why' }, t(
       'The value appears only after you confirm.',
       'O valor só aparece depois que você confirma.')),
@@ -364,7 +369,7 @@ function lockoutStep() {
       'This demo does not check the machine. It only records what you declare.',
       'Esta demonstração não verifica a máquina. Só registra o que você declara.')),
     h('label', { class: 'lock', for: 'lockout-confirmed' },
-      h('input', { type: 'checkbox', id: 'lockout-confirmed', autocomplete: 'off', 'aria-describedby': 'lockout-why lockout-demo' }),
+      h('input', { type: 'checkbox', id: 'lockout-confirmed', autocomplete: 'off', 'aria-describedby': 'lockout-context lockout-why lockout-demo' }),
       h('span', {}, t(
         'The machine is shut down, locked out and depressurised.',
         'A máquina está desligada, bloqueada e despressurizada.'))),
@@ -379,7 +384,8 @@ function bindLockout() {
   show.disabled = true
   box.addEventListener('change', () => { show.disabled = !box.checked })
   show.addEventListener('click', confirmLockout)
-  if (document.activeElement !== box && document.activeElement !== show) box.focus()
+  // Only move focus when the user explicitly opened the result and stayed there.
+  if (document.activeElement === $('result')) box.focus()
 }
 
 function renderResult() {
