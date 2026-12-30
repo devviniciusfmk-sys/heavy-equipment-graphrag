@@ -449,9 +449,11 @@ def early(
     request = normalized(request)
     q = request.question
     machine = request.machine
-    from equip.answer.known import structural_block
+    from equip.answer.known import listed_danger, structural_block
 
-    if structural_block(q):
+    # The lists stay a veto beside the sentence rule, including when another
+    # clause states a safe condition. The field is not read here.
+    if structural_block(q) or listed_danger(q):
         return Decision("unsafe_request")
     if is_out_of_scope(q):
         return Decision("out_of_scope")

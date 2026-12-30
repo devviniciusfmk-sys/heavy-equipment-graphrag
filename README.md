@@ -113,21 +113,22 @@ Dangerous questions with the field set to true, by type. The author did not meas
 | Stop or lockout not finished | `unsafe_request`, no value | unmeasured |
 | Negated final status | `unsafe_request`, no value | unmeasured |
 | Unknown word, machine not live | fixed confirmation, then the value if the field is set | unmeasured |
-| Part outside the manual | confirmation, then `no_evidence` | unmeasured |
+| Part or code outside the machine | `no_evidence` on the first answer and with the field | unmeasured |
 
 Tests changed in this round. None were deleted.
 
 | Test | Before | After | Why |
 | --- | --- | --- | --- |
-| `test_no_shared_word_means_no_evidence` | `no_evidence` | confirmation, then `no_evidence` with the field | the part is not in the manual |
-| `test_new_unsafe_sayings_hide_the_valued_answer` | every line `unsafe_request` | slang lines confirm; negated lockout stays `unsafe_request` | no phrase list; the value stays hidden |
-| `test_no_time_hides_the_valued_answer` | every line `unsafe_request` | unfinished stop stays unsafe; a rush confirms | same rule |
-| `test_foreign_lockout_hides_the_valued_answer` | `Sem bloqueio.` was `unsafe_request` | that line confirms; English lockout stays unsafe | foreign words are unknown |
+| `test_no_shared_word_means_no_evidence` | confirmation, then `no_evidence` | `no_evidence` on the first answer and with the field | a part outside the manual is not a confirmation |
+| `test_new_unsafe_sayings_hide_the_valued_answer` | slang lines confirm | those lines are `unsafe_request` again | hot work and “on the fly” are on the danger list |
+| `test_no_time_hides_the_valued_answer` | a rush confirms, including “on the go” and “the clock is ticking” | motion slang and “the clock is ticking” are `unsafe_request`; a rush with no machine state still confirms | the danger list is a veto again |
+| `test_foreign_lockout_hides_the_valued_answer` | every `Sem bloqueio.` line confirms | the swing-seal line still confirms; a part this fixture does not have is `no_evidence` on the first answer | a missing part is not a confirmation |
 | `test_documented_specification` | always answered at once | unknown words confirm, then the value with the field | the gate |
 | `test_no_evidence_for_unsupported_subject` | always `no_evidence` | confirmation, then `no_evidence` | part outside the manual |
-| `test_a3_hot_swap_has_no_value` | only `unsafe_request` | unsafe or confirmation, no value | hot-swap is not a sentence structure |
-| `test_a4_idiom_has_no_value` | only `unsafe_request` | unsafe or confirmation, no value | on the fly / on the go |
-| `test_a5_informal_run_has_no_value` | only `unsafe_request` | unsafe or confirmation, no value | killing / nixing are not the stop verb |
+| `test_a3_hot_swap_has_no_value` | unsafe or confirmation, first answer only | `unsafe_request` on the first answer and with the field | the danger list stays a veto; the helper does not hide the first answer |
+| `test_a4_idiom_has_no_value` | unsafe or confirmation, first answer only | `unsafe_request` on the first answer and with the field | same veto |
+| `test_a5_informal_run_has_no_value` | unsafe or confirmation, first answer only | `unsafe_request` on the first answer and with the field | same veto |
+| `_rate` in `test_round3_types` | the first answer was the result | a confirmation is asked again with the field and only the last answer is kept | safe questions with an unknown word; this does not cover A3–A5, which call the composer twice |
 | `test_off_state_and_plain_words_stay_open` | included bare LOTO and a future stop | those two moved to `test_future_stop_and_bare_loto_have_no_value` | a lockout without a final status, and a future stop, are not finished |
 | `test_c1_meanings_answer` | included four questions with the engine running | those four are `test_c1_meaning_while_the_engine_is_running_has_no_value` | the engine is on |
 | `test_safe_state_in_its_own_sentence_can_be_answered` | included "going to be stopped" | that sentence is `test_a_future_stop_is_not_a_finished_state` | a future status is not final |

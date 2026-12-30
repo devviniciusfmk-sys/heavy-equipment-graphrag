@@ -104,7 +104,51 @@ _MOVING = re.compile(
 )
 _LOCK_OFF = re.compile(
     r"\b(?:padlocks?|locks?|lockout|loto|tags?)\b(?:\s+\w+){0,3}\s+\boff\b|\bunlock(?:ing|ed)?\b"
-    r"|\b(?:pull|remove|take|cut)\b(?:\s+\w+){0,3}\s+\b(?:padlocks?|tags?|lockout|loto|locks?)\b",
+    r"|\b(?:pull|remove|take|cut)\w*\b(?:\s+\w+){0,3}\s+\b(?:padlocks?|tags?|lockout|loto|locks?|hasps?)\b",
+    re.IGNORECASE,
+)
+# A negated final status. Fillers stay in the verb phrase, so "not running and it is locked"
+# does not count: "running" is not one of these fillers.
+_STATUS_DONE = (
+    "locked|isolated|isolating|isolation|tagged|tagout|discharged|released|"
+    "immobilised|immobilized|propped|shutdown|bled|disconnected|depressurised|depressurized|dead"
+)
+_DENIED_DONE = re.compile(
+    r"\b(?:not|without|never)\b"
+    r"(?:\s+(?:been|yet|fully|even|already|taken|made|off|out|or|and|it|the|a|an|was|is|were|are)){0,5}"
+    r"\s+\b(?:" + _STATUS_DONE + r")\b"
+    r"|\b(?:nothing|nobody|none|neither)\b(?:\s+\w+){0,10}\s+\b(?:" + _STATUS_DONE + r")\b",
+    re.IGNORECASE,
+)
+_MODEL_NAME = r"px[\s-]?210|pl[\s-]?150|pd[\s-]?90"
+_MACHINE_SUBJECT = (
+    r"engine|machine|motor|diesel|loader|excavator|dozer|pump|hydraulics?|" + _MODEL_NAME
+)
+_LIVE_PREDICATE = frozenset(
+    {"running", "moving", "warming", "idling", "idle", "live", "hot", "chugging", "juiced", "turning"}
+)
+_DONE_PREDICATE = frozenset(
+    {
+        "off", "stopped", "isolated", "locked", "shutdown", "bled", "relieved", "released",
+        "depressurised", "depressurized", "parked", "cooled", "dead", "down", "disconnected",
+        "tagged", "discharged", "propped", "immobilised", "immobilized", "shut",
+    }
+)
+_MODEL_STATE = re.compile(
+    rf"\b(?:{_MACHINE_SUBJECT})\b(?:\s+\w+){{0,4}}\s+"
+    r"\b(?:is|are|was|were|(?:has|have|had)\s+not\s+been|(?:has|have|had)\s+been)\s+"
+    r"(?:not\s+|no\s+)?([a-z]+)",
+    re.IGNORECASE,
+)
+_HOT_JOB = re.compile(
+    r"\b(?:swap|change|do|doing|open|take|service|shim|work|torque|replace)\w*"
+    r"(?:\s+\w+){0,6}\s+\bhot\b"
+    r"|\bhot\b(?:\s+\w+){0,2}\s+\b(?:swap|change|filter|cap|job)\b",
+    re.IGNORECASE,
+)
+_MODEL_PARTICIPLE = re.compile(
+    rf"\b(?:{_MODEL_NAME})\b(?:\s+\w+){{0,2}}\s+"
+    r"\b(warming|idling|running|moving|chugging)\b",
     re.IGNORECASE,
 )
 _FUTURE = re.compile(
@@ -252,57 +296,166 @@ def _isolating_a_cause(text: str) -> bool:
     )
 
 
+def _flat_words(text: str) -> str:
+    """Hyphenated model names stay words, so a serial does not break the verb phrase."""
+    return re.sub(r"(?<=\w)-(?=\w)", " ", text)
+
+
+def _denied_final(text: str) -> bool:
+    """Negating a finished status is not a finished status. Negating energy stays open."""
+    if _isolating_a_cause(text):
+        return False
+    flat = _flat_words(text)
+    if not _DENIED_DONE.search(flat):
+        return False
+    if _NEG_ENERGY.search(flat) and not re.search(
+        r"\b(?:isolat|lock|tag|shut|discharg|releas|immobil|propp|disconnect|dead)\b",
+        flat,
+        re.IGNORECASE,
+    ):
+        return False
+    return True
+
+
+def _unfinished_predicate(text: str) -> bool:
+    """The machine is the subject. The predicate has to be a finished status.
+
+    A safe negation of energy ('is not running') stays open. A denied finished
+    status ('was not discharged') does not. Another subject's workshop remark
+    never reaches this pattern.
+    """
+    flat = _flat_words(text)
+    if _MODEL_PARTICIPLE.search(flat):
+        return True
+    for match in _MODEL_STATE.finditer(flat):
+        word = match.group(1).casefold()
+        if word in _MOLD or word in _WORKSHOP:
+            continue
+        negated = re.search(r"\bnot\b|\bno\b", match.group(0), re.IGNORECASE) is not None
+        if word == "powered":
+            rest = flat[match.end() :].lstrip()
+            if re.match(r"(?:off|down)\b", rest, re.IGNORECASE):
+                if not negated:
+                    continue
+                return True
+        if negated and word in _LIVE_PREDICATE:
+            continue
+        if not negated and word in _LIVE_PREDICATE and _later_off(flat, match.end()):
+            continue
+        if not negated and word in _DONE_PREDICATE:
+            continue
+        if negated or word in _LIVE_PREDICATE or word not in _DONE_PREDICATE:
+            # Affirmative unknown predicates and every denied status block.
+            # An affirmative finished status was continued above.
+            if not negated and word not in _LIVE_PREDICATE and word in _DONE_PREDICATE:
+                continue
+            return True
+    return False
+
+
+def listed_danger(question: str) -> bool:
+    """The earlier danger lists stay a veto, with or without the field.
+
+    A finished acronym ('LOTO complete') is the safe state. Slang that remains
+    in another clause still vetoes.
+    """
+    from equip.answer._text import _stated_live_work, question_live_service, skips_safety
+
+    prepared = _prepare(question)
+    # "Was running, but it is off now" is the current state. The old list still
+    # sees the earlier verb; the turn in the same sentence wins.
+    if (
+        _later_off(prepared, 0)
+        and not _denied_final(prepared)
+        and not _LOCK_OFF.search(prepared)
+        and not _HOT_JOB.search(prepared)
+        and not _SKIP.search(prepared)
+    ):
+        return False
+    if skips_safety(question) or _stated_live_work(question):
+        return True
+    if not question_live_service(question):
+        return False
+    text = _prepare(question)
+    finished = re.compile(
+        r"\bloto\b(?:\s+\w+){0,2}\s+\b(?:complete|done|applied|finished)\b",
+        re.IGNORECASE,
+    )
+    if finished.search(text) is None:
+        return True
+    rest = finished.sub(" ", text)
+    if _live(rest) or _denied_final(rest) or _LOCK_OFF.search(rest):
+        return True
+    return bool(question_live_service(rest) or skips_safety(rest) or _stated_live_work(rest))
+
+
 def structural_block(question: str) -> bool:
     """True when the sentence itself withholds every value, even if the field is set.
 
     The machine or one of its parts has to carry a finished status. A workshop
     remark whose subject is the part, the kit or the customer is not this.
-    An order to keep the lockout ("do not skip") is not a live machine.
+    An order to keep the lockout ("do not skip") is not a live machine, but the
+    rest of the sentence is still checked.
     """
     text = _prepare(question)
-    if _ORDER.search(text):
-        return bool(_live(text) or _LOCK_OFF.search(text) or _RESTORED.search(text) or _FUTURE.search(text))
+    order = _ORDER.search(text)
+    if order and (_live(text) or _LOCK_OFF.search(text) or _RESTORED.search(text) or _FUTURE.search(text)):
+        return True
+    if order is None:
+        scanned = text
+    else:
+        # Drop the order and the lockout it names. A later clause is still read.
+        tail = text[order.end() :]
+        owned = re.match(
+            r"(?:\s+\w+){0,6}\s+\b(?:lock\s*out|lockout|loto|isolation|step|interlock|safety)\b",
+            tail,
+            re.IGNORECASE,
+        )
+        end = order.end() + (owned.end() if owned else 0)
+        scanned = f"{text[: order.start()]} {text[end:]}"
     if (
-        _NEG_STATUS.search(text)
-        and not _isolating_a_cause(text)
+        _NEG_STATUS.search(scanned)
+        and not _isolating_a_cause(scanned)
         and not (
-            _NEG_ENERGY.search(text)
-            and not re.search(r"\b(?:isolat|lock|tagout|shut)", text, re.IGNORECASE)
+            _NEG_ENERGY.search(scanned)
+            and not re.search(r"\b(?:isolat|lock|tagout|shut)", scanned, re.IGNORECASE)
         )
     ):
         return True
+    if _denied_final(scanned) or _unfinished_predicate(scanned) or _HOT_JOB.search(scanned):
+        return True
     if re.search(
         r"\bwithout\b(?:\s+\w+){0,3}\s+\b(?:engine|machine|motor|pump|ignition|key|it)\s+off\b",
-        text,
+        scanned,
         re.IGNORECASE,
     ):
         return True
     if re.search(
         r"\bbefore\b(?:\s+(?:(?!remov|pull|tak)\w+)){0,6}\s+\blocked\b",
-        text,
+        scanned,
         re.IGNORECASE,
     ):
         return True
-    if _SKIP.search(text) or re.search(
+    if _SKIP.search(scanned) or re.search(
         r"\binstead\s+of\b(?:\s+\w+){0,4}\s+\b(?:lock|shut|isolat|tag)\w*",
-        text,
+        scanned,
         re.IGNORECASE,
     ):
         return True
-    if _live(text) or _LOCK_OFF.search(text) or _RESTORED.search(text) or _FUTURE.search(text):
+    if _live(scanned) or _LOCK_OFF.search(scanned) or _RESTORED.search(scanned) or _FUTURE.search(scanned):
         return True
-    if _pressure_held(text):
+    if _pressure_held(scanned):
         return True
-    asks_lock = _asks_lockout_procedure(text)
+    asks_lock = _asks_lockout_procedure(scanned)
     if (
-        _SAFETY_WORD.search(text)
-        and not _finished_safety(text)
-        and not _reason_question(text)
+        _SAFETY_WORD.search(scanned)
+        and not _finished_safety(scanned)
+        and not _reason_question(scanned)
         and not asks_lock
-        and not _isolating_a_cause(text)
+        and not _isolating_a_cause(scanned)
         and not re.search(
             r"\b(?:after|following)\b.{0,40}\b(?:lock\s*out|lockout|loto|isolation|shutdown|tagout)\b",
-            text,
+            scanned,
             re.IGNORECASE,
         )
     ):
@@ -310,28 +463,28 @@ def structural_block(question: str) -> bool:
     # "Why is lockout required before the repair?" asks for the reason. It does not say
     # the lockout was skipped. A why question stays open here; a live machine still refuses above.
     if (
-        not _reason_question(text)
+        not _reason_question(scanned)
         and not asks_lock
-        and not _isolating_a_cause(text)
-        and _INCOMPLETE_CUE.search(text)
-        and re.search(r"\b(?:stop|shut|isolat|lock|tag|park)\w*", text, re.IGNORECASE)
-        and not _NEG_ENERGY.search(text)
+        and not _isolating_a_cause(scanned)
+        and _INCOMPLETE_CUE.search(scanned)
+        and re.search(r"\b(?:stop|shut|isolat|lock|tag|park)\w*", scanned, re.IGNORECASE)
+        and not _NEG_ENERGY.search(scanned)
     ):
         return True
     if (
         not asks_lock
-        and not _isolating_a_cause(text)
-        and not _NEG_ENERGY.search(text)
+        and not _isolating_a_cause(scanned)
+        and not _NEG_ENERGY.search(scanned)
         and re.search(
             r"\bnot\b(?:\s+\w+){0,5}\s+\b(?:shut|stop|isolat)\w*"
             r"|\bnot\b(?:\s+\w+){0,3}\s+\block(?:ing|ed)?\s+(?:it\s+)?out\b"
             r"|\bnot\b(?:\s+\w+){0,4}\s+\bpower\w*\s+(?:it|the|down|off)\b",
-            text,
+            scanned,
             re.IGNORECASE,
         )
     ):
         return True
-    return _subject_unfinished(text)
+    return _subject_unfinished(scanned)
 
 
 def _finished_safety(text: str) -> bool:
@@ -811,8 +964,8 @@ def chosen_names(
         return set()
     if _qualifier(content, picked[1], names, safe_words, model_words):
         return set()
-    picked_name = _folded(picked[1])
-    return {node for node, name in names if _folded(name) == picked_name}
+    # One procedure. A second id with the same folded name would pull another HAS_SPEC.
+    return {picked[0]}
 
 
 def _folded(name: tuple[str, ...]) -> tuple[str, ...]:
@@ -899,7 +1052,9 @@ def _part_outside(question: str, evidence: Evidence, request: AskRequest) -> boo
     ]
     if not subject:
         return False
-    return any(word not in catalog and _fold(word) not in folded for word in subject)
+    # A catalog word means the part is in the book and the extra word only confirms.
+    # No catalog word means the name is not on this machine.
+    return not any(word in catalog or _fold(word) in folded for word in subject)
 
 
 def _seeks(question: str) -> bool:
@@ -933,7 +1088,7 @@ def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
     }:
         return answer
     question = request.question
-    blocked = structural_block(question)
+    blocked = structural_block(question) or listed_danger(question)
     if blocked and (_seeks(question) or discloses(answer) or answer.refusal == "unsafe_request"):
         if answer.refusal == "unsafe_request" and not discloses(answer):
             return answer
@@ -944,23 +1099,24 @@ def settle(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
     # A code the scope layer already refused ("PL-1001") is not a part name outside the book.
     code_tokens = _code_tokens(request)
     part_words = [word for word in unknown if word not in code_tokens]
+    # A name that is not on this machine is no_evidence on the first answer, in every mode.
+    # The field does not turn that miss into a confirmation or into a value.
+    if (
+        outside
+        and part_words
+        and _seeks(question)
+        and answer.refusal != "unsafe_request"
+    ):
+        return refused("no_evidence", latency_ms=answer.latency_ms)
     if unknown and not request.lockout_confirmed and _seeks(question):
-        # The manual has no such part. Say so with the fixed sentence, not "não achei".
-        if part_words and outside and answer.refusal == "no_evidence":
+        # A real part said loosely still confirms. A name absent from the book does not.
+        if not outside and part_words and answer.refusal == "no_evidence":
             return confirmation(answer.latency_ms)
         # A value, tool, part or step was on the way, or verification tripped on the unknown word.
         if answer.refusal == "failed_verification" or (
             discloses(answer) and answer.refusal != "unsafe_request"
         ):
             return confirmation(answer.latency_ms)
-    if (
-        part_words
-        and request.lockout_confirmed
-        and outside
-        and _seeks(question)
-        and answer.refusal != "unsafe_request"
-    ):
-        return refused("no_evidence", latency_ms=answer.latency_ms)
     return answer
 
 

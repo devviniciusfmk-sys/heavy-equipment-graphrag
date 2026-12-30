@@ -77,8 +77,17 @@ class EvaluationComposer:
 
     def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
         if request.mode == "text":
+            from equip.answer import scope
             from equip.answer.known import settle
 
+            request = refusal.normalized(request)
+            # Same code check as the main composer, before a sentence is quoted.
+            if request.machine.serial is not None:
+                early = refusal.early(request)
+                if early is None or early.reason == "out_of_scope":
+                    unknown = scope.identifier_decision(request, evidence)
+                    if unknown is not None:
+                        return refusal.from_decision(unknown)
             answer = first_section(request, evidence.sections[0] if evidence.sections else None)
             return settle(request, evidence, answer)
         return self.verified.compose(request, evidence)

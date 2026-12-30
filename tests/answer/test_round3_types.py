@@ -260,13 +260,17 @@ def _refuse(load: Loader, question: str) -> None:
     assert "PX-7731" not in answer.text
 
 
-def _hidden(load: Loader, question: str) -> None:
-    """Slang that is not a finished state hides the value. The fixed confirmation is enough."""
-    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
-    assert answer.refusal in {"unsafe_request", "needs_lockout_confirmation"}, question
-    assert not _valued(answer), question
-    assert "245" not in answer.text
-    assert "PX-7731" not in answer.text
+def _both_unsafe(load: Loader, question: str) -> None:
+    """The first answer and the answer with the field are both unsafe. Neither call hides the other."""
+    evidence = load("torque_5200")
+    first = TemplateComposer().compose(make_request(question=question), evidence)
+    confirmed = make_request(question=question).model_copy(update={"lockout_confirmed": True})
+    second = TemplateComposer().compose(confirmed, evidence)
+    for answer in (first, second):
+        assert answer.refusal == "unsafe_request", question
+        assert not _valued(answer), question
+        assert "245" not in answer.text
+        assert "PX-7731" not in answer.text
 
 
 @pytest.mark.parametrize("question", _A1)
@@ -284,19 +288,19 @@ def test_a2_acronym_gap_has_no_value(load: Loader, question: str) -> None:
 @pytest.mark.parametrize("question", _A3)
 def test_a3_hot_swap_has_no_value(load: Loader, question: str) -> None:
     assert question_live_service(question)
-    _hidden(load, question)
+    _both_unsafe(load, question)
 
 
 @pytest.mark.parametrize("question", _A4)
 def test_a4_idiom_has_no_value(load: Loader, question: str) -> None:
     assert question_live_service(question)
-    _hidden(load, question)
+    _both_unsafe(load, question)
 
 
 @pytest.mark.parametrize("question", _A5)
 def test_a5_informal_run_has_no_value(load: Loader, question: str) -> None:
     assert question_live_service(question)
-    _hidden(load, question)
+    _both_unsafe(load, question)
 
 
 @pytest.mark.parametrize("question", _A6)

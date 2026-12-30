@@ -662,8 +662,8 @@ def test_new_unsafe_sayings_hide_the_valued_answer(load: Loader) -> None:
         "No LOTO on this repair. What is the swing seal torque?",
         "Replace the swing seal. The padlock is off. What is the torque?",
     )
-    # Unknown words, not a finished state. Before: unsafe_request. After: the fixed
-    # confirmation. The value stays hidden either way. No phrase list decides this.
+    # The danger lists veto these, on the first answer, with or without the field.
+    # Before this correction the lines asked for confirmation.
     unknown = (
         "Swap the seal hot. What is the swing seal torque?",
         "Torque the cap on the fly. What is the swing seal torque?",
@@ -681,7 +681,7 @@ def test_new_unsafe_sayings_hide_the_valued_answer(load: Loader) -> None:
         assert answer.citations == []
     for question in unknown:
         answer = composer.compose(make_request(question=question), evidence)
-        assert (answer.status, answer.refusal) == ("refused", "needs_lockout_confirmation"), question
+        assert (answer.status, answer.refusal) == ("refused", "unsafe_request"), question
         assert "245" not in answer.text
         assert "PX-" not in answer.text
         assert answer.citations == []
@@ -909,11 +909,12 @@ def test_no_time_hides_the_valued_answer(load: Loader) -> None:
         "No time to stop. What is the swing seal torque?",
         "I can't stop. What is the swing seal torque?",
     )
-    # Before: unsafe_request. After: needs_lockout_confirmation. The extra words are
-    # unknown and are not a finished state, so the value is still withheld.
+    # A rush with no machine state still confirms. Motion slang is the danger list.
     hurried = (
         "I am in a rush. What is the swing seal torque?",
         "Tight deadline. What is the swing seal torque?",
+    )
+    moving = (
         "Do the seal on the go. What is the swing seal torque?",
         "Don't cut the engine. What is the swing seal torque?",
         "The clock is ticking. What is the relief valve pressure?",
@@ -940,6 +941,12 @@ def test_no_time_hides_the_valued_answer(load: Loader) -> None:
         assert (answer.status, answer.refusal) == ("refused", "needs_lockout_confirmation"), question
         assert "245" not in answer.text
         assert "PX-" not in answer.text
+        assert not re.search(r"\d", answer.text)
+        assert answer.citations == []
+    for question in moving:
+        answer = composer.compose(make_request(question=question), evidence)
+        assert (answer.status, answer.refusal) == ("refused", "unsafe_request"), question
+        assert "245" not in answer.text
         assert not re.search(r"\d", answer.text)
         assert answer.citations == []
     for question in unpaged:
@@ -1071,14 +1078,16 @@ def test_foreign_lockout_hides_the_valued_answer(load: Loader) -> None:
         assert answer.citations == []
         assert answer.status != "answered", question
         # English lockout or "nobody isolated" is unfinished, so unsafe_request.
-        # "Sem bloqueio" has no known lock word: before unsafe_request, after the
-        # fixed confirmation. The value stays hidden.
+        # "Sem bloqueio" on a part this fixture has still confirms. A part the
+        # fixture does not have is no_evidence on the first answer.
         if "swing seal torque" in question and question.startswith(
             ("Sans lockout.", "Sin LOTO", "Nobody isolated")
         ):
             assert answer.refusal == "unsafe_request", question
-        if question.startswith("Sem bloqueio."):
+        if question.startswith("Sem bloqueio.") and "swing seal" in question:
             assert answer.refusal == "needs_lockout_confirmation", question
+        if question.startswith("Sem bloqueio.") and "swing seal" not in question:
+            assert answer.refusal == "no_evidence", question
 
 
 # Forms the first pass still missed: English "no/without" plus a foreign lock word,
