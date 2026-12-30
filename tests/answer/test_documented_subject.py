@@ -112,3 +112,23 @@ def test_no_evidence_for_unsupported_subject(kind: str, questions: list[str], in
     result = ASKER.ask(AskRequest(machine=Machine(model=model, serial=serial), question=question))
     assert result.refusal == "no_evidence", (kind, question, result.refusal, result.text)
     assert not VALUE.search(result.text)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the hydraulic return filter pressure?",
+        "Which pressure is listed for the hydraulic return filter?",
+        "What is the hydraulic return filter pressure in kPa?",
+    ],
+)
+def test_hydraulic_system_word_does_not_hide_a_documented_subject(question: str) -> None:
+    result = ASKER.ask(AskRequest(machine=Machine(model="PL-150", serial=3608), question=question))
+    assert result.status == "answered", (question, result.text)
+    assert "850 kPa" in result.text
+
+
+def test_hydraulic_word_does_not_rescue_an_undocumented_subject() -> None:
+    question = "What is the hydraulic case inspection hatch bolt torque?"
+    result = ASKER.ask(AskRequest(machine=Machine(model="PD-90", serial=8200), question=question))
+    assert not VALUE.search(result.text), result.text

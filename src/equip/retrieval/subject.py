@@ -107,4 +107,5 @@ def direct_subject(question: str) -> set[str]:
     words = re.sub(r"\s+of\s+(?:the\s+)?", " ", noun.casefold()).replace("-", " ").split()
     if any(not w.isalpha() or (w in _BOUNDARY and form(w) != "bolt") for w in words):
         return set()
-    return {form(w) for w in words}
+    # Every circuit here is hydraulic: the word alone does not name a variant.
+    return {form(w) for w in words if w != "hydraulic" or len(words) < 2}
