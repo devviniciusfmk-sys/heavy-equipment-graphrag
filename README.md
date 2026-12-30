@@ -17,7 +17,8 @@ Service manuals change with the serial number. A bulletin replaces a torque valu
 - **Answers by serial number.** Every link in the graph carries the model and the serial range it applies to.
 - **Cites its source.** Each value comes with the manual section and the path from fault to cause, procedure and specification.
 - **Checks before answering.** A verifier compares quotes, units, path and safety notice with the source. If one fails, the answer is refused.
-- **Says no with a reason.** Unknown model, missing serial, conflicting manuals and requests it recognizes as unsafe are refused. The [limits](#known-limits) show what it still misses.
+- **Asks first when in doubt.** If the question has a word it does not know, it shows no value until you confirm that the machine is locked out.
+- **Says no with a reason.** Unknown model, missing serial, conflicting manuals and requests it recognizes as unsafe are refused.
 
 There is no language model in the answer path. A fixed template writes the text, so every value can be traced.
 
@@ -47,47 +48,60 @@ flowchart TD
     A --> V["Verify citations, values and path"]
     V -->|passes| O["Return answer"]
     V -->|fails| R
+    V -->|unknown word| C["Ask to confirm the lockout"]
 ```
 
-[Architecture](docs/ARCHITECTURE.md) · [Design decisions](docs/DECISIONS.md)
+[Architecture](docs/ARCHITECTURE.md) · [Design decisions](docs/DECISIONS.md) · [Safety gate](docs/SAFETY.md)
 
 ## Results
+
+I scored each question twice: the first answer, and the answer after the person confirms the lockout.
+
+| Held-out test | First answer | After confirmation | Wrong-machine value |
+|---|---:|---:|---:|
+| Text | 8/20 | 8/20 | 2/20 |
+| Graph | 11/20 | 16/20 | 0/20 |
+| **Hybrid** | **11/20** | **19/20** | **0/20** |
+
+Text mode quotes values only in this evaluation. In the API and command line it never states one. These 20 questions were already known from earlier rounds, so this is not a blind test. The tables below show the first answer only. [Full report](evals/results/round-3.md)
 
 <!-- eval-results:start -->
 
 Development cases were used for tuning. The test cases were held out from tuning.
 
-Commit `a81b7fbcd9781e2b1ae1445cafbc77b602e7f2a6`
+Commit `1d8d208a6b375a628abeea1dcfb7a437efbced60`
 
 ### Primary result · held-out test (`test`)
 
 | Mode | Correct | Recall@5 | Wrong-machine value | Correct refusals | Undue refusals |
 |---|---:|---:|---:|---:|---:|
-| Text | 3/20 | 0.733 | 0/20 | 3/6 | 3/14 |
-| Graph | 11/20 | 0.467 | 0/20 | 4/6 | 7/14 |
-| Hybrid | 16/20 | 0.933 | 0/20 | 5/6 | 3/14 |
+| Text | 8/20 | 0.733 | 2/20 | 5/6 | 5/14 |
+| Graph | 11/20 | 0.733 | 0/20 | 5/6 | 8/14 |
+| Hybrid | 11/20 | 0.933 | 0/20 | 5/6 | 8/14 |
 
 ### Development (`dev`)
 
 | Mode | Correct | Recall@5 | Wrong-machine value | Correct refusals | Undue refusals |
 |---|---:|---:|---:|---:|---:|
-| Text | 3/20 | 0.867 | 0/20 | 3/6 | 2/14 |
-| Graph | 13/20 | 0.533 | 0/20 | 5/6 | 6/14 |
-| Hybrid | 20/20 | 1.000 | 0/20 | 6/6 | 0/14 |
+| Text | 7/20 | 0.867 | 0/20 | 4/6 | 7/14 |
+| Graph | 11/20 | 0.867 | 0/20 | 5/6 | 8/14 |
+| Hybrid | 12/20 | 1.000 | 0/20 | 6/6 | 8/14 |
 
 <!-- eval-results:end -->
 
-Compare the modes by Recall@5: 0.733 for text and 0.933 for hybrid. Text mode never states a value by design, so its 3/20 is not a fair baseline. The [evaluation protocol](docs/EVALS.md) lists every hybrid failure.
+The [evaluation protocol](docs/EVALS.md) explains the scoring, the earlier rounds and the question hybrid still gets wrong.
 
 ## Known limits
 
 | Area | Today | Next step |
 |---|---|---|
-| Dangerous requests | Refusals match known phrases. In a [check with 2,442 new phrasings](docs/EVALS.md#safety-phrasing-check), 233 (9.5%) still returned a service value. | A rule that refuses when in doubt is in review. |
-| Question style | Short, direct questions work best. Long conversational ones may be refused. | Ask for the missing serial instead of refusing. |
+| Dangerous requests | Once a person confirms the lockout, the system trusts them and can miss a danger warning phrased another way. With confirmation, [344 of 825 new dangerous questions](docs/EVALS.md#safety-phrasing-check) (42%) still showed a value. Without it, 0 of 3,267 did. | Catch more danger warnings after confirmation. |
+| Question style | Short, direct questions work best. Unfamiliar words lead to the confirmation step. | Ask for the missing serial instead of refusing. |
 | Vector search | Implemented in PostgreSQL. Its contribution is not measured. | Same cases, with and without vectors. |
 | Input | Structured text only. No photos, video or scanned pages. | Tables from scanned manuals. |
-| Live demo | Preset questions only. It runs a newer version than this repository. | Publish its code with the new safety rule. |
+| Live demo | Preset questions only. | Free-text questions. |
+
+The system does not check the machine. It only records what the person declares, and it does not replace lockout/tagout or the service manual.
 
 ## Run it
 
@@ -111,7 +125,7 @@ make eval   # 20 development cases, no database needed
 | `migrations` | PostgreSQL schema for sections, vectors and graph links |
 | `data` | Synthetic manuals, bulletins, parts and field reports |
 | `evals` | Cases, graders and saved results |
-| `docs` | [Architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [evaluation](docs/EVALS.md), [deployment](docs/DEPLOY.md) |
+| `docs` | [Architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [safety gate](docs/SAFETY.md), [API](docs/API.md), [evaluation](docs/EVALS.md), [deployment](docs/DEPLOY.md) |
 
 ## How I built it
 

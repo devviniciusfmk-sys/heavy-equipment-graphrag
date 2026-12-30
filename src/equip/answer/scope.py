@@ -24,15 +24,25 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from equip.answer._graph import code_of, steps
-from equip.answer.focus import _KIND_OF_ANSWER, _STOP, _split_negated, _stem, _without_machine
+from equip.answer.focus import (
+    _KIND_OF_ANSWER,
+    _STOP,
+    _lookup_text,
+    _split_negated,
+    _stem,
+    _without_machine,
+    _without_safe_state,
+)
 from equip.answer.refusal import Decision, model_re, normalize_question, serial_constraints
+from equip.retrieval.spec_terms import NATIVE_UNIT, label_terms, transpositions
+from equip.retrieval.subject import component_text
 from equip.schemas import Answer, AskRequest, Evidence
 
 # A letter-first code with a number: PL-1001, E08, PX-310, PC200, PX-210B, SB-99, PX-7731-A,
 # PD-1234567, ABCDE-123, ZX.90. "CAT 320" (capitals, one space, a number) is one too.
 CODE_RE = re.compile(
     # PD-1234567, SB1234567, ZX.90, PX/1001, PX_1001 (any case, one separator)
-    r"(?<![\w-])([A-Za-z]{1,6}[-./_]?\d{1,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2}"
+    r"(?<![\w-])([A-Za-z]{1,6}[-./_=]?\d{1,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2}"
     # PX 1001, PX:1001, PX#1001, PX (1001), E 99 (capitals, a space or a bracket in between)
     r"|(?:[A-Z]{2,6}|E)[\s:#(\[]{1,3}\d{2,12}(?:-[A-Za-z0-9]{1,6})*[A-Za-z]{0,2}"
     # P X 1001 (the letters apart)
@@ -376,11 +386,12 @@ def _asked_words(request: AskRequest) -> list[str]:
     ("cab bolt torque"), the object after it ("torque for the swing motor", "which part
     replaces cab") and the source ("in the 2019 manual"). Machine, serial and codes are out."""
     question = tidy_question(normalize_question(request.question))
-    wanted, _ = _split_negated(question)
+    subject, _ = _without_safe_state(question, request.machine.model or "")
+    wanted, _ = _split_negated(component_text(_lookup_text(subject), request.machine.model or ""))
     plain = CODE_RE.sub(" # ", wanted).casefold()
     plain = _without_machine(plain, [request.machine.model or ""])
     skip = _skipped()
-    tokens = _TOKEN_RE.findall(plain)
+    tokens = _TOKEN_RE.findall(NATIVE_UNIT.sub("#", plain))
 
     def content(word: str) -> bool:
         return (len(word) >= 3 or word.isdigit()) and word.isalnum() and _stem(word) not in skip
@@ -510,7 +521,33 @@ def unmatched_words(request: AskRequest, answer: Answer, original: Evidence) -> 
     """Level 2. The words that name what the question asks about and that the answer does not
     cover."""
     have = _haystack(answer, original)
-    return [w for w in _asked_words(request) if not _covered(w, have)][:MAX_WORDS]
+    asked = _asked_words(request)
+    missing = [word for word in asked if not _covered(word, have)]
+    if not missing:
+        return []
+
+    # A spelling repair needs an exact, independent subject word from the same
+    # cited specification. Never use scattered words from the entire manual.
+    spec_sections = {s.section_id for s in steps(answer.paths) if s.rel == "HAS_SPEC"}
+    cited = {c.section_id for c in answer.citations} & spec_sections
+    labels = [label_terms(sec.heading) for sec in original.sections if sec.section_id in cited]
+    exact = set(asked) - set(missing)
+    missing = [
+        word for word in missing
+        if not any(exact & label and len(transpositions(word) & label) == 1 for label in labels)
+    ]
+    # "swing motor" is one part. The line for swing already names it.
+    missing = [
+        word
+        for word in missing
+        if word != "motor"
+        or not any(
+            re.search(rf"\b{re.escape(other)}\s+motors?\b", request.question, re.IGNORECASE)
+            for other in missing
+            if other != "motor"
+        )
+    ]
+    return missing[:MAX_WORDS]
 
 
 def warning_lines(words: Iterable[str]) -> list[str]:

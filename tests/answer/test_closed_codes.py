@@ -7,7 +7,7 @@ different things are told apart here:
   * a foreign PREFIX (PX on the PD-90): zero torque, in every spelling, in the answer and in verify;
   * no prefix at all ("1001", "part 1001", "number 1001", "#1001"): they are the number of a part of this machine, they answer
     and the answer shows the part (Part: PD-1001).
-The 1452 questions with the prefix of the machine keep answering.
+The questions with the prefix of the machine keep answering (1464, including PD-10-01).
 """
 
 from __future__ import annotations
@@ -108,7 +108,9 @@ def test_verify_reads_the_foreign_prefix_too() -> None:
 
 def test_the_1452_questions_with_the_prefix_of_the_machine_keep_answering() -> None:
     answered = [r for r in ROWS if r.own and r.answered and r.torque]
-    assert len(answered) == 1452
+    # PD-10-01, PX-10-01 and PL-10-01 are the same part code with a hyphen in the
+    # number. The question still names the case bolts, in both templates and both modes.
+    assert len(answered) == 1464
     assert all(r.part_shown for r in answered)
 
 
@@ -166,6 +168,9 @@ def test_a_number_needs_an_explanation(question: str, refused: bool) -> None:
     request = AskRequest(question=question, machine=Machine(model="PD-90", serial=8200), mode="hybrid")
     original = RETRIEVER.retrieve(request, ACCESS)
     answer = COMPOSER.compose(request, original)
+    if answer.refusal == "needs_lockout_confirmation" and not refused:
+        request = request.model_copy(update={"lockout_confirmed": True})
+        answer = COMPOSER.compose(request, original)
     assert (answer.status == "refused") is refused, answer.text
     assert verify_answer(request, focus(request, original).evidence, answer, original).ok
 

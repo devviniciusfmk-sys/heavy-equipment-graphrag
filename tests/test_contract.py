@@ -4,7 +4,7 @@ from equip.schemas import CONTRACT_VERSION, Evidence, Machine, PathStep
 
 
 def test_contract_version() -> None:
-    assert CONTRACT_VERSION == "2"
+    assert CONTRACT_VERSION == "3"
 
 
 def test_path_step_and_evidence_v2() -> None:

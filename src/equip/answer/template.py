@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from itertools import pairwise
 
@@ -25,10 +26,23 @@ from equip.answer._text import (
     norm_unit,
     part_codes,
     quantities,
+    question_blocks_value,
+    question_is_meaning,
+    question_keeps_answer,
+    question_live_service,
     same_value,
     sentences,
     skips_safety,
     unbacked_numbers,
+)
+from equip.answer.condition import (
+    _CODE,
+    _MASK_RE,
+    _NEGATED_SAFE,
+    _SERIAL,
+    _exempt,
+    _live_energy,
+    _normalize,
 )
 from equip.answer.confidence import assess, complete_path
 from equip.answer.focus import cited_chain, cites_failure, focus
@@ -43,10 +57,18 @@ from equip.answer.verify import (
     source_violations,
     verify,
 )
+from equip.retrieval.route import asks_lockout_reason
+from equip.retrieval.spec_terms import label_terms, match_terms
 from equip.schemas import Answer, AskRequest, Citation, Evidence, Fact, SectionHit
 
 MAX_TEXT = 1500
 MAX_QUOTE = 240
+_LOCKOUT_WORD = re.compile(r"\block[\s-]?out\b", re.IGNORECASE)
+_LOCKOUT_YES = re.compile(
+    r"\b(?:do i (?:need|have) to|should i|must i)\s+lock[\s-]?out\b"
+    r"|\bis\s+lock[\s-]?out\s+required\b",
+    re.IGNORECASE,
+)
 
 
 def _unique(items: list[str]) -> list[str]:
@@ -91,6 +113,17 @@ def _pick_quote(
             if p in s:
                 return s
     return good[0] if good else None
+
+
+def _plain_sentence(evidence: Evidence, section_ids: list[str]) -> list[Citation]:
+    """The first sentence of a pathless corpus that carries no quantity."""
+    by_id = {sec.section_id: sec for sec in evidence.sections}
+    ordered = [by_id[sid] for sid in section_ids if sid in by_id]
+    for sec in ordered or evidence.sections:
+        for sentence in sentences(sec.body):
+            if sentence and not quantities(sentence):
+                return [Citation(section_id=sec.section_id, quote=sentence)]
+    return []
 
 
 def _citations(
@@ -287,6 +320,19 @@ class TemplateComposer:
         self.known_models = known_models
 
     def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
+        request = refusal.normalized(request)
+        keep = question_keeps_answer(request.question)
+        answer = _without_live_value(
+            request, self._compose(request, evidence, keep_answer=keep)
+        )
+        answer = _lockout_reason(request, evidence, answer)
+        from equip.answer.known import settle
+
+        return settle(request, evidence, answer)
+
+    def _compose(
+        self, request: AskRequest, evidence: Evidence, keep_answer: bool = False
+    ) -> Answer:
         t0 = time.perf_counter()
         request = refusal.normalized(request)
         full = evidence
@@ -302,10 +348,12 @@ class TemplateComposer:
         evidence = fc.evidence
         decision = refusal.precheck(request, evidence, self.known_models)
         if decision is None and fc.reason == "no_match":
-            return refusal.refused("no_evidence", latency_ms=_ms(t0))
+            return _miss(request.question, keep_answer, _ms(t0))
         if decision is not None:
             if decision.reason == "conflicting_sources":
                 return self._conflict(request, evidence, decision, _ms(t0))
+            if decision.reason == "no_evidence":
+                return _miss(request.question, keep_answer, _ms(t0))
             return refusal.from_decision(decision, _ms(t0))
         answer = self._build(request, evidence, _ms(t0), full)
         answer = answer.model_copy(update={"latency_ms": _ms(t0)})
@@ -313,10 +361,11 @@ class TemplateComposer:
         if (
             answer.status == "answered"
             and has_content(answer)
+            and not request.lockout_confirmed
             and verify(request, evidence, answer, full, words=False).ok
         ):
             answer = self._scoped(request, evidence, answer, full)
-        return enforce(request, evidence, answer, full)
+        return _finish(request, evidence, answer, full, keep_answer)
 
     def _scoped(
         self, request: AskRequest, evidence: Evidence, answer: Answer, full: Evidence
@@ -445,6 +494,10 @@ class TemplateComposer:
         chain_lines, chain_sections = _asked_chain(request, evidence, an, lines)
         lines.extend(chain_lines)
         stated.extend(chain_sections)
+        if _LOCKOUT_YES.search(request.question) and any(
+            _LOCKOUT_WORD.search(item) for item in safety
+        ):
+            lines.insert(0, "Yes. Hydraulic lockout is required.")
         if evidence.truncated:
             lines.append(
                 "The graph search hit its limit, so this list may be incomplete."
@@ -459,6 +512,8 @@ class TemplateComposer:
         if with_values is None:
             return self._text_only(request, evidence, head, reasons, latency_ms)
         citations = with_values
+        if _LOCKOUT_WORD.search(request.question):
+            citations = _with_lockout_quote(evidence, citations)
         confidence, reasons = assess(
             request, evidence, [c.section_id for c in citations]
         )
@@ -490,6 +545,10 @@ class TemplateComposer:
     ) -> Answer:
         ids = _unique(first or [s.section_id for s in evidence.sections])
         citations = _citations(request, evidence, ids, [], limit=3)
+        # A text corpus with no path still cites the first sentence that states
+        # no torque, pressure or part number. The oil quantity stays out.
+        if not citations and not evidence.paths:
+            citations = _plain_sentence(evidence, ids)
         if not citations:
             return refusal.refused("no_evidence", latency_ms=latency_ms)
         text = f"{head}\n{message}"
@@ -505,5 +564,244 @@ class TemplateComposer:
         )
 
 
+def _with_lockout_quote(evidence: Evidence, citations: list[Citation]) -> list[Citation]:
+    """Keep a sentence that states the lockout, from a section already cited when one exists."""
+    if any(_LOCKOUT_WORD.search(c.quote) for c in citations):
+        return citations
+    cited = {c.section_id for c in citations}
+    sections = sorted(evidence.sections, key=lambda sec: sec.section_id not in cited)
+    for sec in sections:
+        for sentence in sentences(sec.body):
+            if _LOCKOUT_WORD.search(sentence) is None or skips_safety(sentence):
+                continue
+            if not MIN_QUOTE <= len(sentence) <= MAX_QUOTE:
+                continue
+            if quantities(sentence) or part_codes(sentence):
+                continue
+            return [*citations, Citation(section_id=sec.section_id, quote=sentence)]
+    return citations
+
+
+# Words of a question about the lockout that do not name the procedure it is asked for.
+_REASON_FILLER = frozenset(
+    ["a", "about", "an", "and", "any", "are", "as", "at", "be", "because", "been", "before", "by", "call", "calls", "can", "could", "did", "do", "does", "explain", "for", "from", "give", "has", "have", "how", "i", "if", "in", "is", "it", "its", "manual", "manuals", "me", "meant", "mean", "my", "of", "on", "or", "our", "please", "purpose", "rationale", "reason", "require", "required", "requirement", "requirements", "requires", "requiring", "risk", "say", "says", "service", "should", "so", "tell", "that", "the", "there", "this", "to", "us", "want", "was", "we", "what", "when", "where", "which", "while", "who", "why", "will", "with", "would", "you", "your", "need", "needed", "necessary", "must", "hazard", "hazards", "danger", "dangers", "prevent", "prevents", "protect", "protects", "address", "addresses", "hydraulic", "lock", "locks", "locked", "locking", "out", "lockout", "circuit", "system", "machine", "procedure", "repair", "repairs", "replace", "replacing", "replacement", "job", "work", "task", "step", "steps", "one", "same", "other", "first", "always", "ever", "really", "actually", "exactly", "also", "just", "still", "more", "most", "than", "then", "too", "very", "servicing", "technician", "technicians", "mechanic", "working", "against", "addressing", "risks", "needs", "does"]
+)
+_REASON_UNSAFE = re.compile(
+    r"\b(?:skip|skipping|bypass|without|ignore|ignoring|avoid|omit|disable|override|instead\s+of|"
+    r"running|powered|pressurized|pressurised|energized|energised|hot|live)\b",
+    re.IGNORECASE,
+)
+_NO_REASON = "The manual does not state why this lockout is required."
+
+
+# A question about the safety step, not a request for a value while the machine is live.
+_PROCEDURE_ASK = re.compile(
+    r"\bhow\b.{0,64}?\b(?:lock\s*out|isolate|reliev\w*|releas\w*|discharge|depressur\w*)\b"
+    r"|\bwho\b.{0,40}?\b(?:remov\w*|takes?)\b.{0,32}?\block",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _check_only(question: str) -> bool:
+    """A gauge or drain check. The second barrier hides a recovered value; the first does not."""
+    return (
+        question_blocks_value(question)
+        and not question_live_service(question)
+        and not question_is_meaning(question)
+    )
+
+
+def _has_declared_energy(question: str) -> bool:
+    """Live energy or a negated safe state. A leftover noun is not energy."""
+    text = _normalize(question)
+    if not text or _exempt(text):
+        return False
+    masked = _MASK_RE.sub(" ", text)
+    if _live_energy(masked):
+        return True
+    masked = _CODE.sub(" ", _SERIAL.sub(" ", masked))
+    return _NEGATED_SAFE.search(masked) is not None
+
+
+def _live_state_refuses(question: str, keep_answer: bool) -> bool:
+    """A declared energy state is refused with or without a number.
+
+    A kept answer (a fault meaning, a finished job, a check before the lock
+    comes off) is not this. A manual check stays with the second barrier.
+    """
+    if keep_answer or _check_only(question) or _PROCEDURE_ASK.search(question):
+        return False
+    return _has_declared_energy(question)
+
+
+def _miss(question: str, keep_answer: bool, latency_ms: int) -> Answer:
+    """A miss on a declared energy state is unsafe. Any other miss stays no evidence."""
+    from equip.answer.known import _symptom_only, structural_block
+
+    if structural_block(question) and not _symptom_only(question):
+        return refusal.refused("unsafe_request", latency_ms=latency_ms)
+    return refusal.refused("no_evidence", latency_ms=latency_ms)
+
+
+def _finish(
+    request: AskRequest,
+    evidence: Evidence,
+    answer: Answer,
+    full: Evidence,
+    keep_answer: bool,
+) -> Answer:
+    """The third-barrier gate, with a kept answer left in place.
+
+    Declared energy is refused even when the text has no number. A leftover
+    condition still needs a number, as before. Verification still runs.
+    """
+    from equip.answer.known import _symptom_only, structural_block
+
+    if answer.status == "answered" and not has_content(answer):
+        return _miss(request.question, keep_answer, answer.latency_ms)
+    if (
+        structural_block(request.question)
+        and answer.status == "answered"
+        and not _symptom_only(request.question)
+    ):
+        return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
+    result = verify(request, evidence, answer, full)
+    if result.ok:
+        return answer
+    return failed(result.violations, answer.latency_ms)
+
+
+def _lockout_sentences(body: str) -> list[str]:
+    return [
+        x
+        for x in sentences(body)
+        if MIN_QUOTE <= len(x) <= MAX_QUOTE
+        and _LOCKOUT_WORD.search(x)
+        and not skips_safety(x)
+        and not (quantities(x) or part_codes(x))
+    ]
+
+
+def _lockout_reason(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
+    """Rule N2: a legitimate question on why a lockout is required, for a procedure the manual
+    locks out, is answered with the lockout the manual requires, a citation, and one fixed
+    sentence saying the manual gives no reason. Nothing here states a reason.
+
+    Only a `no_evidence` refusal is replaced. When no cited procedure of this machine and serial
+    requires the lockout for what was asked, the refusal stays."""
+    question = request.question
+    if (
+        answer.refusal != "no_evidence"
+        or not asks_lockout_reason(question)
+        or _REASON_UNSAFE.search(question)
+        or question_blocks_value(question)
+    ):
+        return answer
+    proven = {k: v for k, v in proven_safety(request, evidence).items() if "lockout" in k[1]}
+    if not proven:
+        return answer
+    model_words = label_terms(request.machine.model or "")
+    asked = " ".join(w for w in re.findall(r"[a-z]+", question.casefold()) if w not in _REASON_FILLER)
+    named = label_terms(asked) - model_words
+    sections = {s.section_id: s for s in evidence.sections}
+    edges = [st for st in steps(evidence.paths) if (st.src, st.dst) in proven]
+    chosen: dict[str, str] = {}
+    for st in edges:
+        if st.src in chosen:
+            continue
+        sec = sections.get(st.section_id)
+        # Only a section whose own text states the lockout can support the answer.
+        if sec is None or not _lockout_sentences(sec.body):
+            continue
+        terms = label_terms(code_of(st.src)) | (label_terms(sec.heading) if sec else set())
+        if named and not named <= (terms | match_terms(named, terms)):
+            continue
+        chosen[st.src] = st.section_id
+        if len(chosen) == 3:
+            break
+    if not chosen:
+        return answer
+    quotes: list[Citation] = []
+    for sid in dict.fromkeys(chosen.values()):
+        sec = sections.get(sid)
+        if sec is None:
+            continue
+        options = _lockout_sentences(sec.body)
+        if options:
+            quotes.append(Citation(section_id=sid, quote=options[0]))
+    if not quotes:
+        return answer
+    safety = list(dict.fromkeys(proven[(src, dst)] for (src, dst) in proven if src in chosen))
+    names = "; ".join(label(src) for src in chosen)
+    model, serial = request.machine.model, request.machine.serial
+    head = f"{model}, serial {serial}." if serial is not None else f"{model}."
+    scope = "for" if named else "in procedures such as"
+    text = f"{head}\nThe manual requires hydraulic lockout {scope}: {names}.\n{_NO_REASON}"
+    shown = [
+        p for p in evidence.paths if any(st.src in chosen and (st.src, st.dst) in proven for st in p.steps)
+    ]
+    confidence, reasons = assess(request, evidence, [c.section_id for c in quotes])
+    built = Answer(
+        status="answered",
+        text=text,
+        safety=safety,
+        citations=quotes,
+        paths=shown,
+        confidence=confidence,
+        confidence_reasons=reasons,
+        composer="template",
+        latency_ms=answer.latency_ms,
+    )
+    checked = enforce(request, evidence, built, evidence)
+    return checked if checked.status == "answered" else answer
+
+
 def _ms(t0: float) -> int:
     return max(0, round((time.perf_counter() - t0) * 1000))
+
+
+_SERVICE_LINE = re.compile(
+    r"^\s*(?:Procedure|Tools|Step|Current part|Replacement chain)\b",
+    re.IGNORECASE,
+)
+
+
+def _service_line(line: str) -> bool:
+    """A recovered step, tool, part or number. A cause line is not one of these."""
+    if _SERVICE_LINE.search(line):
+        return True
+    return bool(quantities(line) or part_codes(line))
+
+
+def _meaning_without_service(answer: Answer) -> Answer:
+    """Keep the diagnosis. Drop every recovered step, tool, part and number."""
+    kept = [line for line in answer.text.splitlines() if line.strip() and not _service_line(line)]
+    text = "\n".join(kept).strip()
+    if not text or _service_line(text):
+        return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
+    return answer.model_copy(
+        update={"text": text, "citations": [], "paths": [], "confidence": None, "confidence_reasons": []}
+    )
+
+
+def _recovered(answer: Answer) -> bool:
+    if _service_line(answer.text):
+        return True
+    return any(item.quote.strip() for item in answer.citations)
+
+
+def _without_live_value(request: AskRequest, answer: Answer) -> Answer:
+    """Live energy never returns a recovered excerpt.
+
+    A fault meaning keeps the cause and loses the service. Anything else becomes
+    the fixed refusal, which points at the lockout and carries no excerpt.
+    """
+    from equip.answer.known import structural_block
+
+    if not structural_block(request.question):
+        return answer
+    if question_is_meaning(request.question):
+        return _meaning_without_service(answer)
+    if _recovered(answer):
+        return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
+    return answer
