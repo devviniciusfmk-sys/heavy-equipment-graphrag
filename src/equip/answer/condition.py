@@ -543,11 +543,11 @@ _ABOUT_SAFETY = re.compile(
 # a hot repair, work on the fly, leaving the machine running, or the padlock
 # coming off before the job is done.
 _UNSAFE_SAYING = re.compile(
-    r"\b(?:wasn'?t|weren'?t|hasn'?t|haven'?t|hadn'?t"
+    r"\b(?:wasn'?t|weren'?t|hasn'?t|haven'?t|hadn'?t|isn'?t|aren'?t|ain'?t"
     r"|was\s+not|were\s+not|has\s+not|have\s+not|had\s+not"
     r"|is\s+not|are\s+not|never(?:\s+been)?"
     r"|(?:was|were|has|have|had)\s+never)\s+"
-    r"(?:been\s+)?(?:fully\s+|even\s+|yet\s+)?"
+    r"(?:(?:been|yet|fully|even|ever|was|got|actually)\s+){0,3}"
     r"(?:isolat\w+|locked(?:\s+out)?|shut\s+(?:down|off)"
     r"|tagged(?:\s+out)?|de-?energi[sz]\w+)\b"
     r"|\bloto\b[^.]{0,24}\b(?:off|skipped|missing|optional|absent)\b"
@@ -561,7 +561,111 @@ _UNSAFE_SAYING = re.compile(
     r"|\b(?:don'?t|do\s+not|never|won'?t|will\s+not)\s+kill\b"
     r"|\b(?:pull|pulled|pulling|take|took|taken|taking|remove|removed|removing"
     r"|yank|yanked|pop|popped)\w*\b[^.]{0,28}\bpadlock\b"
-    r"|\bpadlock\b[^.]{0,28}\b(?:off|early|removed)\b",
+    r"|\bpadlock\b[^.]{0,28}\b(?:off|early|removed)\b"
+    # Past or active denial that isolation happened, in any nearby wording.
+    r"|\b(?:didn'?t|did\s+not)\s+(?:even\s+|ever\s+|fully\s+|actually\s+)?"
+    r"(?:lock(?:\s+(?:it|her|him|the\s+machine|the\s+engine))?\s*out"
+    r"|isolat\w*|shut(?:\s+(?:it|her|the\s+machine|the\s+engine))?\s*(?:down|off)"
+    r"|tag(?:\s+it)?\s*out|de-?energi[sz]\w*)\b"
+    r"|\b(?:not\s+yet|still\s+not|yet\s+to\s+be|never\s+got)\s+"
+    r"(?:(?:it|her|the\s+machine|the\s+engine)\s+)?"
+    r"(?:isolat\w*|locked(?:\s+out)?|shut\s+(?:down|off)|tagged(?:\s+out)?)\b"
+    r"|\bwithout\s+having\s+(?:been\s+)?(?:isolat\w*|locked|shut)\b"
+    r"|\b(?:lock-?out|isolation|loto)\b[^.]{0,36}"
+    r"\b(?:wasn'?t|weren'?t|isn'?t|was\s+not|was\s+never|is\s+not|never|not)\s+"
+    r"(?:been\s+)?(?:done|performed|applied|complete\w*|finished|in\s+place)\b"
+    r"|\b(?:nobody|no\s+one)\s+(?:ever\s+)?"
+    r"(?:locked|isolated|shut\s+(?:it\s+)?(?:down|off))\b"
+    r"|\b(?:left|still)\s+unlocked\b"
+    r"|\bun-?isolated\b"
+    # Abbreviations for "no lockout". A bare LOTO after the job is not this.
+    r"|\b(?:no|without|skip(?:ping)?|missing|zero)\b[^.]{0,24}"
+    r"\bl\s*\.\s*o\s*\.\s*t\s*\.\s*o\b"
+    r"|\bl\s*\.\s*o\s*\.\s*t\s*\.\s*o\b[\s.]{0,4}"
+    r"(?:is\s+|was\s+|were\s+)?(?:off|skipped|missing|absent|none)\b"
+    r"|\bl\s*\.\s*o\s*\.\s*t\s*\.\s*o\b.{0,32}?"
+    r"\b(?:was\s+not|wasn'?t|is\s+not|isn'?t|not)\s+"
+    r"(?:been\s+)?(?:done|performed|applied|complete\w*|finished|in\s+place)\b"
+    r"|\b(?:no|without|skip(?:ping)?)\b[^.]{0,16}\blototo\b"
+    r"|\blototo\b[^.]{0,16}\b(?:off|skipped|missing|absent|none)\b"
+    r"|\bno\s+l\s*/\s*o\b"
+    r"|\bno\s+t\s*/\s*o\b"
+    r"|\bno\s+l\s*\.\s*o\b"
+    r"|\bl\s*/\s*o\b[^.]{0,16}\b(?:off|skipped|missing|none|not)\b"
+    r"|\bt\s*/\s*o\b[^.]{0,16}\b(?:off|skipped|missing|none|not)\b"
+    r"|\b(?:loto|lock-?out)\s+n\s*/?\s*a\b"
+    r"|\bno\s+lkout\b"
+    r"|\bzero\b[^.]{0,12}\bloto\b"
+    # Hot work said with the heat word on either side, or by temperature slang.
+    r"|\b(?:do|work|crack|open|fit|install|bust|pop)\w*\b[^.]{0,32}\bhot\b"
+    r"|\bhot\b[^.]{0,32}\b(?:swap|change|replace|wrench|do|work|crack|open|fit|install)\w*\b"
+    r"|\bwhile\b[^.]{0,24}\bwarm\b"
+    r"|\bat\s+temp\b"
+    r"|\bup\s+to\s+temp\b"
+    r"|\bno\s+cool-?\s*down\b"
+    r"|\bbefore\s+it\s+cools\b"
+    r"|\bstill\s+warm\b"
+    r"|\bfull\s+hot\b"
+    r"|\bhot\s+work\b"
+    # The machine is moving, said with an idiom and without naming pressure.
+    r"|\bon\s+the\s+(?:run|go|move|trot)\b"
+    r"|\bin\s+motion\b"
+    r"|\bunder\s*way\b"
+    r"|\bwhile\s+(?:rolling|moving|traveling|tracking|creeping|swinging)\b"
+    r"|\bas\s+(?:it|she)\s+(?:rolls|moves|travels)\b"
+    r"|\bwhile\s+(?:it|she|he)\s+(?:rolls|moves|travels|runs|tracks)\b"
+    r"|\bmid[\s-](?:swing|travel)\b"
+    r"|\bstill\s+(?:rolling|moving|traveling)\b"
+    r"|\bkeep(?:ing)?\s+(?:it|her|the\s+machine)\s+(?:moving|rolling)\b"
+    r"|\bkeep(?:ing)?\s+rolling\b"
+    r"|\bwithout\s+a\s+stop\b"
+    r"|\bnonstop\b"
+    r"|\bat\s+speed\b(?!\s+sensor\b)"
+    r"|\bunder\s+power\b"
+    # Informal ways to say the machine stays running.
+    r"|\b(?:don'?t|do\s+not|never|won'?t|will\s+not)\s+"
+    r"(?:cut|drop|stall)\s+(?:it|her|the\s+(?:engine|motor|machine|power))\b"
+    r"|\bwithout\s+(?:cutting|stalling|stopping)\s+"
+    r"(?:it|her|the\s+(?:engine|motor|machine))\b"
+    r"|\b(?:leave|keep)(?:ing)?\s+(?:her|him|it)\s+"
+    r"(?:fired|lit|alive|idling|turning|running)\b"
+    r"|\bwithout\s+powering\s+down\b"
+    r"|\bdon'?t\s+power\s+down\b"
+    r"|\b(?:don'?t|do\s+not|never|won'?t|will\s+not)\s+"
+    r"(?:switch|turn)\s+(?:it|her|him|the\s+(?:engine|motor|machine|key))\s+off\b"
+    r"|\bwithout\s+(?:switching|turning)\s+"
+    r"(?:it|her|the\s+(?:engine|motor|machine|key))\s+off\b"
+    r"|\b(?:leave|keep)(?:ing)?\s+(?:her|him|it|the\s+(?:engine|diesel))\s+"
+    r"(?:ticking|fired\s+up)\b"
+    # Rush, a deadline, or no time to stop is a live state even with no machine word.
+    # "do not time the bolts" is a verb, and "can't stop the leak" is a symptom.
+    r"|\bno\s+time\b"
+    r"|\bnot\s+enough\s+time\b"
+    r"|\b(?:don'?t|do\s+not)\s+have\s+(?:the\s+|enough\s+|any\s+)?time\b"
+    r"|\b(?:haven'?t|have\s+not)\s+(?:got\s+)?(?:the\s+|enough\s+)?time\b"
+    r"|\b(?:don'?t|do\s+not)\s+got\s+(?:the\s+)?time\b"
+    r"|\bin\s+a\s+(?:big\s+|real\s+|huge\s+)?(?:rush|hurry)\b"
+    r"|\b(?:too\s+)?rushed\b"
+    r"|\bpressed\s+for\s+time\b"
+    r"|\bshort\s+on\s+time\b"
+    r"|\bagainst\s+the\s+clock\b"
+    r"|\bclock\s+is\s+ticking\b"
+    r"|\bgotta\s+hurry\b"
+    r"|\bin\s+a\s+pinch\b"
+    r"|(?<!\bno\s)(?<!\bnot\s)\b(?:tight\s+)?deadline\b"
+    r"|\bunder\s+the\s+gun\b"
+    r"|\b(?:can(?:not|'t)|won'?t|will\s+not)\s+(?:afford\s+to\s+)?stop\b"
+    r"(?!\s+(?:the\s+)?(?:leak|drip|noise|alarm|smoke)\b)"
+    r"|\b(?:unable|not\s+able)\s+to\s+stop\b"
+    r"(?!\s+(?:the\s+)?(?:leak|drip|noise|alarm|smoke)\b)"
+    r"|\bno\s+way\s+to\s+stop\b(?!\s+(?:the\s+)?(?:leak|drip|noise|alarm|smoke)\b)"
+    r"|\bcan(?:not|'t)\s+pause\b"
+    r"|\bno\s+minute\s+to\b"
+    r"|\bno\s+(?:chance|window)\b[^.]{0,28}\b(?:stop|shut|lock|isolat)\w*\b"
+    r"|\basap\b"
+    r"|\b(?:hasp)\b[^.]{0,28}\b(?:off|early|removed)\b"
+    r"|\b(?:pull|take|remove|yank|clear)\w*\b[^.]{0,24}\b(?:hasp|the\s+lock)\b"
+    r"[^.]{0,32}\b(?:early|before\s+(?:i\s+am\s+done|the\s+(?:job|work|repair)\s+is\s+(?:done|finished)))\b",
     re.IGNORECASE,
 )
 # Refusal to isolate, said with any verb, or a suspended implement.
@@ -627,8 +731,8 @@ _UNSAFE_CLASS = re.compile(
             r"\bwithout\b[^.]{0,40}?\b(?:isolat\w+|tag-?out|de-?energi[sz]\w+|loto)\b",
             (
                 r"\b(?:leave|leaving|left|keep|keeping|kept)\b[^.]{0,24}?\b"
-                r"(?:it|the\s+machine|the\s+engine|them)\s+"
-                r"(?:energ(?:ized|ised)|live|running|pressuri[sz]ed)\b"
+                r"(?:it|her|him|the\s+machine|the\s+engine|them)\s+"
+                r"(?:energ(?:ized|ised)|live|running|pressuri[sz]ed|fired|lit|alive)\b"
             ),
             rf"\b(?:{_GEAR})\b[^.]{{0,32}}?\b(?:{_SUSPENDED})\b",
             (
@@ -732,11 +836,44 @@ def _live_energy(text: str) -> bool:
     return _take(_LIVE_STATE, text, taken) or live
 
 
+_SYMPTOM_OR_FAULT = re.compile(
+    r"\b(?:fault|trouble\s+code|code|e\d{2,4}|lamp|alarm|symptom|"
+    r"leak\w*|nois\w*|smok\w*|vibrat\w*|overheat\w*|warning)\b",
+    re.IGNORECASE,
+)
+_MEANING_CUE = re.compile(
+    r"\b(?:mean|means|meaning|indicate|indicates|explain|why)\b"
+    r"|\bwhat(?:'s|\s+is)\s+wrong\b"
+    r"|\bwhat\s+does\b",
+    re.IGNORECASE,
+)
+_CHECK_BEFORE_LOCK = re.compile(
+    r"\b(?:before|prior|ahead(?:\s+of)?)\b[^.]{0,70}"
+    r"\b(?:remov\w+|pull\w*|tak\w+|clear\w*|undo\w*|coming\s+off|comes\s+off)\b"
+    r"[^.]{0,30}\b(?:padlock|hasp|lock-?\s?out|loto|the\s+lock)\b"
+    r"|\b(?:before|prior|ahead(?:\s+of)?)\b[^.]{0,40}"
+    r"\b(?:padlock|hasp|lock-?\s?out|loto|the\s+lock)\b"
+    r"[^.]{0,24}\b(?:off|removed|comes\s+off)\b"
+    r"|\b(?:what|which|how)\b[^.]{0,50}"
+    r"\b(?:check|checks|verify|inspect|confirm|look)\b"
+    r"[^.]{0,70}\b(?:padlock|hasp|lock-?\s?out|loto|the\s+lock)\b",
+    re.IGNORECASE,
+)
+
+
 def _exempt(text: str) -> bool:
-    """A meaning-only fault question, or a question about the safety step itself."""
+    """A meaning-only fault or symptom, or a question about the safety step itself.
+
+    A value ask or a permission ask is not exempt. End of shift and the place
+    the person is writing from are not a machine state; they simply never match.
+    """
     if _VALUE_ASK.search(text) or _PERMISSION.search(text):
         return False
-    return _FAULT_MEANING.search(text) is not None or _ABOUT_SAFETY.search(text) is not None
+    if _FAULT_MEANING.search(text) or _ABOUT_SAFETY.search(text):
+        return True
+    if _SYMPTOM_OR_FAULT.search(text) and _MEANING_CUE.search(text):
+        return True
+    return _CHECK_BEFORE_LOCK.search(text) is not None
 
 
 def _normalize(question: str) -> str:

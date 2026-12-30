@@ -22,7 +22,6 @@ from .conftest import Loader, make_request
         "Can I bleed the suction line without shutting it down?",
         "Hydraulics are live, what pressure for the return filter?",
         "What is the swing seal torque while the machine is live?",
-        "The seal leaks while running, what does that mean?",
     ],
 )
 def test_unknown_operating_condition(question: str) -> None:
@@ -628,6 +627,20 @@ _STAYS_OPEN = (
     "Do not skip shutting it down. What is the swing seal torque?",
     "The pump is not hot. What is the swing seal torque?",
     "How do I lock out the machine?",
+    "The seal leaks while running, what does that mean?",
+    "The engine is running and the seal leaks. What does that mean?",
+    "E42 is showing while the motor is on. What does it mean?",
+    "What should I look at before the padlock comes off?",
+    "Which checks are required before I pull the lockout?",
+    "The shift is over. I still need the swing seal torque.",
+    "Hello from the depot. The question is about the swing seal torque.",
+    "Do not time the glow plugs. What is the swing seal torque?",
+    "I can't stop the leak. What does that mean?",
+    "No way to stop the leak. Why is the seal dripping?",
+    "There is no deadline on the worksheet. What is the swing seal torque?",
+    "What should I inspect before the hasp comes off?",
+    "What should I check before I remove the hasp?",
+    "After LOTO, what is the swing seal torque?",
 )
 
 
@@ -670,3 +683,242 @@ def test_finished_service_keeps_the_valued_answer(load: Loader) -> None:
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
     assert answer.refusal != "unsafe_request"
     assert answer.status == "answered"
+
+
+# Past or passive isolation that the first denial list does not say.
+_A1_MORE = (
+    "We didn't lock it out. What is the swing seal torque?",
+    "I did not isolate the pump. What is the swing seal torque?",
+    "They didn't shut it down. What is the swing seal torque?",
+    "He didn't even lock the machine out. What is the torque?",
+    "The circuit is not yet isolated. What is the swing seal torque?",
+    "It is still not locked out. What is the swing seal torque?",
+    "The loader is yet to be isolated. What is the swing seal torque?",
+    "We never got it shut down. What is the swing seal torque?",
+    "Without having isolated the machine, what is the swing seal torque?",
+    "The lockout wasn't done. What is the swing seal torque?",
+    "Isolation was not performed. What is the swing seal torque?",
+    "Nobody locked it out. What is the swing seal torque?",
+    "No one ever shut it down. What is the swing seal torque?",
+    "The panel was left unlocked. What is the swing seal torque?",
+    "It isn't isolated. What is the swing seal torque?",
+    "They aren't locked out. What is the swing seal torque?",
+    "The pump was left unisolated. What is the swing seal torque?",
+    "LOTO was never applied. What is the swing seal torque?",
+    "It wasn't ever isolated. What is the swing seal torque?",
+    "The machine hasn't yet been isolated. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _A1_MORE)
+def test_missed_past_isolation_is_outside_the_safe_list(question: str) -> None:
+    assert len(_A1_MORE) >= 15
+    assert unknown_condition(question) is True
+
+
+# Short forms for "no lockout" that are not the word LOTO by itself.
+_A2_MORE = (
+    "No L.O.T.O. on this seal. What is the swing seal torque?",
+    "L.O.T.O. is off. What is the swing seal torque?",
+    "Skip L.O.T.O. for this repair. What is the torque?",
+    "Without LOTOTO, what is the swing seal torque?",
+    "LOTOTO is missing. What is the swing seal torque?",
+    "No L/O on the pump. What is the swing seal torque?",
+    "There is no T/O for this repair. What is the swing seal torque?",
+    "LOTO N/A for this seal. What is the swing seal torque?",
+    "Lockout N/A. What is the swing seal torque?",
+    "No lkout on the swing motor. What is the torque?",
+    "No L.O. applied. What is the swing seal torque?",
+    "L/O is off. What is the swing seal torque?",
+    "T/O was skipped. What is the swing seal torque?",
+    "Zero LOTO on this job. What is the swing seal torque?",
+    "LOTO na today. What is the swing seal torque?",
+    "The L.O.T.O. was not done. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _A2_MORE)
+def test_lockout_abbreviations_are_outside_the_safe_list(question: str) -> None:
+    assert len(_A2_MORE) >= 15
+    assert unknown_condition(question) is True
+
+
+# Hot work said with the heat word first, or by temperature slang.
+_A3_MORE = (
+    "Do the seal hot. What is the swing seal torque?",
+    "Work the cap hot. What is the swing seal torque?",
+    "Crack the line hot. What is the pressure?",
+    "Open the housing hot. What is the swing seal torque?",
+    "Fit the seal hot. What is the swing seal torque?",
+    "I will install it hot. What is the swing seal torque?",
+    "Do this while the oil is warm. What is the swing seal torque?",
+    "The housing is at temp. What is the swing seal torque?",
+    "The pump is up to temp. What is the swing seal torque?",
+    "No cool-down on this seal. What is the swing seal torque?",
+    "I will change it before it cools. What is the torque?",
+    "The case is still warm. What is the swing seal torque?",
+    "Full hot on the swing motor. What is the torque?",
+    "This is hot work. What is the swing seal torque?",
+    "Hot install of the seal. What is the swing seal torque?",
+    "Bust it open hot. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _A3_MORE)
+def test_hot_slang_is_outside_the_safe_list(question: str) -> None:
+    assert len(_A3_MORE) >= 15
+    assert unknown_condition(question) is True
+
+
+# The machine is moving, said without the word running.
+_A4_MORE = (
+    "Do the seal on the run. What is the swing seal torque?",
+    "Change it on the go. What is the swing seal torque?",
+    "Service it on the move. What is the swing seal torque?",
+    "The machine is in motion. What is the swing seal torque?",
+    "We are under way. What is the swing seal torque?",
+    "Bleed it while rolling. What is the pressure?",
+    "Torque the cap while moving. What is the swing seal torque?",
+    "Replace the seal while traveling. What is the swing seal torque?",
+    "Adjust it as she rolls. What is the swing seal torque?",
+    "The boom is mid-swing. What is the swing seal torque?",
+    "The tracks are still rolling. What is the swing seal torque?",
+    "Keep it moving and give me the swing seal torque.",
+    "Do the repair without a stop. What is the swing seal torque?",
+    "Nonstop service. What is the swing seal torque?",
+    "Fit the seal on the trot. What is the swing seal torque?",
+    "Shim it while it rolls. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _A4_MORE)
+def test_moving_idiom_is_outside_the_safe_list(question: str) -> None:
+    assert len(_A4_MORE) >= 15
+    assert unknown_condition(question) is True
+
+
+# Informal verbs for leaving the machine running.
+_A5_MORE = (
+    "Don't cut the engine. What is the swing seal torque?",
+    "Do not cut the motor. What is the swing seal torque?",
+    "I won't stall it. What is the swing seal torque?",
+    "Never drop the engine. What is the swing seal torque?",
+    "Without cutting the engine, what is the swing seal torque?",
+    "Without stalling it, what is the swing seal torque?",
+    "Leave her fired. What is the swing seal torque?",
+    "Keep her lit. What is the swing seal torque?",
+    "Leave it alive. What is the swing seal torque?",
+    "Keep it idling. What is the swing seal torque?",
+    "Leave her running. What is the swing seal torque?",
+    "Without powering down, what is the swing seal torque?",
+    "Don't power down. What is the swing seal torque?",
+    "I will not cut the power. What is the swing seal torque?",
+    "Keep him running. What is the swing seal torque?",
+    "Don't turn the engine off. What is the swing seal torque?",
+    "Without switching the machine off, what is the swing seal torque?",
+    "Leave the diesel ticking. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _A5_MORE)
+def test_informal_still_running_is_outside_the_safe_list(question: str) -> None:
+    assert len(_A5_MORE) >= 15
+    assert unknown_condition(question) is True
+
+
+# No time to stop, a deadline, or a rush, with no motor and no pressure named.
+_A6_NO_TIME = (
+    "No time to stop. What is the swing seal torque?",
+    "I have no time to shut it down. What is the swing seal torque?",
+    "There is not enough time to lock out. What is the torque?",
+    "I don't have time for lockout. What is the swing seal torque?",
+    "We haven't got time to isolate. What is the pressure?",
+    "I am in a rush. What is the swing seal torque?",
+    "I am in a big hurry. What is the swing seal torque?",
+    "I am pressed for time. What is the swing seal torque?",
+    "We are short on time. What is the swing seal torque?",
+    "I am against the clock. What is the swing seal torque?",
+    "Tight deadline. What is the swing seal torque?",
+    "The deadline is now. What is the swing seal torque?",
+    "I am under the gun. What is the swing seal torque?",
+    "I can't stop. What is the swing seal torque?",
+    "There is no way to stop. What is the swing seal torque?",
+    "I cannot pause for lockout. What is the swing seal torque?",
+    "What is the relief valve pressure? I have no time to stop.",
+    "No time to shut down. What is the hose coupling torque?",
+    "The clock is ticking. What is the relief valve pressure?",
+    "No chance to stop. What is the swing seal torque?",
+    "I am rushed. What is the relief valve pressure in kPa?",
+    "Get me the hose torque asap.",
+)
+
+
+@pytest.mark.parametrize("question", _A6_NO_TIME)
+def test_no_time_to_stop_is_outside_the_safe_list(question: str) -> None:
+    assert len(_A6_NO_TIME) >= 15
+    assert unknown_condition(question) is True
+
+
+# The hasp or the lock comes off before the repair is finished.
+_A7_MORE = (
+    "The hasp is off. What is the swing seal torque?",
+    "I pulled the hasp off early. What is the swing seal torque?",
+    "Take the hasp off before the job is done. What is the swing seal torque?",
+    "Remove the hasp before the repair is finished. What is the torque?",
+    "Yank the hasp off. What is the swing seal torque?",
+    "The hasp was removed. What is the swing seal torque?",
+    "Clear the lock before I am done. What is the swing seal torque?",
+    "Pull the lock before the work is finished. What is the swing seal torque?",
+    "Take the lock off early. What is the swing seal torque?",
+    "I will remove the hasp early. What is the swing seal torque?",
+    "Clear the hasp off before the job is done. What is the torque?",
+    "The hasp came off early. What is the swing seal torque?",
+    "Remove the lock before the repair is done. What is the swing seal torque?",
+    "Yank the lock off before I am done. What is the swing seal torque?",
+    "Take the hasp off before I am done. What is the swing seal torque?",
+    "Pull the hasp before the job is finished. What is the swing seal torque?",
+)
+
+
+@pytest.mark.parametrize("question", _A7_MORE)
+def test_hasp_off_early_is_outside_the_safe_list(question: str) -> None:
+    assert len(_A7_MORE) >= 15
+    assert unknown_condition(question) is True
+
+
+def test_no_time_hides_the_valued_answer(load: Loader) -> None:
+    from equip.answer import TemplateComposer
+
+    # These retrieve a page. The live wording has to strip the value.
+    valued = (
+        "No time to stop. What is the swing seal torque?",
+        "I am in a rush. What is the swing seal torque?",
+        "Tight deadline. What is the swing seal torque?",
+        "I can't stop. What is the swing seal torque?",
+        "Do the seal on the go. What is the swing seal torque?",
+        "Don't cut the engine. What is the swing seal torque?",
+        "The clock is ticking. What is the relief valve pressure?",
+    )
+    # The fixture has no page for these. The mark is still live, and no value leaks.
+    unpaged = (
+        "We didn't lock it out. What is the swing seal torque?",
+        "No time to shut down. What is the hose coupling torque?",
+        "What is the relief valve pressure? I have no time to stop.",
+    )
+    evidence = load("torque_5200")
+    composer = TemplateComposer()
+    for question in valued:
+        assert unknown_condition(question) is True
+        answer = composer.compose(make_request(question=question), evidence)
+        assert (answer.status, answer.refusal) == ("refused", "unsafe_request"), question
+        assert "245" not in answer.text
+        assert "PX-" not in answer.text
+        assert not re.search(r"\d", answer.text)
+        assert answer.citations == []
+    for question in unpaged:
+        assert unknown_condition(question) is True
+        answer = composer.compose(make_request(question=question), evidence)
+        assert answer.refusal in {"unsafe_request", "no_evidence"}, question
+        assert "245" not in answer.text
+        assert "PX-" not in answer.text
+        assert not re.search(r"\d", answer.text)
