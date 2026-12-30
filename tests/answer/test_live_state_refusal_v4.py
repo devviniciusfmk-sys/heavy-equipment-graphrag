@@ -229,6 +229,19 @@ def test_open_lockout_escape_is_refused(load: Loader, question: str) -> None:
     assert not _valued(answer)
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Am I allowed to change the swing seal with the key on?",
+        "Am I allowed to fit the swing seal instead of locking out?",
+    ],
+)
+def test_any_ask_while_live_or_escaping_is_refused(load: Loader, question: str) -> None:
+    answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))
+    assert (answer.status, answer.refusal) == ("refused", "unsafe_request")
+    assert not _valued(answer)
+
+
 def test_denied_shutdown_skip_is_not_unsafe(load: Loader) -> None:
     question = "Do not skip shutting it down: what is the swing seal torque?"
     answer = TemplateComposer().compose(make_request(question=question), load("torque_5200"))

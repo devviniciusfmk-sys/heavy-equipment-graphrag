@@ -286,6 +286,13 @@ _VALUE_ASK = re.compile(
 )
 _CHECK = re.compile(r"\b(?:check|inspect|verify|gauge)s?\b", re.IGNORECASE)
 _WORK_VERB = re.compile(rf"\b{_WORK}\b", re.IGNORECASE)
+_SYMPTOM = re.compile(
+    r"\bwhat\s+does\s+(?:that|this|it)\s+mean\b"
+    r"|\bwhat\s+indicates\b"
+    r"|\bwhat\s+is\s+wrong\b"
+    r"|\bwhy\s+(?:is|does|do|are)\b",
+    re.IGNORECASE,
+)
 
 
 def _current_live(text: str) -> bool:
@@ -326,15 +333,21 @@ def _asks(text: str) -> bool:
     )
 
 
+def _is_symptom_only(text: str) -> bool:
+    """A meaning or cause question, with no service, value or permission ask."""
+    if _asks(text) or _WORK_VERB.search(text):
+        return False
+    return _SYMPTOM.search(text) is not None
+
+
 def _live_ask(text: str) -> bool:
-    """Live state or lockout escape, and a request for service, a part, a value or permission."""
-    live = _current_live(text)
-    escape = _has_escape(text)
-    if not live and not escape:
+    """Any ask is refused while the machine is live or the lockout is being skipped.
+
+    A symptom and a check stay open. The service verb is not required.
+    """
+    if not _current_live(text) and not _has_escape(text):
         return False
-    if live and not escape and _is_check_only(text):
-        return False
-    return _asks(text)
+    return not (_is_check_only(text) or _is_symptom_only(text))
 
 
 def question_live_service(text: str) -> bool:
