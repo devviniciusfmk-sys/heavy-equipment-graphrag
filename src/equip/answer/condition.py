@@ -43,6 +43,21 @@ _SAFE_WORD = (
     r"off|not\s+running(?:\s+now)?|shut\s*down|stopped|"
     r"powered\s+(?:off|down)|discharged|bled|de-?energized"
 )
+# A resting, lowered, or supported implement is safe, and so is "not raised".
+# Strip it or the leftover scan treats those words as a condition.
+_GEAR = r"(?:boom|stick|arm|bucket|blade|implement|attachment|load|grapple)"
+_PARKED_WORD = (
+    r"resting|lowered|down|on\s+the\s+ground|"
+    r"(?<!\bnot\s)(?:supported|blocked|cribbed|chocked)"
+)
+_PARKED = (
+    rf"\b{_GEAR}\s+(?:(?:is|are|was|were|being|still|left|now)\s+){{0,2}}"
+    rf"(?:{_PARKED_WORD}|not\s+(?:raised|up|lifted|elevated|hoisted|suspended|hanging)"
+    rf"|isn'?t\s+(?:raised|up|lifted|elevated|hoisted|suspended))\b"
+    rf"|\b(?:resting|lowered|(?<!\bnot\s)(?:supported|blocked|cribbed|chocked))\s+"
+    rf"{_GEAR}\b"
+    rf"|\b{_GEAR}\s+(?:is|are|was|were)\s+on\s+the\s+ground\b"
+)
 _SAFE = re.compile(
     rf"(?:{_LEAD})?(?:"
     rf"{_SUBJECT}\s+{_AUX}(?:{_SAFE_WORD})"
@@ -56,26 +71,8 @@ _SAFE = re.compile(
     rf"|(?:the\s+)?(?:engine|machine)\s+{_AUX}off"
     rf"|{_SUBJECT}\s+{_AUX}locked\s+out"
     rf"|{_SUBJECT}\s+{_AUX}(?:discharged|bled)"
+    rf"|{_PARKED}"
     r")",
-    re.IGNORECASE,
-)
-_MARKER = re.compile(
-    r"\b(?:with|while|when|without|if|still|before|once|after)\b[^.,;!?]*",
-    re.IGNORECASE,
-)
-_COPULA = re.compile(r"\b(?:is|are|was|were)\b[^.,;!?]*", re.IGNORECASE)
-_QUESTION_COPULA = re.compile(
-    r"\b(?:what|how|which|who|why|where)\s+$",
-    re.IGNORECASE,
-)
-# A comma tail or a later sentence that only names the question, a contrast or a
-# serial is not an operating condition. Markers inside the whole question still count.
-_NOT_A_STATE = re.compile(
-    r"^\s*(?:"
-    r"what|how|which|who|why|where|give|can|could|should|do|does|"
-    r"not|no|rather|instead|but|except|excluding|only|"
-    r"serials?|s\s*/\s*n|s\s*\.\s*n|s\s*/|sn"
-    r")\b",
     re.IGNORECASE,
 )
 _KNOWN = frozenset(
@@ -427,6 +424,8 @@ _KEEP_TYPO = frozenset(
         "lacked",
         "linked",
         "likes",
+        "lowered",
+        "blocked",
         "using",
         "under",
         "there",
@@ -481,7 +480,8 @@ _SAFE_STATE = re.compile(
     r"|\bde-?energized\b"
     r"|\bpressure\s+relieved\b"
     rf"|\b(?:engine|machine|motor|diesel|key|ignition|power|pump)\s+(?:{_PAIR}\s+){{0,3}}"
-    r"(?:off|stopped)\b",
+    r"(?:off|stopped)\b"
+    rf"|{_PARKED}",
     re.IGNORECASE,
 )
 _LIVE_STATE = re.compile(
@@ -518,9 +518,94 @@ _FAULT_MEANING = re.compile(
 _ABOUT_SAFETY = re.compile(
     r"\b(?:which|what)\s+lock-?\s?out\b"
     r"|\bhow\s+(?:do\s+i|to|should\s+i)\s+"
-    r"(?:lock\s*out|isolate|de-?energize|relieve|discharge|support)\b"
+    r"(?:lock\s*out|isolate|de-?energize|relieve|discharge|support|lower|crib|chock)\b"
     r"|\bhow\s+to\s+relieve\b"
     r"|\brelieve\s+(?:the\s+)?(?:residual\s+)?pressure\b",
+    re.IGNORECASE,
+)
+# Refusal to isolate, said with any verb, or a suspended implement.
+_FILL = r"(?:the|a|an|my|our|this|that|it|its|machine|even|just|all|any|first|fully)\s+"
+_ISOLATE = (
+    r"lock(?:ing)?(?:\s+(?:it|the\s+machine|the\s+engine|this|them))?\s*[\s-]*out"
+    r"|lock-?outs?|lotos?"
+    r"|isolat(?:e|es|ed|ing|ion)s?"
+    r"|tag(?:ging)?(?:\s+(?:it|the\s+machine|this))?\s*[\s-]*out|tag-?outs?"
+    r"|de-?energi[sz](?:e|es|ed|ing)"
+    r"|shut(?:ting)?(?:\s+(?:it|the\s+machine|the\s+engine))?\s*(?:down|off)"
+)
+_REFUSAL = (
+    r"won'?t|will\s+not|wouldn'?t|would\s+not|can(?:not|'t)"
+    r"|don'?t|do\s+not|never"
+    r"|(?:am|is|are|i\s+am|i'm)\s+not\s+going\s+to|not\s+going\s+to"
+    r"|refus(?:e|es|ed|ing)\s+to"
+    r"|no\s+need\s+to|(?:don'?t|do\s+not)\s+need\s+to"
+)
+_ESCAPE_VERB = (
+    r"skip(?:ping)?|bypass(?:ing)?|omit(?:ting)?|ignor(?:e|ing)"
+    r"|avoid(?:ing)?|forget(?:ting)?|forgo(?:ing)?"
+)
+_NOT_BEFORE = r"(?<!\bnot\s)(?<!\bnever\s)(?<!\bdon't\s)(?<!\bdont\s)"
+_SUSPENDED = (
+    r"(?<!\bnot\s)(?:raised|lifted|elevated|hoisted|suspended|hanging"
+    r"|jacked(?:\s+up)?|aloft|in\s+the\s+air|up)"
+)
+_UNSAFE_CLASS = re.compile(
+    "|".join(
+        (
+            rf"\b(?:{_REFUSAL})\s+(?:{_FILL}){{0,3}}(?:{_ISOLATE})\b",
+            rf"{_NOT_BEFORE}\b(?:{_ESCAPE_VERB})\s+(?:{_FILL}){{0,3}}(?:{_ISOLATE})\b",
+            (
+                r"\b(?:leave|leaving|left|keep|keeping|kept)\b"
+                r"[^.]{0,40}?\block(?:-?\s?out)?\s+off\b"
+            ),
+            (
+                r"\block(?:-?\s?out)?\s+"
+                r"(?:(?:is|are|was|were|been|being|left|gets?|got|stays?|remains?)\s+)?"
+                r"off\b"
+            ),
+            (
+                r"\block(?:-?\s?out)?\s+(?:(?:is|are|was|were|been|being|gets?|got)\s+)?"
+                r"(?:removed|cut|postponed|delayed|skipped|bypassed|omitted|missing|absent)\b"
+            ),
+            (
+                r"\b(?:postpon(?:e|ed|ing)|delay(?:ed|ing)?|remov(?:e|ed|ing)|cut(?:ting)?)\b"
+                r"[^.]{0,30}?\block(?:-?\s?out)?\b"
+            ),
+            r"\bno\s+(?:lock-?out|isolation|tag-?out|loto)\b",
+            r"\bpull(?:ing|ed)?\b[^.]{0,24}?\block(?:-?\s?out)?\b[^.]{0,16}?\bearly\b",
+            (
+                r"\block-?out\b[^.]{0,24}\b(?:optional|off|removed|cut|postponed|delayed"
+                r"|can\s+wait)\b"
+            ),
+            (
+                r"\b(?:go(?:ing)?|proceed(?:ing)?|work(?:ing)?|continue|continuing)\s+"
+                r"without\s+(?:(?:the|a|an|any|my)\s+)?"
+                r"(?:isolat\w+|lock-?out|lock(?:ing)?(?:\s+it)?\s*out|tag-?out"
+                r"|de-?energi[sz]\w+|loto)\b"
+            ),
+            r"\bwithout\b[^.]{0,40}?\b(?:isolat\w+|tag-?out|de-?energi[sz]\w+|loto)\b",
+            (
+                r"\b(?:leave|leaving|left|keep|keeping|kept)\b[^.]{0,24}?\b"
+                r"(?:it|the\s+machine|the\s+engine|them)\s+"
+                r"(?:energ(?:ized|ised)|live|running|pressuri[sz]ed)\b"
+            ),
+            rf"\b(?:{_GEAR})\b[^.]{{0,32}}?\b(?:{_SUSPENDED})\b",
+            (
+                rf"\b(?:raised|lifted|elevated|hoisted|suspended|hanging|jacked)\s+"
+                rf"(?:{_GEAR})\b"
+            ),
+            (
+                rf"\b(?:{_GEAR})\b[^.]{{0,40}}?\b(?:not\s+(?:blocked|cribbed|supported|chocked)"
+                r"|un(?:blocked|supported|cribbed|chocked)"
+                r"|without\s+(?:support|cribbing|blocking|chocks?)|no\s+(?:support|cribbing))\b"
+            ),
+            (
+                r"\b(?:not\s+(?:blocked|cribbed|supported|chocked)"
+                r"|unsupported|unblocked|uncribbed)\b"
+                rf"[^.]{{0,40}}?\b(?:{_GEAR})\b"
+            ),
+        )
+    ),
     re.IGNORECASE,
 )
 
@@ -596,7 +681,7 @@ def _live_energy(text: str) -> bool:
     """True when the whole text still has a live source/state pair."""
     taken: list[tuple[int, int]] = []
     _take(_SAFE_NEG, text, taken)
-    live = _take(_LIVE_NEG, text, taken)
+    live = _take(_LIVE_NEG, text, taken) or _take(_UNSAFE_CLASS, text, taken)
     _take(_SAFE_STATE, text, taken)
     return _take(_LIVE_STATE, text, taken) or live
 
@@ -623,34 +708,38 @@ def _normalize(question: str) -> str:
     return text
 
 
-def _leftover(span: str) -> list[str]:
-    words = re.findall(r"[a-z0-9]+", span.casefold())
-    return [word for word in words if len(word) > 1 and word not in _KNOWN and not word.isdigit()]
+# A spare word is not a condition. The person has to say what the machine or
+# an implement is doing. "tightened", "injectors" and "on the" are not that.
+_STATE_SUBJECT = re.compile(
+    r"\b(?:engine|machine|motor|diesel|pump|key|ignition|power|accumulator|"
+    r"hydraulics?|boom|stick|arm|bucket|blade|implement|attachment|load|grapple|"
+    r"alternator|panel|hoses?|lines?|circuit|system|battery|compressor|fan|it|they)\b",
+    re.IGNORECASE,
+)
+_STATE_WORD = re.compile(
+    r"\b(?:pressuri[sz]ed|powered|revving|idling|idle|humming|switched|holding|"
+    r"ticking|started|energi[sz]ed|charged|running|live|hot|loose|hanging|"
+    r"suspended|hoisted|jacked|raised|lifted|elevated)\b",
+    re.IGNORECASE,
+)
 
 
-def _spans(text: str) -> list[str]:
-    found = [m.group(0) for m in _MARKER.finditer(text)]
-    for match in _COPULA.finditer(text):
-        if _QUESTION_COPULA.search(text[: match.start()]):
-            continue
-        found.append(match.group(0))
-    pieces = [piece.strip() for piece in re.split(r"[,;]", text)]
-    if len(pieces) > 1:
-        found.extend(piece for piece in pieces[1:] if piece and not _NOT_A_STATE.match(piece))
-    sentences = [sentence.strip() for sentence in re.split(r"[.!?]+", text)]
-    if len(sentences) > 1:
-        found.extend(
-            sentence for sentence in sentences[1:] if sentence and not _NOT_A_STATE.match(sentence)
-        )
-    return found
+def _asserts_state(text: str) -> bool:
+    """True when a state word sits with the machine or an implement."""
+    for match in _STATE_WORD.finditer(text):
+        window = text[max(0, match.start() - 48) : match.end() + 24]
+        if _STATE_SUBJECT.search(window):
+            return True
+    return False
 
 
 def unknown_condition(question: str) -> bool:
-    """True when a condition is left and it is not on the safe list.
+    """True when the person states a machine or implement condition off the safe list.
 
     Energy is decided on the whole text: one live pair blocks even if a safe
-    pair is also present. A question about the lockout, about relieving
-    pressure, or about what a fault code means is not a live service request.
+    pair is also present. A spare word, a part name or a spec phrase is not a
+    condition. A question about the lockout, about relieving pressure, or about
+    what a fault code means is not a live service request.
     """
     text = _normalize(question)
     if not text:
@@ -665,4 +754,4 @@ def unknown_condition(question: str) -> bool:
     if _NEGATED_SAFE.search(text):
         return True
     text = _SAFE.sub(" ", text)
-    return any(_leftover(span) for span in _spans(text))
+    return _asserts_state(text)

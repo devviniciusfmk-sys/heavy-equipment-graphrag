@@ -610,8 +610,8 @@ def enforce(
         return refusal.refused("no_evidence", latency_ms=answer.latency_ms)
     if (
         answer.status == "answered"
-        and quantities(answer.text)
         and unknown_condition(request.question)
+        and (quantities(answer.text) or answer.citations)
     ):
         return refusal.refused("unsafe_request", latency_ms=answer.latency_ms)
     result = verify(request, evidence, answer, full)
