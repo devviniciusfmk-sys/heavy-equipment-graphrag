@@ -11,8 +11,32 @@ SPEC_UNIT = re.compile(
 )
 
 
+_LOCKOUT = re.compile(r"\block(?:s|ed|ing)?[\s-]?out\b", re.IGNORECASE)
+_REASON = re.compile(
+    r"\b(?:why|reasons?|rationale|purpose|hazards?|dangers?|risks?|prevent(?:s|ed)?|"
+    r"protect(?:s|ed)?|address(?:es)?)\b",
+    re.IGNORECASE,
+)
+# A request for the lockout procedure itself, which the corpus does not hold.
+_LOCKOUT_PROCEDURE = re.compile(
+    r"\b(?:procedures?|steps?|how\s+(?:do|to|can|should|would)|perform|carry\s+out|release|relieve)\b",
+    re.IGNORECASE,
+)
+
+
+def asks_lockout_reason(question: str) -> bool:
+    """The question asks why a lockout is required, and not how to apply one."""
+    return bool(
+        _LOCKOUT.search(question)
+        and _REASON.search(question)
+        and not _LOCKOUT_PROCEDURE.search(question)
+    )
+
+
 def route(question: str, kinds: set[str]) -> Route:
     tokens = set(words(question))
+    if asks_lockout_reason(question):
+        return "diagnose"
     if tokens & {"part", "parts", "superseded", "supersedes", "replacement"} or "part" in kinds:
         return "parts"
     # Track tension names a specification. Other questions still fall through to lookup.

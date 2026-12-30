@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from equip.retrieval.fuse import fuse
 from equip.retrieval.graph import walk
 from equip.retrieval.normalize import matches
-from equip.retrieval.route import route
+from equip.retrieval.route import asks_lockout_reason, route
 from equip.retrieval.spec_terms import NATIVE_UNIT, VALUE_WORD, label_terms, match_terms
 from equip.retrieval.subject import direct_subject, fastener_owners
 from equip.retrieval.text import keyword
@@ -114,6 +114,13 @@ def retrieve(
             )
         )
         paths, evidence.truncated = expand(seeds) if expand else walk(seeds, data.edges, budget)
+        if asks_lockout_reason(request.question) and not any(
+            step.rel == "REQUIRES_SAFETY" for path in paths for step in path
+        ):
+            # Why a lockout is required: start from the procedures that require one.
+            origins = sorted({e.src for e in data.edges if e.rel == "REQUIRES_SAFETY"})
+            seeds = list(dict.fromkeys([*seeds, *origins]))
+            paths, evidence.truncated = expand(seeds) if expand else walk(seeds, data.edges, budget)
         paths.sort(
             key=lambda path: (
                 -max(

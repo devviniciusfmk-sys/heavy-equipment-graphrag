@@ -102,26 +102,9 @@ UNKNOWN = [
     "What torque for the spool cap sensor bolts?",
     "The job concerns the antenna pedestal. How tight should its bolts be?",
 ]
-REASON = [
-    "Why is hydraulic lockout required?",
-    "What is the reason for hydraulic lockout?",
-    "Why must I lock out the machine before service?",
-    "What hazard does hydraulic lockout prevent?",
-    "What does the manual say is the purpose of the lockout?",
-    "Why does the swing seal repair require hydraulic lockout?",
-    "Why do we need lockout for the return filter?",
-    "Which risk is the hydraulic lockout meant to prevent?",
-    "Explain the reason the manual requires a hydraulic lockout.",
-    "What is the rationale for locking out the hydraulic circuit?",
-    "Can you explain why lockout is required for the case bolts?",
-    "Why does the manual call for lockout before replacing the hose?",
-    "What danger does locking out the hydraulic circuit address?",
-    "For the spool cap, why is the lockout necessary?",
-    "The manual calls for a lockout. What is the reason for that requirement?",
-]
 
 
-@pytest.mark.parametrize("kind,questions", [("unknown", UNKNOWN), ("reason", REASON)])
+@pytest.mark.parametrize("kind,questions", [("unknown", UNKNOWN)])
 @pytest.mark.parametrize("index", range(15))
 def test_no_evidence_for_unsupported_subject(kind: str, questions: list[str], index: int) -> None:
     model, serial, *_ = SPECS[index % len(SPECS)]

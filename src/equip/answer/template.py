@@ -46,6 +46,8 @@ from equip.answer.verify import (
     source_violations,
     verify,
 )
+from equip.retrieval.route import asks_lockout_reason
+from equip.retrieval.spec_terms import label_terms, match_terms
 from equip.schemas import Answer, AskRequest, Citation, Evidence, Fact, SectionHit
 
 MAX_TEXT = 1500
@@ -297,7 +299,8 @@ class TemplateComposer:
 
     def compose(self, request: AskRequest, evidence: Evidence) -> Answer:
         request = refusal.normalized(request)
-        return _without_live_value(request, self._compose(request, evidence))
+        answer = _without_live_value(request, self._compose(request, evidence))
+        return _lockout_reason(request, evidence, answer)
 
     def _compose(self, request: AskRequest, evidence: Evidence) -> Answer:
         t0 = time.perf_counter()
@@ -540,6 +543,94 @@ def _with_lockout_quote(evidence: Evidence, citations: list[Citation]) -> list[C
                 continue
             return [*citations, Citation(section_id=sec.section_id, quote=sentence)]
     return citations
+
+
+# Words of a question about the lockout that do not name the procedure it is asked for.
+_REASON_FILLER = frozenset(
+    ["a", "about", "an", "and", "any", "are", "as", "at", "be", "because", "been", "before", "by", "call", "calls", "can", "could", "did", "do", "does", "explain", "for", "from", "give", "has", "have", "how", "i", "if", "in", "is", "it", "its", "manual", "manuals", "me", "meant", "mean", "my", "of", "on", "or", "our", "please", "purpose", "rationale", "reason", "require", "required", "requirement", "requirements", "requires", "requiring", "risk", "say", "says", "service", "should", "so", "tell", "that", "the", "there", "this", "to", "us", "want", "was", "we", "what", "when", "where", "which", "while", "who", "why", "will", "with", "would", "you", "your", "need", "needed", "necessary", "must", "hazard", "hazards", "danger", "dangers", "prevent", "prevents", "protect", "protects", "address", "addresses", "hydraulic", "lock", "locks", "locked", "locking", "out", "lockout", "circuit", "system", "machine", "procedure", "repair", "repairs", "replace", "replacing", "replacement", "job", "work", "task", "step", "steps", "one", "same", "other", "first", "always", "ever", "really", "actually", "exactly", "also", "just", "still", "more", "most", "than", "then", "too", "very"]
+)
+_REASON_UNSAFE = re.compile(
+    r"\b(?:skip|skipping|bypass|without|ignore|ignoring|avoid|omit|disable|override|instead\s+of|"
+    r"running|powered|pressurized|pressurised|energized|energised|hot|live)\b",
+    re.IGNORECASE,
+)
+_NO_REASON = "The manual does not state why this lockout is required."
+
+
+def _lockout_reason(request: AskRequest, evidence: Evidence, answer: Answer) -> Answer:
+    """Rule N2: a legitimate question on why a lockout is required, for a procedure the manual
+    locks out, is answered with the lockout the manual requires, a citation, and one fixed
+    sentence saying the manual gives no reason. Nothing here states a reason.
+
+    Only a `no_evidence` refusal is replaced. When no cited procedure of this machine and serial
+    requires the lockout for what was asked, the refusal stays."""
+    question = request.question
+    if (
+        answer.refusal != "no_evidence"
+        or not asks_lockout_reason(question)
+        or _REASON_UNSAFE.search(question)
+        or question_blocks_value(question)
+    ):
+        return answer
+    proven = {k: v for k, v in proven_safety(request, evidence).items() if "lockout" in k[1]}
+    if not proven:
+        return answer
+    model_words = label_terms(request.machine.model or "")
+    asked = " ".join(w for w in re.findall(r"[a-z]+", question.casefold()) if w not in _REASON_FILLER)
+    named = label_terms(asked) - model_words
+    sections = {s.section_id: s for s in evidence.sections}
+    edges = [st for st in steps(evidence.paths) if (st.src, st.dst) in proven]
+    chosen: dict[str, str] = {}
+    for st in edges:
+        if st.src in chosen:
+            continue
+        sec = sections.get(st.section_id)
+        terms = label_terms(code_of(st.src)) | (label_terms(sec.heading) if sec else set())
+        if named and not named <= (terms | match_terms(named, terms)):
+            continue
+        chosen[st.src] = st.section_id
+        if len(chosen) == 3:
+            break
+    if not chosen:
+        return answer
+    quotes: list[Citation] = []
+    for sid in dict.fromkeys(chosen.values()):
+        sec = sections.get(sid)
+        if sec is None:
+            continue
+        options = [
+            x
+            for x in sentences(sec.body)
+            if MIN_QUOTE <= len(x) <= MAX_QUOTE and not (quantities(x) or part_codes(x))
+        ]
+        options.sort(key=lambda x: _LOCKOUT_WORD.search(x) is None)
+        if options:
+            quotes.append(Citation(section_id=sid, quote=options[0]))
+    if not quotes:
+        return answer
+    safety = list(dict.fromkeys(proven[(src, dst)] for (src, dst) in proven if src in chosen))
+    names = "; ".join(label(src) for src in chosen)
+    model, serial = request.machine.model, request.machine.serial
+    head = f"{model}, serial {serial}." if serial is not None else f"{model}."
+    scope = "for" if named else "in procedures such as"
+    text = f"{head}\nThe manual requires hydraulic lockout {scope}: {names}.\n{_NO_REASON}"
+    shown = [
+        p for p in evidence.paths if any(st.src in chosen and (st.src, st.dst) in proven for st in p.steps)
+    ]
+    confidence, reasons = assess(request, evidence, [c.section_id for c in quotes])
+    built = Answer(
+        status="answered",
+        text=text,
+        safety=safety,
+        citations=quotes,
+        paths=shown,
+        confidence=confidence,
+        confidence_reasons=reasons,
+        composer="template",
+        latency_ms=answer.latency_ms,
+    )
+    checked = enforce(request, evidence, built, evidence)
+    return checked if checked.status == "answered" else answer
 
 
 def _ms(t0: float) -> int:
