@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Ask one question of the approved real sources. Every answer links to the original.">
+<title>Ask the real sources · Heavy Equipment GraphRAG</title>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="real-sources.css">
+</head>
+<body class="realpage">
+<a class="skip" href="#source-result" data-pt="Ir ao resultado">Skip to result</a>
+<header>
+  <div class="wrap" id="nav">
+    <a class="wordmark" href="index.html" data-page="index.html">GraphRAG</a>
+    <span class="descriptor" data-pt="Máquinas pesadas">Heavy equipment</span>
+    <a class="home" href="https://ambern.dev">ambern.dev<span class="more" data-pt=" · quem construiu"> · who built this</span></a>
+    <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    <div class="lang">
+      <button type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
+      <button type="button" data-lang="pt" lang="pt-BR" aria-label="PT, Português" aria-pressed="false">PT</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <nav class="index" aria-label="Pages">
+    <a href="index.html" data-page="index.html" data-pt="Demo">Demo</a>
+    <a href="real-sources.html" data-page="real-sources.html" aria-current="page" data-pt="Fontes reais">Real sources</a>
+    <a href="evaluation.html" data-page="evaluation.html" data-pt="Avaliação">Evaluation</a>
+    <a href="how.html" data-page="how.html" data-pt="Como funciona">How it works</a>
+  </nav>
+  <div class="rhead">
+    <div class="intro">
+      <p class="kicker" data-pt="Fontes aprovadas">Approved sources</p>
+      <h1 data-pt="Pergunte às fontes reais.">Ask the real sources.</h1>
+      <p data-pt="Escreva uma pergunta, até 300 caracteres. A resposta vem só das fichas aprovadas do M9, em palavras nossas, da 30 CFR 56.14105 e de sete casos da MSHA. Toda resposta aponta para o original.">Type one question, up to 300 characters. The answer comes only from approved M9 cards, written in our own words, from 30 CFR 56.14105 and from seven MSHA cases. Every answer links to the original.</p>
+    </div>
+    <aside class="scope" aria-labelledby="scope-h">
+      <h2 id="scope-h" data-pt="O que esta página responde">What this page answers</h2>
+      <ul>
+        <li><span class="tag real" data-seal="real">Real</span><strong data-pt="Fichas do M9">M9 cards</strong><span data-pt="Nossos resumos, com a página impressa e o link para a página original.">Our summaries, with the printed page and a link to the original page.</span></li>
+        <li><span class="tag real" data-seal="real">Real</span><strong>30 CFR 56.14105</strong><span data-pt="A norma sobre bloquear o equipamento antes de reparos.">The rule on blocking equipment before repairs.</span></li>
+        <li><span class="tag real" data-seal="real">Real</span><strong data-pt="7 casos da MSHA">7 MSHA cases</strong><span data-pt="Um resumo curto, a norma citada e o link do relatório.">A short summary, the rule cited and the report link.</span></li>
+      </ul>
+      <p class="away"><a href="machine3d/" data-page="machine3d/" data-pt="Abrir a máquina em 3D">Open the 3D machine</a></p>
+    </aside>
+  </div>
+  <form class="realform" id="source-form" method="post" action="real-sources.html" autocomplete="off" novalidate>
+    <label class="rq" id="source-field"><span data-pt="Sua pergunta">Your question</span>
+      <textarea id="source-question" rows="3" spellcheck="false" aria-describedby="source-count"></textarea>
+      <span class="count"><span data-pt="Até 300 caracteres, com espaços">Up to 300 characters, spaces included</span><b id="source-count" aria-live="polite">0 / 300</b></span>
+      <p class="fielderr" id="source-error" hidden></p>
+    </label>
+    <button class="ask" id="source-submit" type="submit"><span id="source-submit-label">Ask the real sources</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
+  </form>
+  <div class="try" id="try-real"><span data-pt="Experimente">Try</span>
+    <button type="button" class="chip" data-pt="Qual a condição do cilindro ajustador da esteira do M9?">What is the condition of the M9 track adjuster cylinder?</button>
+    <button type="button" class="chip" data-pt="O que exige a norma 30 CFR 56.14105?">What does 30 CFR 56.14105 require?</button>
+    <button type="button" class="chip" data-pt="O que aconteceu no caso da MSHA de 2010-11-13?">What happened in the MSHA loader roll case?</button>
+    <button type="button" class="chip" data-pt="Mostre todos os sete casos da MSHA">Show all seven MSHA cases</button>
+    <button type="button" class="chip" data-pt="Por que a esteira fica saindo?">Why does my track keep coming off?</button>
+    <button type="button" class="chip" data-pt="Por que a esteira não segura a tensão?">Why won’t the track hold tension?</button>
+  </div>
+  <p class="hint priv" data-pt="A resposta segue o idioma da página. Sua pergunta não entra no endereço nem fica salva no navegador. Limite diário de 40 perguntas por visitante e 400 no total.">Answers follow the page language. Your question stays out of the URL and browser storage. Daily limits are 40 questions per visitor and 400 overall.</p>
+  <div class="output realout" id="source-result" data-state="idle" role="region" tabindex="-1" aria-label="Result"></div>
+  <noscript><p class="alert">This page needs JavaScript.</p></noscript>
+</main>
+<footer class="wrap" id="foot">
+  <span data-pt="Demonstração. PX-210 e Pampa Ironworks são fictícios. Não usar em máquinas reais.">Demo only. PX-210 and Pampa Ironworks are fictional. Do not use on real equipment.</span>
+  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código no GitHub">Code on GitHub</a>
+  <a href="https://ambern.dev" data-pt="Quem construiu: ambern.dev">Who built this: ambern.dev</a>
+</footer>
+<script type="module" src="real-sources.js"></script>
+</body>
+</html>
