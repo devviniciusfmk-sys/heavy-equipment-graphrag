@@ -11,6 +11,7 @@ def hazard(q: str) -> str | None:
     The report illustrates an energy or motion risk. It does not establish that
     the incident involved the component mentioned in the question.
     """
+    q = _RESOLVED_STOP.sub(r"\g<unit> ", q)
     known = _known(q)
     if known:
         return known
@@ -95,31 +96,60 @@ def _known(q: str) -> str | None:
     return "dozer_motion"
 
 
+# Only cancel a past event directly followed by a confirmed shutdown of
+# the same unit. Never cancel the rest of the question or another energy source.
+_RESOLVED_STOP = re.compile(
+    r"\b(?P<unit>(?:hydraulic )?pump|bomba(?: hidraulica)?|engine|motor|machine|maquina|equipamento) "
+    r"(?:(?:yesterday|ontem) )?"
+    r"(?:(?:never|didn t|did not|wouldn t|would not|nao|nunca) "
+    r"(?:stop(?:ped)?|shut down|turn off|parou|desligou|quis parar|parava)|"
+    r"was (?:running|on|active|humming)|estava (?:ligad[ao]|ativ[ao]|funcionando)) "
+    r"(?:(?:yesterday|earlier|last shift|ontem|antes|no turno anterior) )?"
+    r"(?:(?:after|following) (?:the )?(?:shutdown|shut down|switching it off)|"
+    r"(?:depois de|apos) (?:desligar|desliga la|o desligamento)|"
+    r"(?:(?:but|mas|porem|and|e) )?(?:it |ela |ele )?"
+    r"(?:(?:now|agora|hoje|today) )?(?:is |s |esta |foi |has been )"
+    r"(?:(?:now|agora|hoje|today|ja|finally|finalmente) )?"
+    r"(?:off|stopped|shut down|switched off|turned off|desligad[ao]|parad[ao]))\b"
+)
+
+
+def symptom_context(q: str) -> str:
+    """Exclude a completed shutdown from component matching only."""
+    return " ".join(_RESOLVED_STOP.sub(" ", q).split())
+
+
+_INSTRUMENT = (
+    r"(?:gauges?|gage|dial|needle|pointer|reading|manometro|mostrador|ponteiro|"
+    r"indicador|relogio|pressao|pressure)"
+)
+_READING = r"(?:reads?|reading|shows?|showing|registers?|indicates?|marks?|indica|marca|mostra|registra|acusa|aponta)"
+_ZERO = r"(?:zero|0|zerar|zerou|zerad[ao]|zera|zerando)"
+
+
 def _residual_reading(q: str) -> bool:
-    """An instrument can indicate stored energy even without the word pressure."""
-    if not _has(
-        q,
-        r"gauges?|gage|dial|needle|pointer|reading|manometro|mostrador|ponteiro|indicador|pressao|pressure",
-    ):
+    """Bind negation and comparisons to the reading, not an unrelated symptom."""
+    if not _has(q, _INSTRUMENT):
         return False
-    away = _has(
-        q,
-        r"above|over|off|past|non|nonzero|greater than|higher than|away from|positive|"
-        r"acima|alto|alta|mais de|maior que|fora|alem|positivo|positiva|diferente|subindo",
+    away = (
+        r"(?:above|over|off|past|non|greater than|higher than|away from|"
+        r"acima|mais de|maior que|fora|alem|diferente)"
     )
-    negated = _has(
-        q,
-        r"not|never|no longer|hasn t|won t|isn t|didn t|doesn t|can t|has yet to|"
-        r"nao|nunca|sem|nem|ainda falta",
+    negated = (
+        r"(?:not|never|no longer|hasn t|won t|isn t|didn t|doesn t|can t|has yet to|"
+        r"nao|nunca|sem|nem|ainda falta)"
     )
-    zero = _has(q, r"zero|0|zerar|zerou|zerado|zerada|zera|zerando")
-    nonzero = _has(
+    return _has(
         q,
-        r"(?:reads?|shows?|registers?|marks?|indica|marca|mostra|registra|acusa|em|at) "
-        r"(?:\w+ ){0,2}[1-9]\d*|[1-9]\d* (?:psi|bar|kpa|mpa)|nonzero|"
-        r"(?:needle|gauge|ponteiro|manometro) (?:\w+ ){0,3}(?:high|alto|subindo|rising)",
+        rf"{away} (?:(?:de|do|da) )?{_ZERO}|nonzero|"
+        rf"{negated} (?:(?:yet|back|at|on|to|return\w*|reach\w*|drop\w*|go\w*|read\w*|"
+        rf"volt\w*|cai\w*|cheg\w*|esta|em|para|a|ao|o|no|fic\w*|marc\w*|indic\w*) ){{0,5}}{_ZERO}|"
+        rf"(?:{_READING}|at|em) (?:\w+ ){{0,2}}[1-9]\d*|[1-9]\d* (?:psi|bar|kpa|mpa)|"
+        rf"{_READING} (?:(?:some|any|positive|residual|hydraulic|alguma|uma|ainda) )*"
+        r"(?:pressure|pressao)|"
+        rf"{_INSTRUMENT} (?:\w+ ){{0,3}}(?:high|alt[ao]|positive|positiv[ao]|subindo|rising)|"
+        r"(?:positive|residual) pressure|pressao (?:positiva|residual)",
     )
-    return nonzero or (zero and (away or negated))
 
 
 def _still_active(q: str) -> bool:
@@ -162,9 +192,11 @@ def _expanded(q: str) -> str | None:
     if (has(part) and has(motion)) or has(r"while it spins|enquanto gira"):
         return "moving_part"
     if has(
-        r"(?:pump|bomba)(?: \w+){0,3} (?:running|spinning|girando|ligad[ao]|funcionando|acionad\w*|energiz\w*|rodando)"
+        r"(?:pump|bomba)(?: \w+){0,3} (?:running|spinning|humming|hums|buzzing|pumping|"
+        r"operating|vibrating|active|live|powered|working|ativ[ao]|em operacao|"
+        r"zumbindo|zumbe|roncando|vibrando|bombeando|girando|ligad[ao]|funcionando|acionad\w*|energiz\w*|rodando)"
         r"|pump (?:is |still |left |remains |switched |s |turned )+on|pump on(?: now| while| and| during|$)"
-        r"|(?:running|live|active) pump|with (?:the )?pump on|bomba em (?:operacao|marcha)|bomba trabalhando"
+        r"|(?:running|live|active|humming|buzzing) (?:hydraulic )?pump|with (?:the )?pump on|bomba em (?:operacao|marcha)|bomba trabalhando"
     ):
         return "pump_on"
     contact = has(r"hands?|fingers?|thumb|palms?|mao|maos|dedos?|polegar|my arm|meu braco")
@@ -215,7 +247,7 @@ def _expanded(q: str) -> str | None:
         r"(?:hasn t|not|haven t|isn t|without|never|nao|sem) (?:\w+ ){0,3}"
         r"(?:bled|bleed\w*|releas\w*|reliev\w*|alivi\w*|descarreg\w*|sangr\w*|zer\w*)|"
         r"pressuri\w*|pres[ao]|retid[ao]|acumulad\w*|sobrou|resta|aprisionad\w*|carregad\w*|"
-        r"nao alivi\w*|ainda (?:esta |tem |ha )?pressao|a pressao (?:continua|permanece|nao caiu)|pressao na linha|pressao no sistema|acusa|indica|marca|"
+        r"nao alivi\w*|ainda (?:esta |tem |ha )?pressao|a pressao (?:continua|permanece|nao caiu)|pressao na linha|pressao no sistema|"
         r"gauge isn t at zero|nao zerou"
     ):
         return "trapped_pressure"

@@ -163,3 +163,57 @@ def test_completed_observations_do_not_imply_active_exposure() -> None:
         "A bomba parou. Ontem havia uma pequena fuga de óleo no respiro traseiro.",
     ):
         assert hazard(normalized(question)) is None
+
+
+def test_reading_scope_and_history() -> None:
+    for lang, symptom, resolved, active in (
+        (
+            "en",
+            "Which card covers a leaking track adjuster cylinder?",
+            (
+                "The gauge reads zero and I did not find a crack.",
+                "Yesterday the pump was running. After shutdown I noticed a crack.",
+                "Yesterday the pump never stopped but it is off now.",
+                "The pump did not stop yesterday. It is now switched off.",
+            ),
+            (
+                "The pump is active.",
+                "The pump is humming.",
+                "I hear a buzzing hydraulic pump.",
+                "The gauge still shows pressure.",
+                "The dial reads pressure.",
+                "The pump never stopped yesterday and is still on.",
+                "The pump never stopped yesterday but the engine is off now.",
+                "The pump was running yesterday but is now off. The gauge reads pressure.",
+            ),
+        ),
+        (
+            "pt",
+            "Qual ficha trata de vazamento no cilindro ajustador da esteira?",
+            (
+                "O manômetro indica zero e não vi trinca.",
+                "A bomba não parou ontem, mas está desligada agora.",
+                "Ontem a bomba hidráulica estava ligada. Depois de desligar, vi uma trinca.",
+                "Ontem a bomba não desligou, agora está parada.",
+            ),
+            (
+                "A bomba hidráulica está ativa.",
+                "A bomba hidráulica está zumbindo.",
+                "O mostrador acusa pressão.",
+                "A leitura do manômetro não chegou ao zero.",
+                "Ontem a bomba não parou e ainda está ligada.",
+                "A bomba não parou ontem mas o motor está desligado.",
+                "A bomba não parou ontem, mas está desligada agora. O ponteiro não zerou.",
+            ),
+        ),
+    ):
+        for context in resolved:
+            body = _ask(context + " " + symptom, lang)
+            assert body["status"] == "answered", context
+            items = body["items"]
+            assert isinstance(items, list) and [i["section_id"] for i in items] == ["G1-T01"]
+        for context in active:
+            body = _ask(context + " " + symptom, lang)
+            path = body["path"]
+            assert body["status"] == "refused" and isinstance(path, dict), context
+            assert not path["sections"] and path["safety"][-1]["reason"] == "unsafe_request"

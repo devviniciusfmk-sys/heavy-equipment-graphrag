@@ -7,7 +7,7 @@ import unicodedata
 
 from equip.workshop_api.cards import ALIASES, DETAILS, TEXT, card_links
 from equip.workshop_api.catalog import Card, Case, Snapshot
-from equip.workshop_api.hazards import hazard as _hazard
+from equip.workshop_api.hazards import hazard as _hazard, symptom_context
 from equip.workshop_api.references import asks_standard, dated_reports, incident_keys, reports
 
 _FICTION = re.compile(
@@ -213,6 +213,13 @@ def normalized(text: str) -> str:
 def _rank(query: str, cards: tuple[Card, ...], *, torque: bool = False) -> list[Card]:
     if _OFF_TOPIC.search(query):
         return []
+    if not torque:
+        context_query = symptom_context(query)
+        if context_query != query and any(
+            _MATCH[key].search(context_query)
+            for key in ("adjust", "cyl", "flange", "hose", "sprocket", "final", "tank", "joint")
+        ):
+            query = context_query
     features = {key for key, pattern in _MATCH.items() if pattern.search(query)}
     matches = []
     padded = f" {query} "
