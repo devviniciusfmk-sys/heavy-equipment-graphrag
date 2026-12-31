@@ -53,7 +53,6 @@
 #intro-count{font:600 14px var(--mono)}
 #intro-hint,#intro[data-scene="7"] #intro-count{display:none}
 #intro-ask{background:var(--accent);border-color:var(--accent)}
-#intro-ask::after{transform:rotate(135deg)}
 @media(min-width:841px) and (max-height:800px){
   #intro .intro-heading{padding-block:12px}
   #intro-stage{min-height:420px}

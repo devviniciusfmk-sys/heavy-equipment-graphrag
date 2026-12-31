@@ -78,7 +78,7 @@ function materials(name,node){
       opacity:.15,depthWrite:false,side:T.FrontSide})
     o.material=normal
     o.userData.original=normal.color.clone()
-    pieces.push({o,normal,ghost,inside,drive,name,paint})
+    pieces.push({o,normal,ghost,inside,drive,amber:src.name.startsWith('amber.')})
   })
 }
 export async function initialize(stage, data, context) {
@@ -142,10 +142,14 @@ function position(n,t){
   upper.position.y=n===6?.026*Math.sin(t*pi*28)*(1-.8*span(t,.64,1)):0
   upper.position.x=n===6?.018*Math.sin(t*pi*22):0
   const fault=n===1?span(t,.12,.32)*(.85+.15*Math.cos(t*pi*8)):opening
-  for(const {o,normal,ghost,inside,drive,name,paint} of pieces){
+  for(const {o,normal,ghost,inside,drive,amber} of pieces){
     o.visible=true;o.material=normal
     normal.color.copy(o.userData.original)
-    if(inside)normal.emissiveIntensity=.55+fault*1.1
+    // A refusal must not identify a part, even through the GLB's amber boom decal.
+    if(n===6){
+      if(amber)normal.color.setHex(0xe4e9ec)
+      if(inside)o.visible=false
+    }else if(inside)normal.emissiveIntensity=.55+fault*1.1
     else if(opening>0){
       if(drive){
         normal.color.setHex(0x39444c)
@@ -401,19 +405,18 @@ function frame(n,t,p){
     const end=graph(n,t,p)
     if(n>=3)sources(n,t,p,end)
   }
-  if(n===6)lock(t,p)
+  if(n===6)lock(t)
   if(n===7)training(t,p)
 }
 const padlockArc=new T.TorusGeometry(1,.22,16,42,pi)
 const lockFace=new T.BoxGeometry(1,1,1)
-function lock(t,p){
-  const x=.712*W,y=.21*H
+function lock(t){
+  // Use the open space beneath the boom, independent of the seal position.
+  const spanHeight=Math.min(H,W/1.75)
+  const x=.5*W+.285*spanHeight,y=.5*H+.16*spanHeight
   const close=span(t,.425,.57)
   const bump=1+.12*Math.sin(pi*span(t,.38,.64))
-  const unit=Math.min(W*.055,H*.062)*bump
-  const tip=point(x-unit*1.17,y,.58)
-  pathLine('stop',[point(p.x,p.y,.63),point(.517*W,p.y,.6),point(.563*W,y,.59),tip],
-    span(t,.04,.45),small?2.6:4.2,0xffad32)
+  const unit=spanHeight*.067*bump
   const a=mesh('arch',padlockArc,()=>new T.MeshPhongMaterial({color:0xf2f6f5,shininess:40}))
   const r=unit*.68
   const yy=y-unit*(1+.52*(1-close))
