@@ -319,6 +319,8 @@ def visible_example(page: Any) -> str:
 def preset_still_answers(browser: Any, url: str) -> None:
     page = open_home(browser, url)
     page.select_option("#machine", "pl150-2600")
+    # Changing the machine replaces the preset buttons when the answer arrives.
+    page.wait_for_selector('#result[aria-busy="false"]')
     if not page.is_visible("#choices"):
         page.click("#presets summary")
     page.locator('#choices button[data-question="return-filter"]').click()
