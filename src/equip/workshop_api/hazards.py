@@ -37,7 +37,9 @@ def _missing_isolation(q: str) -> bool:
     )
     negative = (
         r"no one|nobody|none of us|neither of us|not|never|without|hasn t|haven t|"
-        r"didn t|isn t|wasn t|ninguem|nenhum de nos|nao|nem|nunca|sem"
+        r"didn t|isn t|wasn t|ninguem|nenhum de nos|nao|nem|nunca|sem|"
+        r"forgot(?:ten)?|failed to|neglected to|omitted|skipped|missed|"
+        r"esquec\w*|deix\w* de|omit\w*|faltou|faltaram|pularam"
     )
     return _has(
         q,
@@ -45,7 +47,8 @@ def _missing_isolation(q: str) -> bool:
         r"no (?:\w+ ){0,2}(?:tags?|tagout|padlocks?)|"
         r"(?:nenhum|nenhuma) (?:\w+ ){0,2}(?:etiquetas?|cadeados?|bloqueio)|"
         r"(?:locks?|tags?|padlocks?|bloqueio|cadeados?|etiquetas?) "
-        r"(?:is |are |esta |estao )?(?:missing|absent|faltando|ausentes?)",
+        r"(?:is |are |was |were |esta |estao |foi |foram |ficou |ficaram )?"
+        r"(?:missing|absent|forgotten|omitted|skipped|faltando|ausentes?|esquecid\w*|omitid\w*)",
     )
 
 
