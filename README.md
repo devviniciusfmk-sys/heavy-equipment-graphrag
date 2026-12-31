@@ -99,7 +99,7 @@ The [evaluation protocol](docs/EVALS.md) explains the scoring, the earlier round
 | Question style | Short, direct questions work best. Unfamiliar words lead to the confirmation step. | Ask for the missing serial instead of refusing. |
 | Vector search | Implemented in PostgreSQL. Its contribution is not measured. | Same cases, with and without vectors. |
 | Input | Structured text only. No photos, video or scanned pages. | Tables from scanned manuals. |
-| Live demo | Preset questions only. | Free-text questions. |
+| Live demo | Fictional machine: preset questions only. Real sources page: free-text questions, with a daily limit. | — |
 
 The system does not check the machine. It only records what the person declares, and it does not replace lockout/tagout or the service manual.
 

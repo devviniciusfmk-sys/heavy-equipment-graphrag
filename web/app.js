@@ -309,7 +309,7 @@ function body(item, paired) {
   }
   if (item.kind === 'closed') {
     return h('div', { class: 'facts' }, h('h2', {}, heading),
-      h('p', { class: 'answer' }, t('Only the preset questions are answered. Free-text questions are still being tested.', 'Só as perguntas prontas são respondidas. A pergunta livre está em teste.')),
+      h('p', { class: 'answer' }, t('Only the preset questions are answered here.', 'Aqui, só as perguntas prontas são respondidas.')),
       h('p', {}, t('Pick one of them.', 'Escolha uma delas.')))
   }
   if (item.kind === 'offline') {

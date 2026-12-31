@@ -61,6 +61,23 @@ def test_real_sources_link_by_the_question() -> None:
     ) in top
 
 
+def test_question_hint_describes_the_preset_questions_in_both_languages() -> None:
+    page = (ROOT / "web" / "index.html").read_text("utf-8")
+    assert (
+        '<span id="hint" data-pt="Respostas em inglês. Aqui, só perguntas prontas.">'
+        'Answers are in English. Preset questions only here.</span>'
+    ) in page
+
+
+def test_pages_do_not_describe_free_questions_as_under_test() -> None:
+    for path in (ROOT / "web").rglob("*"):
+        if path.suffix not in {".html", ".js", ".json"} or "vendor" in path.parts:
+            continue
+        text = " ".join(path.read_text("utf-8").lower().split())
+        assert "em teste" not in text, path
+        assert "still being tested" not in text, path
+
+
 def test_no_score_is_typed_into_the_page() -> None:
     page = (ROOT / "web" / "evaluation.html").read_text("utf-8")
     script = (ROOT / "web" / "evaluation.js").read_text("utf-8")
