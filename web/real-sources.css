@@ -189,3 +189,21 @@ body.realpage .tag{margin-left:0;white-space:nowrap}
 .realpage .lang button,.realpage .away a{min-height:44px;min-width:44px;display:inline-flex;align-items:center}
 .realpage .lang button{justify-content:center}
 .realpage .chip{padding:6px 12px;max-width:100%}
+
+.realpage .skip:not(:focus){clip-path:inset(50%)}
+.trail .note{margin-top:16px}
+.st .orig{display:flex;width:fit-content}
+@media(min-width:1001px){
+ .realout:has(>.trail){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+ .realout>.strip{grid-column:1/-1}
+ .realout>.resgrid{align-self:start}
+ .realout>.trail{border-left:1px solid var(--line)}
+}
+@media(max-width:600px){
+ .intro .kicker,.intro p:last-child{display:none}
+ .rhead{gap:4px}
+ .scope .away{padding-top:2px}
+ .scope{padding-bottom:4px}
+ .realpage .index{margin-bottom:12px}
+ .rq .count{font-size:.7rem}
+}

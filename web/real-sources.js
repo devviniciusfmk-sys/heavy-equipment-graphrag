@@ -7,11 +7,11 @@ const COPY = {
     'Try a specific component and symptom, a rule or a dated MSHA case.',
     'Informe um componente e um sintoma, uma norma ou a data de um caso da MSHA.'],
   torque_without_value: ['No torque value in the M9 cards', 'Sem valor de torque nas fichas do M9',
-    'The reviewed cards provide no torque value. The related page is linked below.',
+    'The reviewed cards provide no torque value. See the related page below.',
     'As fichas revisadas não informam o torque. O link para a página relacionada está abaixo.'],
   torque_without_page: ['No torque value or matching page', 'Sem torque ou página correspondente',
-    'Approved M9 cards do not state a torque value. Add more detail about the procedure. This answer has no page, and this route will not give a number.',
-    'As fichas aprovadas do M9 não informam valor de torque. Acrescente mais detalhes do procedimento. Esta resposta não tem página, e esta rota não dá número.'],
+    'The cards do not specify a torque value. Name the component to narrow the search.',
+    'As fichas não informam o torque. Indique o componente para refinar a busca.'],
   ambiguous_source: ['Pick one source', 'Escolha uma fonte',
     'This question mixes sources or matches more than one approved subject. Ask about one card, 30 CFR 56.14105, or one MSHA case.',
     'Esta pergunta mistura fontes ou combina com mais de um assunto aprovado. Pergunte sobre uma ficha, a 30 CFR 56.14105 ou um caso da MSHA.'],
@@ -202,13 +202,14 @@ function meta(item) {
   return bits.length ? h('p', { class: 'itemmeta' }, bits) : null
 }
 
-function itemArticle(item) {
+function itemArticle(item, lead) {
   const title = line(item.title) || line(item.citation) || line(item.cited_rule)
   const text = summary(item.text)
+  const repeated = text && (text === lead || lead.startsWith(text.replace(/\.$/, '') + ' (p'))
   const kind = item.kind === 'standard'
     ? t('Rule', 'Norma')
     : item.kind === 'case' ? t('MSHA case', 'Caso da MSHA') : t('M9 card', 'Ficha do M9')
-  const detail = line(item.section_id) || line(item.citation) || line(item.cited_rule)
+  const detail = line(item.section_id)
   const standardLabel = ecfrHost(item.link)
     ? t('Open the rule (eCFR)', 'Abrir a norma (eCFR)')
     : t('Open the original', 'Abrir o original')
@@ -221,7 +222,7 @@ function itemArticle(item) {
   return h('article', { class: 'item' },
     h('p', { class: 'kind' }, h('span', {}, kind), detail ? h('span', { class: 'tag rule' }, detail) : null),
     title ? h('p', { class: 'itemtitle' }, title) : null,
-    text ? h('p', { class: 'itemtext' }, text) : null,
+    !repeated && text ? h('p', { class: 'itemtext' }, text) : null,
     meta(item),
     links)
 }
@@ -336,8 +337,8 @@ function loadingView() {
         'Pode levar alguns segundos. Sua pergunta continua na caixa.'))))
 }
 
-function answerItems(items) {
-  const articles = items.map(itemArticle)
+function answerItems(items, lead = '') {
+  const articles = items.map(item => itemArticle(item, lead))
   if (articles.length <= 3) return articles
   const extra = h('div', { id: 'source-items', hidden: '' }, articles.slice(3))
   const label = t('Show all', 'Ver tudo') + ' (' + articles.length + ')'
@@ -365,7 +366,7 @@ function answerView(view) {
       h('h2', {}, t('Answer', 'Resposta')),
       localQuestion(),
       lead ? h('p', { class: 'lead' }, lead) : null,
-      answerItems(items)))
+      answerItems(items, lead)))
 }
 
 function render(view) {
@@ -393,7 +394,7 @@ function render(view) {
   } else if (view.path?.safety.some(row => row.reason === 'unsafe_request')) {
     const info = pair('unsafe_request')
     label = info.title
-    nodes.push(panel('warn', BLOCK, label, 'unsafe_request', '', summary(view.text) || info.body,
+    nodes.push(panel('warn', BLOCK, label, reason, '', summary(view.text) || info.body,
       h('div', {}, localQuestion(), answerItems(view.items)), [editButton(t('Edit the question', 'Editar a pergunta'))]))
   } else if (reason === 'torque_without_value') {
     const items = (Array.isArray(view.items) ? view.items : []).filter(item => item && typeof item === 'object')
