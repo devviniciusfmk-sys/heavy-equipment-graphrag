@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 # Release configuration: change this one line when accepting a new worker.
-COMMIT, FAMILY = "390d5a1cdb68f0ba61b8496b2b572e1f7d2ce5f8", "workshop"
+COMMIT, FAMILY = "918174eb0b18722d5a3dc76340449984a4ef3399", "workshop"
 CLIENT_HEADER = f"X-{FAMILY.capitalize()}-Client-IP"
 
 
