@@ -1,6 +1,40 @@
 // Shared by every page. Text is inserted as text, never as markup.
 export const $ = id => document.getElementById(id)
-export const page = { lang: new URLSearchParams(location.search).get('lang') === 'pt' ? 'pt' : 'en' }
+
+// ?lang wins, then the explicit button choice, then the browser. Only pt and pt-* are Portuguese.
+const CHOICE = 'lang'
+
+function asLanguage(value, otherIsEnglish) {
+  if (typeof value !== 'string') return null
+  const code = value.trim().toLowerCase().replace(/_/g, '-')
+  if (!code) return null
+  if (code === 'pt' || code.startsWith('pt-')) return 'pt'
+  if (code === 'en' || code.startsWith('en-')) return 'en'
+  return otherIsEnglish ? 'en' : null
+}
+
+function queryLanguage() {
+  const params = new URLSearchParams(location.search)
+  if (!params.has('lang')) return null
+  return asLanguage(params.get('lang'), true)
+}
+
+function savedChoice() {
+  try {
+    const value = localStorage.getItem(CHOICE)
+    return value === 'pt' || value === 'en' ? value : null
+  } catch {
+    return null
+  }
+}
+
+function browserLanguage() {
+  return asLanguage(navigator.language, true) || 'en'
+}
+
+export const page = { lang: queryLanguage() ?? savedChoice() ?? browserLanguage() }
+document.documentElement.lang = page.lang === 'pt' ? 'pt-BR' : 'en'
+
 export const t = (en, pt) => page.lang === 'pt' ? pt : en
 
 export function h(tag, props = {}, ...children) {
@@ -41,11 +75,20 @@ export function translate() {
     button.setAttribute('aria-pressed', String(button.dataset.lang === page.lang))
 }
 
+function remember(lang) {
+  try { localStorage.setItem(CHOICE, lang) } catch { /* this view keeps the click */ }
+}
+
 export function onLanguage(render) {
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.addEventListener('click', () => {
-      page.lang = button.dataset.lang
-      history.replaceState(null, '', page.lang === 'pt' ? '?lang=pt' : location.pathname)
+      page.lang = button.dataset.lang === 'pt' ? 'pt' : 'en'
+      remember(page.lang)
+      const next = new URL(location.href)
+      if (page.lang === 'pt') next.searchParams.set('lang', 'pt')
+      else next.searchParams.delete('lang')
+      history.replaceState(null, '', next.pathname + next.search + next.hash)
+      translate()
       render()
     })
   }
