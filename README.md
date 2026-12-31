@@ -111,6 +111,7 @@ You need Python 3.13, [uv](https://docs.astral.sh/uv/), Make and Docker Compose 
 make demo   # temporary PostgreSQL, loads the manuals, asks both questions
 make test   # test suite
 make eval   # 20 development cases, no database needed
+make site   # the web demo at http://127.0.0.1:8000, no database needed
 ```
 
 ![Terminal output for fault E42 on PX-210 serials 4200 and 5200, with the torque and source for each serial.](docs/captures/make-demo.png)
@@ -122,6 +123,7 @@ make eval   # 20 development cases, no database needed
 | Folder | Contents |
 |---|---|
 | `src/equip` | Import, retrieval, answer, verifier, API and command line |
+| `web`, `webdemo` | Web demo pages and their read-only API |
 | `migrations` | PostgreSQL schema for sections, vectors and graph links |
 | `data` | Synthetic manuals, bulletins, parts and field reports |
 | `evals` | Cases, graders and saved results |

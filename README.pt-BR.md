@@ -113,6 +113,7 @@ Você precisa de Python 3.13, [uv](https://docs.astral.sh/uv/), Make e Docker Co
 make demo   # PostgreSQL temporário, carrega os manuais e faz as duas perguntas
 make test   # testes
 make eval   # 20 casos de desenvolvimento, sem banco
+make site   # a demo no navegador em http://127.0.0.1:8000, sem banco
 ```
 
 ![Saída do terminal para a falha E42 nas PX-210 de números de série 4200 e 5200, com o torque e a fonte de cada resposta.](docs/captures/make-demo.png)
@@ -124,6 +125,7 @@ make eval   # 20 casos de desenvolvimento, sem banco
 | Pasta | Conteúdo |
 |---|---|
 | `src/equip` | Importação, busca, resposta, verificador, API e linha de comando |
+| `web`, `webdemo` | Páginas da demo e a API só de leitura |
 | `migrations` | Esquema PostgreSQL de seções, vetores e ligações do grafo |
 | `data` | Manuais, boletins, peças e relatos de campo sintéticos |
 | `evals` | Casos, corretores e resultados salvos |

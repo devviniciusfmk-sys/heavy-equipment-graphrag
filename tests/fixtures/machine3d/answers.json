@@ -1,0 +1,2018 @@
+{
+ "swing-motor-seal|4200": {
+  "status": "answered",
+  "text": "PX-210, serial 4200.\nLikely cause: worn swing seal.\nProcedure: replace swing seal.\nTools: seal driver.\nSwing torque before 5000: 210 N·m.\nPart: PX-7731-C.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#swing-motor-seal",
+    "quote": "This excavator section covers the swing motor seal on the PX-210."
+   },
+   {
+    "section_id": "service-manual-px210#swing-motor-seal",
+    "quote": "Before serial 5000 the seal torque is 210 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 60,
+      "src": "fault:E42",
+      "rel": "INDICATES",
+      "dst": "cause:worn-swing-seal",
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     },
+     {
+      "edge_id": 51,
+      "src": "cause:worn-swing-seal",
+      "rel": "FIXED_BY",
+      "dst": "procedure:replace-swing-seal",
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     },
+     {
+      "edge_id": 163,
+      "src": "procedure:replace-swing-seal",
+      "rel": "HAS_SPEC",
+      "dst": "spec:swing-torque-before-5000",
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": 5000
+     }
+    ],
+    "ends_at": "spec:swing-torque-before-5000"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "Not every cited section was found by text search.",
+   "A verified field repair matches a cause on the path for this model."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:swing-torque-before-5000",
+    "value": 210,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#swing-motor-seal"
+   }
+  ]
+ },
+ "swing-motor-seal|4999": {
+  "status": "answered",
+  "text": "PX-210, serial 4999.\nLikely cause: worn swing seal.\nProcedure: replace swing seal.\nTools: seal driver.\nSwing torque before 5000: 210 N·m.\nPart: PX-7731-C.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#swing-motor-seal",
+    "quote": "This excavator section covers the swing motor seal on the PX-210."
+   },
+   {
+    "section_id": "service-manual-px210#swing-motor-seal",
+    "quote": "Before serial 5000 the seal torque is 210 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 60,
+      "src": "fault:E42",
+      "rel": "INDICATES",
+      "dst": "cause:worn-swing-seal",
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     },
+     {
+      "edge_id": 51,
+      "src": "cause:worn-swing-seal",
+      "rel": "FIXED_BY",
+      "dst": "procedure:replace-swing-seal",
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     },
+     {
+      "edge_id": 163,
+      "src": "procedure:replace-swing-seal",
+      "rel": "HAS_SPEC",
+      "dst": "spec:swing-torque-before-5000",
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": 5000
+     }
+    ],
+    "ends_at": "spec:swing-torque-before-5000"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "Not every cited section was found by text search.",
+   "A verified field repair matches a cause on the path for this model."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:swing-torque-before-5000",
+    "value": 210,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#swing-motor-seal"
+   }
+  ]
+ },
+ "swing-motor-seal|5000": {
+  "status": "answered",
+  "text": "PX-210, serial 5000.\nLikely cause: worn swing seal.\nProcedure: replace swing seal.\nTools: seal driver.\nSwing torque from 5000: 245 N·m.\nPart: PX-7731-C.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "bulletin-px210-sb12#swing-seal-torque",
+    "quote": "The torque is 245 N·m."
+   },
+   {
+    "section_id": "service-manual-px210#swing-motor-seal",
+    "quote": "This excavator section covers the swing motor seal on the PX-210."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 60,
+      "src": "fault:E42",
+      "rel": "INDICATES",
+      "dst": "cause:worn-swing-seal",
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     },
+     {
+      "edge_id": 51,
+      "src": "cause:worn-swing-seal",
+      "rel": "FIXED_BY",
+      "dst": "procedure:replace-swing-seal",
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     },
+     {
+      "edge_id": 164,
+      "src": "procedure:replace-swing-seal",
+      "rel": "HAS_SPEC",
+      "dst": "spec:swing-torque-from-5000",
+      "section_id": "bulletin-px210-sb12#swing-seal-torque",
+      "model": "PX-210",
+      "serial_from": 5000,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:swing-torque-from-5000"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "Not every cited section was found by text search.",
+   "A verified field repair matches a cause on the path for this model."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:swing-torque-from-5000",
+    "value": 245,
+    "unit": "N·m",
+    "section_id": "bulletin-px210-sb12#swing-seal-torque"
+   }
+  ]
+ },
+ "swing-motor-seal|5200": {
+  "status": "answered",
+  "text": "PX-210, serial 5200.\nLikely cause: worn swing seal.\nProcedure: replace swing seal.\nTools: seal driver.\nSwing torque from 5000: 245 N·m.\nPart: PX-7731-C.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "bulletin-px210-sb12#swing-seal-torque",
+    "quote": "The torque is 245 N·m."
+   },
+   {
+    "section_id": "service-manual-px210#swing-motor-seal",
+    "quote": "This excavator section covers the swing motor seal on the PX-210."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 60,
+      "src": "fault:E42",
+      "rel": "INDICATES",
+      "dst": "cause:worn-swing-seal",
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     },
+     {
+      "edge_id": 51,
+      "src": "cause:worn-swing-seal",
+      "rel": "FIXED_BY",
+      "dst": "procedure:replace-swing-seal",
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     },
+     {
+      "edge_id": 164,
+      "src": "procedure:replace-swing-seal",
+      "rel": "HAS_SPEC",
+      "dst": "spec:swing-torque-from-5000",
+      "section_id": "bulletin-px210-sb12#swing-seal-torque",
+      "model": "PX-210",
+      "serial_from": 5000,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:swing-torque-from-5000"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "Not every cited section was found by text search.",
+   "A verified field repair matches a cause on the path for this model."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:swing-torque-from-5000",
+    "value": 245,
+    "unit": "N·m",
+    "section_id": "bulletin-px210-sb12#swing-seal-torque"
+   }
+  ]
+ },
+ "slew-bearing|4200": {
+  "status": "answered",
+  "text": "PX-210, serial 4200.\nLikely cause: worn slew bearing.\nProcedure: shim slew bearing.\nTools: feeler gauge.\nPX-210 slew: 380 N·m.\nPart: PX-1010.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#slew-bearing",
+    "quote": "The torque is 380 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 189,
+      "src": "procedure:shim-slew-bearing",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-slew",
+      "section_id": "service-manual-px210-systems#slew-bearing",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-slew"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-slew",
+    "value": 380,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#slew-bearing"
+   }
+  ]
+ },
+ "slew-bearing|4999": {
+  "status": "answered",
+  "text": "PX-210, serial 4999.\nLikely cause: worn slew bearing.\nProcedure: shim slew bearing.\nTools: feeler gauge.\nPX-210 slew: 380 N·m.\nPart: PX-1010.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#slew-bearing",
+    "quote": "The torque is 380 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 189,
+      "src": "procedure:shim-slew-bearing",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-slew",
+      "section_id": "service-manual-px210-systems#slew-bearing",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-slew"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-slew",
+    "value": 380,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#slew-bearing"
+   }
+  ]
+ },
+ "slew-bearing|5000": {
+  "status": "answered",
+  "text": "PX-210, serial 5000.\nLikely cause: worn slew bearing.\nProcedure: shim slew bearing.\nTools: feeler gauge.\nPX-210 slew: 380 N·m.\nPart: PX-1010.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#slew-bearing",
+    "quote": "The torque is 380 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 189,
+      "src": "procedure:shim-slew-bearing",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-slew",
+      "section_id": "service-manual-px210-systems#slew-bearing",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-slew"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-slew",
+    "value": 380,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#slew-bearing"
+   }
+  ]
+ },
+ "slew-bearing|5200": {
+  "status": "answered",
+  "text": "PX-210, serial 5200.\nLikely cause: worn slew bearing.\nProcedure: shim slew bearing.\nTools: feeler gauge.\nPX-210 slew: 380 N·m.\nPart: PX-1010.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#slew-bearing",
+    "quote": "The torque is 380 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 189,
+      "src": "procedure:shim-slew-bearing",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-slew",
+      "section_id": "service-manual-px210-systems#slew-bearing",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-slew"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-slew",
+    "value": 380,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#slew-bearing"
+   }
+  ]
+ },
+ "sprocket-nut|4200": {
+  "status": "answered",
+  "text": "PX-210, serial 4200.\nLikely cause: worn sprocket.\nProcedure: replace sprocket.\nTools: sprocket puller.\nPX-210 sprocket: 520 N·m.\nPart: PX-1014.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#sprocket",
+    "quote": "The torque is 520 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 156,
+      "src": "procedure:replace-sprocket",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-sprocket",
+      "section_id": "service-manual-px210-systems#sprocket",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-sprocket"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-sprocket",
+    "value": 520,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#sprocket"
+   }
+  ]
+ },
+ "sprocket-nut|4999": {
+  "status": "answered",
+  "text": "PX-210, serial 4999.\nLikely cause: worn sprocket.\nProcedure: replace sprocket.\nTools: sprocket puller.\nPX-210 sprocket: 520 N·m.\nPart: PX-1014.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#sprocket",
+    "quote": "The torque is 520 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 156,
+      "src": "procedure:replace-sprocket",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-sprocket",
+      "section_id": "service-manual-px210-systems#sprocket",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-sprocket"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-sprocket",
+    "value": 520,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#sprocket"
+   }
+  ]
+ },
+ "sprocket-nut|5000": {
+  "status": "answered",
+  "text": "PX-210, serial 5000.\nLikely cause: worn sprocket.\nProcedure: replace sprocket.\nTools: sprocket puller.\nPX-210 sprocket: 520 N·m.\nPart: PX-1014.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#sprocket",
+    "quote": "The torque is 520 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 156,
+      "src": "procedure:replace-sprocket",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-sprocket",
+      "section_id": "service-manual-px210-systems#sprocket",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-sprocket"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-sprocket",
+    "value": 520,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#sprocket"
+   }
+  ]
+ },
+ "sprocket-nut|5200": {
+  "status": "answered",
+  "text": "PX-210, serial 5200.\nLikely cause: worn sprocket.\nProcedure: replace sprocket.\nTools: sprocket puller.\nPX-210 sprocket: 520 N·m.\nPart: PX-1014.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#sprocket",
+    "quote": "The torque is 520 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 156,
+      "src": "procedure:replace-sprocket",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-sprocket",
+      "section_id": "service-manual-px210-systems#sprocket",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-sprocket"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-sprocket",
+    "value": 520,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#sprocket"
+   }
+  ]
+ },
+ "cylinder-gland|4200": {
+  "status": "answered",
+  "text": "PX-210, serial 4200.\nLikely cause: leaking swivel; scored cylinder rod.\nProcedure: reseal cylinder.\nTools: seal kit.\nPX-210 cylinder: 280 N·m.\nPart: PX-1007.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#cylinder",
+    "quote": "The torque is 280 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 171,
+      "src": "procedure:reseal-cylinder",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-cylinder",
+      "section_id": "service-manual-px210#cylinder",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-cylinder"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-cylinder",
+    "value": 280,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#cylinder"
+   }
+  ]
+ },
+ "cylinder-gland|4999": {
+  "status": "answered",
+  "text": "PX-210, serial 4999.\nLikely cause: leaking swivel; scored cylinder rod.\nProcedure: reseal cylinder.\nTools: seal kit.\nPX-210 cylinder: 280 N·m.\nPart: PX-1007.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#cylinder",
+    "quote": "The torque is 280 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 171,
+      "src": "procedure:reseal-cylinder",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-cylinder",
+      "section_id": "service-manual-px210#cylinder",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-cylinder"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-cylinder",
+    "value": 280,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#cylinder"
+   }
+  ]
+ },
+ "cylinder-gland|5000": {
+  "status": "answered",
+  "text": "PX-210, serial 5000.\nLikely cause: leaking swivel; scored cylinder rod.\nProcedure: reseal cylinder.\nTools: seal kit.\nPX-210 cylinder: 280 N·m.\nPart: PX-1007.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#cylinder",
+    "quote": "The torque is 280 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 171,
+      "src": "procedure:reseal-cylinder",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-cylinder",
+      "section_id": "service-manual-px210#cylinder",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-cylinder"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-cylinder",
+    "value": 280,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#cylinder"
+   }
+  ]
+ },
+ "cylinder-gland|5200": {
+  "status": "answered",
+  "text": "PX-210, serial 5200.\nLikely cause: leaking swivel; scored cylinder rod.\nProcedure: reseal cylinder.\nTools: seal kit.\nPX-210 cylinder: 280 N·m.\nPart: PX-1007.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#cylinder",
+    "quote": "The torque is 280 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 171,
+      "src": "procedure:reseal-cylinder",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-cylinder",
+      "section_id": "service-manual-px210#cylinder",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-cylinder"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-cylinder",
+    "value": 280,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#cylinder"
+   }
+  ]
+ },
+ "case-bolt|4200": {
+  "status": "answered",
+  "text": "PX-210, serial 4200.\nProcedure: torque case bolts.\nTools: torque wrench.\nPX-210 case bolts: 260 N·m.\nPart: PX-1001.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#case-bolts",
+    "quote": "The torque is 260 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 200,
+      "src": "procedure:torque-case-bolts",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-case-bolts",
+      "section_id": "service-manual-px210#case-bolts",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-case-bolts"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "Not every cited section was found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-case-bolts",
+    "value": 260,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#case-bolts"
+   }
+  ]
+ },
+ "case-bolt|4999": {
+  "status": "answered",
+  "text": "PX-210, serial 4999.\nProcedure: torque case bolts.\nTools: torque wrench.\nPX-210 case bolts: 260 N·m.\nPart: PX-1001.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#case-bolts",
+    "quote": "The torque is 260 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 200,
+      "src": "procedure:torque-case-bolts",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-case-bolts",
+      "section_id": "service-manual-px210#case-bolts",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-case-bolts"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "Not every cited section was found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-case-bolts",
+    "value": 260,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#case-bolts"
+   }
+  ]
+ },
+ "case-bolt|5000": {
+  "status": "answered",
+  "text": "PX-210, serial 5000.\nProcedure: torque case bolts.\nTools: torque wrench.\nPX-210 case bolts: 260 N·m.\nPart: PX-1001.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#case-bolts",
+    "quote": "The torque is 260 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 200,
+      "src": "procedure:torque-case-bolts",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-case-bolts",
+      "section_id": "service-manual-px210#case-bolts",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-case-bolts"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "Not every cited section was found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-case-bolts",
+    "value": 260,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#case-bolts"
+   }
+  ]
+ },
+ "case-bolt|5200": {
+  "status": "answered",
+  "text": "PX-210, serial 5200.\nProcedure: torque case bolts.\nTools: torque wrench.\nPX-210 case bolts: 260 N·m.\nPart: PX-1001.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#case-bolts",
+    "quote": "The torque is 260 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 200,
+      "src": "procedure:torque-case-bolts",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-case-bolts",
+      "section_id": "service-manual-px210#case-bolts",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-case-bolts"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "Not every cited section was found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-case-bolts",
+    "value": 260,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#case-bolts"
+   }
+  ]
+ },
+ "hose-fitting|4200": {
+  "status": "answered",
+  "text": "PX-210, serial 4200.\nLikely cause: cracked hose.\nProcedure: replace hose.\nTools: hose wrench.\nPX-210 hose: 70 N·m.\nPart: PX-1018.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#hose",
+    "quote": "The torque is 70 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 117,
+      "src": "procedure:replace-hose",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-hose",
+      "section_id": "service-manual-px210#hose",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-hose"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-hose",
+    "value": 70,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#hose"
+   }
+  ]
+ },
+ "hose-fitting|4999": {
+  "status": "answered",
+  "text": "PX-210, serial 4999.\nLikely cause: cracked hose.\nProcedure: replace hose.\nTools: hose wrench.\nPX-210 hose: 70 N·m.\nPart: PX-1018.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#hose",
+    "quote": "The torque is 70 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 117,
+      "src": "procedure:replace-hose",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-hose",
+      "section_id": "service-manual-px210#hose",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-hose"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-hose",
+    "value": 70,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#hose"
+   }
+  ]
+ },
+ "hose-fitting|5000": {
+  "status": "answered",
+  "text": "PX-210, serial 5000.\nLikely cause: cracked hose.\nProcedure: replace hose.\nTools: hose wrench.\nPX-210 hose: 70 N·m.\nPart: PX-1018.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#hose",
+    "quote": "The torque is 70 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 117,
+      "src": "procedure:replace-hose",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-hose",
+      "section_id": "service-manual-px210#hose",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-hose"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-hose",
+    "value": 70,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#hose"
+   }
+  ]
+ },
+ "hose-fitting|5200": {
+  "status": "answered",
+  "text": "PX-210, serial 5200.\nLikely cause: cracked hose.\nProcedure: replace hose.\nTools: hose wrench.\nPX-210 hose: 70 N·m.\nPart: PX-1018.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#hose",
+    "quote": "The torque is 70 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 117,
+      "src": "procedure:replace-hose",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-hose",
+      "section_id": "service-manual-px210#hose",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-hose"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-hose",
+    "value": 70,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#hose"
+   }
+  ]
+ },
+ "brake-disc|4200": {
+  "status": "answered",
+  "text": "PX-210, serial 4200.\nLikely cause: glazed brake disc.\nProcedure: replace brake disc.\nTools: brake tool.\nPX-210 brake: 120 N·m.\nPart: PX-1016.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#brake",
+    "quote": "The torque is 120 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 104,
+      "src": "procedure:replace-brake-disc",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-brake",
+      "section_id": "service-manual-px210-systems#brake",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-brake"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-brake",
+    "value": 120,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#brake"
+   }
+  ]
+ },
+ "brake-disc|4999": {
+  "status": "answered",
+  "text": "PX-210, serial 4999.\nLikely cause: glazed brake disc.\nProcedure: replace brake disc.\nTools: brake tool.\nPX-210 brake: 120 N·m.\nPart: PX-1016.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#brake",
+    "quote": "The torque is 120 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 104,
+      "src": "procedure:replace-brake-disc",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-brake",
+      "section_id": "service-manual-px210-systems#brake",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-brake"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-brake",
+    "value": 120,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#brake"
+   }
+  ]
+ },
+ "brake-disc|5000": {
+  "status": "answered",
+  "text": "PX-210, serial 5000.\nLikely cause: glazed brake disc.\nProcedure: replace brake disc.\nTools: brake tool.\nPX-210 brake: 120 N·m.\nPart: PX-1016.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#brake",
+    "quote": "The torque is 120 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 104,
+      "src": "procedure:replace-brake-disc",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-brake",
+      "section_id": "service-manual-px210-systems#brake",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-brake"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-brake",
+    "value": 120,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#brake"
+   }
+  ]
+ },
+ "brake-disc|5200": {
+  "status": "answered",
+  "text": "PX-210, serial 5200.\nLikely cause: glazed brake disc.\nProcedure: replace brake disc.\nTools: brake tool.\nPX-210 brake: 120 N·m.\nPart: PX-1016.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#brake",
+    "quote": "The torque is 120 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 104,
+      "src": "procedure:replace-brake-disc",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-brake",
+      "section_id": "service-manual-px210-systems#brake",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-brake"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-brake",
+    "value": 120,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#brake"
+   }
+  ]
+ },
+ "linkage-lock|4200": {
+  "status": "answered",
+  "text": "PX-210, serial 4200.\nLikely cause: misadjusted linkage.\nProcedure: adjust linkage.\nTools: linkage gauge.\nPX-210 linkage: 55 N·m.\nPart: PX-1001.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#linkage",
+    "quote": "The torque is 55 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 75,
+      "src": "procedure:adjust-linkage",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-linkage",
+      "section_id": "service-manual-px210-systems#linkage",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-linkage"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-linkage",
+    "value": 55,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#linkage"
+   }
+  ]
+ },
+ "linkage-lock|4999": {
+  "status": "answered",
+  "text": "PX-210, serial 4999.\nLikely cause: misadjusted linkage.\nProcedure: adjust linkage.\nTools: linkage gauge.\nPX-210 linkage: 55 N·m.\nPart: PX-1001.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#linkage",
+    "quote": "The torque is 55 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 75,
+      "src": "procedure:adjust-linkage",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-linkage",
+      "section_id": "service-manual-px210-systems#linkage",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-linkage"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-linkage",
+    "value": 55,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#linkage"
+   }
+  ]
+ },
+ "linkage-lock|5000": {
+  "status": "answered",
+  "text": "PX-210, serial 5000.\nLikely cause: misadjusted linkage.\nProcedure: adjust linkage.\nTools: linkage gauge.\nPX-210 linkage: 55 N·m.\nPart: PX-1001.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#linkage",
+    "quote": "The torque is 55 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 75,
+      "src": "procedure:adjust-linkage",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-linkage",
+      "section_id": "service-manual-px210-systems#linkage",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-linkage"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-linkage",
+    "value": 55,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#linkage"
+   }
+  ]
+ },
+ "linkage-lock|5200": {
+  "status": "answered",
+  "text": "PX-210, serial 5200.\nLikely cause: misadjusted linkage.\nProcedure: adjust linkage.\nTools: linkage gauge.\nPX-210 linkage: 55 N·m.\nPart: PX-1001.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210-systems#linkage",
+    "quote": "The torque is 55 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 75,
+      "src": "procedure:adjust-linkage",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-linkage",
+      "section_id": "service-manual-px210-systems#linkage",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-linkage"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-linkage",
+    "value": 55,
+    "unit": "N·m",
+    "section_id": "service-manual-px210-systems#linkage"
+   }
+  ]
+ },
+ "spool-cap|4200": {
+  "status": "answered",
+  "text": "PX-210, serial 4200.\nLikely cause: stuck spool.\nProcedure: free spool.\nTools: spool hook.\nPX-210 spool: 45 N·m.\nPart: PX-1006.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#spool",
+    "quote": "The torque is 45 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 92,
+      "src": "procedure:free-spool",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-spool",
+      "section_id": "service-manual-px210#spool",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-spool"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-spool",
+    "value": 45,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#spool"
+   }
+  ]
+ },
+ "spool-cap|4999": {
+  "status": "answered",
+  "text": "PX-210, serial 4999.\nLikely cause: stuck spool.\nProcedure: free spool.\nTools: spool hook.\nPX-210 spool: 45 N·m.\nPart: PX-1006.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#spool",
+    "quote": "The torque is 45 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 92,
+      "src": "procedure:free-spool",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-spool",
+      "section_id": "service-manual-px210#spool",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-spool"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-spool",
+    "value": 45,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#spool"
+   }
+  ]
+ },
+ "spool-cap|5000": {
+  "status": "answered",
+  "text": "PX-210, serial 5000.\nLikely cause: stuck spool.\nProcedure: free spool.\nTools: spool hook.\nPX-210 spool: 45 N·m.\nPart: PX-1006.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#spool",
+    "quote": "The torque is 45 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 92,
+      "src": "procedure:free-spool",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-spool",
+      "section_id": "service-manual-px210#spool",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-spool"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-spool",
+    "value": 45,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#spool"
+   }
+  ]
+ },
+ "spool-cap|5200": {
+  "status": "answered",
+  "text": "PX-210, serial 5200.\nLikely cause: stuck spool.\nProcedure: free spool.\nTools: spool hook.\nPX-210 spool: 45 N·m.\nPart: PX-1006.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#spool",
+    "quote": "The torque is 45 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 92,
+      "src": "procedure:free-spool",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-spool",
+      "section_id": "service-manual-px210#spool",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-spool"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-spool",
+    "value": 45,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#spool"
+   }
+  ]
+ },
+ "injector|4200": {
+  "status": "answered",
+  "text": "PX-210, serial 4200.\nLikely cause: sticking injector.\nProcedure: service injectors.\nTools: injector socket.\nPX-210 injector: 28 N·m.\nPart: PX-1020.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#injector",
+    "quote": "The torque is 28 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 185,
+      "src": "procedure:service-injectors",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-injector",
+      "section_id": "service-manual-px210#injector",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-injector"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-injector",
+    "value": 28,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#injector"
+   }
+  ]
+ },
+ "injector|4999": {
+  "status": "answered",
+  "text": "PX-210, serial 4999.\nLikely cause: sticking injector.\nProcedure: service injectors.\nTools: injector socket.\nPX-210 injector: 28 N·m.\nPart: PX-1020.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#injector",
+    "quote": "The torque is 28 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 185,
+      "src": "procedure:service-injectors",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-injector",
+      "section_id": "service-manual-px210#injector",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-injector"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-injector",
+    "value": 28,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#injector"
+   }
+  ]
+ },
+ "injector|5000": {
+  "status": "answered",
+  "text": "PX-210, serial 5000.\nLikely cause: sticking injector.\nProcedure: service injectors.\nTools: injector socket.\nPX-210 injector: 28 N·m.\nPart: PX-1020.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#injector",
+    "quote": "The torque is 28 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 185,
+      "src": "procedure:service-injectors",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-injector",
+      "section_id": "service-manual-px210#injector",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-injector"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-injector",
+    "value": 28,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#injector"
+   }
+  ]
+ },
+ "injector|5200": {
+  "status": "answered",
+  "text": "PX-210, serial 5200.\nLikely cause: sticking injector.\nProcedure: service injectors.\nTools: injector socket.\nPX-210 injector: 28 N·m.\nPart: PX-1020.",
+  "safety": [
+   "Safety: hydraulic lockout."
+  ],
+  "citations": [
+   {
+    "section_id": "service-manual-px210#injector",
+    "quote": "The torque is 28 N·m."
+   }
+  ],
+  "paths": [
+   {
+    "steps": [
+     {
+      "edge_id": 185,
+      "src": "procedure:service-injectors",
+      "rel": "HAS_SPEC",
+      "dst": "spec:px210-injector",
+      "section_id": "service-manual-px210#injector",
+      "model": "PX-210",
+      "serial_from": 1,
+      "serial_to": null
+     }
+    ],
+    "ends_at": "spec:px210-injector"
+   }
+  ],
+  "confidence": "medium",
+  "confidence_reasons": [
+   "Complete graph path for this model and serial.",
+   "The cited sections were also found by text search.",
+   "No verified field repair for a cause on this path."
+  ],
+  "refusal": null,
+  "composer": "template",
+  "latency_ms": 0,
+  "test_data": true,
+  "facts": [
+   {
+    "node_id": "spec:px210-injector",
+    "value": 28,
+    "unit": "N·m",
+    "section_id": "service-manual-px210#injector"
+   }
+  ]
+ }
+}

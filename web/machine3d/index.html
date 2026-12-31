@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>PX-210 machine · Heavy Equipment GraphRAG</title>
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="machine.css">
+<script type="importmap">{"imports": {"three": "./vendor/build/three.module.js"}}</script>
+<script src="machine.js" type="module"></script>
+</head>
+<body>
+<header>
+  <div class="wrap" id="nav">
+    <div class="wordmark">GraphRAG</div>
+    <a href="../" data-pt-href="../?lang=pt" data-pt="Voltar ao manual">Back to the manual</a>
+    <div class="lang">
+      <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+      <button type="button" data-lang="pt" lang="pt-BR" aria-label="Português" aria-pressed="false">PT</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1 data-pt="Torque pela peça · PX-210">Torque by part · PX-210</h1>
+  <p class="notice" data-pt="PX-210 e Pampa Ironworks são fictícios. Modelo ilustrativo, fora de escala. Torques sintéticos. Não usar em máquina de verdade.">PX-210 and Pampa Ironworks are fictional. Illustrative model, not to scale. Synthetic torques. Do not use on a real machine.</p>
+  <noscript><p class="alert">This page needs JavaScript.</p></noscript>
+
+  <fieldset id="serials">
+    <legend data-pt="Série da máquina">Machine serial</legend>
+  </fieldset>
+
+  <!-- Same order on screen and in the document: serial, parts, machine, answer. -->
+  <div class="bench">
+    <section class="list" aria-labelledby="parts-title">
+      <h2 id="parts-title" data-pt="Peças">Parts</h2>
+      <details id="picker">
+        <summary><span id="current">Select a part</span></summary>
+        <ol id="parts"></ol>
+      </details>
+    </section>
+    <!-- Pointer shortcut only: the list does everything the model and its markers do. -->
+    <div id="stage" aria-hidden="true" hidden></div>
+    <section class="panel" aria-labelledby="panel-title">
+      <h2 id="panel-title" data-pt="Torque">Torque</h2>
+      <div id="panel"></div>
+    </section>
+  </div>
+</main>
+<div id="status" role="status"></div>
+</body>
+</html>
