@@ -202,13 +202,15 @@ function meta(item) {
   if (printed) bits.push(h('span', {}, t('Printed page ', 'Página impressa ') + printed))
   if (Number.isSafeInteger(item.pdf_page) && item.pdf_page > 0)
     bits.push(h('span', {}, t('PDF page ', 'Página do PDF ') + item.pdf_page))
-  const date = line(item.date)
-  if (/^\d{4}-\d\d-\d\d$/.test(date)) bits.push(h('span', {}, date))
+  if (item.kind === 'case' && line(item.cited_rule))
+    bits.push(h('span', {}, t('Rule cited · ', 'Norma citada · ') + item.cited_rule))
   return bits.length ? h('p', { class: 'itemmeta' }, bits) : null
 }
 
 function itemArticle(item, lead, number) {
-  const title = line(item.title) || line(item.citation) || line(item.cited_rule)
+  const title = item.kind === 'case'
+    ? t('Incident on ', 'Acidente em ') + item.date
+    : line(item.title) || line(item.citation)
   const text = summary(item.text)
   const repeated = text && (text === lead || lead.startsWith(text.replace(/\.$/, '') + ' (p'))
   const kind = item.kind === 'standard'
@@ -370,7 +372,7 @@ function render(view) {
     const info = pair('unsafe_request')
     label = info.title
     nodes.push(panel('warn', BLOCK, label, '', info.body,
-      h('div', {}, view.path?.edges.length ? null : localQuestion(), answerItems(view.items)), [editButton(t('Edit the question', 'Editar a pergunta'))]))
+      h('div', {class: 'references'}, view.path?.edges.length ? null : localQuestion(), answerItems(view.items)), [editButton(t('Edit the question', 'Editar a pergunta'))]))
   } else if (reason === 'torque_without_value') {
     const items = (Array.isArray(view.items) ? view.items : []).filter(item => item && typeof item === 'object')
     const withPage = items.filter(item => line(item.page) || httpsHref(item.link))

@@ -921,7 +921,13 @@ def test_unsafe_real_keeps_the_cited_source_and_hides_a_procedure(
     assert page.locator("#source-result h2").inner_text().strip()
     assert payload["text"] in shown
     assert result.locator("article.item").count() == 2
-    assert payload["items"][1]["cited_rule"] in shown
+    titles = result.locator("article.item h3").all_inner_texts()
+    assert titles[0] == payload["items"][0]["citation"]
+    assert payload["items"][1]["date"] in titles[1]
+    assert payload["items"][1]["cited_rule"] not in titles[1]
+    assert payload["items"][1]["cited_rule"] in result.locator("article.item").nth(1).inner_text()
+    panel = result.locator(".state").bounding_box()
+    assert result.locator(".trail").bounding_box()["y"] >= panel["y"] + panel["height"] - 1
     assert "CITES" not in shown
     edge = page.locator("[data-step=graph]")
     assert payload["items"][1]["date"] in edge.inner_text()

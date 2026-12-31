@@ -200,6 +200,12 @@ body.realpage .tag{margin-left:0;white-space:nowrap}
  .realout>.strip{grid-column:1/-1}
  .realout>.resgrid{align-self:start}
  .realout>.trail{border-left:1px solid var(--line)}
+ .realout:has(.references){display:block}
+ .references{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+ .references .localq{grid-column:1/-1}
+ .references .item{margin-top:6px;border-top:1px solid var(--line);padding-top:14px}
+ .realout:has(.references)>.trail{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:center}
+ .realout:has(.references) .map-end{grid-column:1/-1}
 }
 @media(max-width:600px){
  .intro .kicker,.intro p:last-child{display:none}
