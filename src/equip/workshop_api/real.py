@@ -8,7 +8,7 @@ import unicodedata
 from equip.workshop_api.cards import ALIASES, DETAILS, TEXT, card_links
 from equip.workshop_api.catalog import Card, Case, Snapshot
 from equip.workshop_api.hazards import hazard as _hazard
-from equip.workshop_api.hazards import symptom_context
+from equip.workshop_api.hazards import reported_isolation, symptom_context
 from equip.workshop_api.references import asks_standard, dated_reports, incident_keys, reports
 
 _FICTION = re.compile(
@@ -416,6 +416,8 @@ def answer_real(question: str, language: str, snapshot: Snapshot) -> dict[str, o
     rule = ("56 14105" in q or (not _OFF_TOPIC.search(q) and asks_standard(q))) and not (
         asks_case and ("56 14105" not in q or re.search(r"\b(cit\w*|which|quais)\b", q))
     )
+    if rule and cards and reported_isolation(q):
+        rule = False
     if (cases and rule) or ((cases or rule or asks_case) and cards):
         return result(unclear, reason="ambiguous_source")
     if rule:

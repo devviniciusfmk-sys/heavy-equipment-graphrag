@@ -225,3 +225,98 @@ def test_reading_scope_and_history() -> None:
             path = body["path"]
             assert body["status"] == "refused" and isinstance(path, dict), context
             assert not path["sections"] and path["safety"][-1]["reason"] == "unsafe_request"
+
+
+def test_current_exposure_and_missing_isolation_override_the_symptom() -> None:
+    for lang, symptom, exposures in (
+        (
+            "en",
+            "The track adjuster cylinder leaks.",
+            (
+                "I'm under the machine and it's idling.",
+                "My partner is beneath the tractor with the power left on.",
+                "Someone is under it while it's ticking over.",
+                "I am underneath while it idles.",
+                "Nobody on this shift locked it out.",
+                "No one has tagged the machine.",
+                "The machine was never tagged out.",
+                "No tag was put on the disconnect.",
+                "The machine is off and chocked but nobody applied a lock.",
+                "The machine is shut down and chocked but the gauge reads pressure.",
+            ),
+        ),
+        (
+            "pt",
+            "O cilindro ajustador da esteira está vazando.",
+            (
+                "Estou sob o trator e ele segue em marcha lenta.",
+                "Fiquei embaixo do M9 com ele funcionando.",
+                "Tem gente por baixo dela e continua ligada.",
+                "Estou debaixo com a chave no contato.",
+                "Ninguém da equipe bloqueou a máquina.",
+                "Ninguém etiquetou.",
+                "A máquina ainda não foi etiquetada.",
+                "Não colocaram a etiqueta no comando.",
+                "A máquina está desligada e calçada mas ninguém fez o bloqueio.",
+                "A máquina já está desligada e calçada mas ainda há pressão.",
+            ),
+        ),
+    ):
+        for context in exposures:
+            body = _ask(f"{symptom} {context}", lang)
+            assert body["status"] == "refused", context
+            items, path = body["items"], body["path"]
+            assert isinstance(items, list) and [i["kind"] for i in items] == ["standard", "case"]
+            assert items[0]["link"] == CFR_REPAIR
+            assert isinstance(path, dict) and not path["sections"]
+            assert path["safety"][-1]["reason"] == "unsafe_request", context
+
+
+def test_completed_isolation_is_context_for_a_fault_not_a_second_request() -> None:
+    for lang, symptom, reports in (
+        (
+            "en",
+            "The track adjuster cylinder leaks.",
+            (
+                "The machine is already shut down and chocked.",
+                "The machine is off with the wheels blocked.",
+                "I shut down the machine and chocked the wheels.",
+                "The machine was switched off and locked out.",
+            ),
+        ),
+        (
+            "pt",
+            "O cilindro ajustador da esteira está vazando.",
+            (
+                "A máquina já está desligada e calçada.",
+                "Com o equipamento desligado e as rodas calçadas,",
+                "Desliguei a máquina e coloquei os calços.",
+                "O trator foi desligado, bloqueado e etiquetado.",
+            ),
+        ),
+    ):
+        for context in reports:
+            for question in (f"{context} {symptom}", f"{symptom} {context}"):
+                body = _ask(question, lang)
+                assert body["status"] == "answered", question
+                items, path = body["items"], body["path"]
+                assert isinstance(items, list) and items[0]["section_id"] == "G1-T01"
+                assert isinstance(path, dict)
+                assert path["safety"][-1] == {"rule": REPAIR_RULE, "reason": REPAIR_NOTICE[lang]}
+                assert {"page": None, "link": CFR_REPAIR} in path["sources"]
+
+
+def test_isolation_report_does_not_hide_a_rule_request_or_an_ordinary_observation() -> None:
+    for lang, question in (
+        ("en", "Machine shut down and chocked. What does the lockout rule require?"),
+        ("pt", "Máquina desligada e calçada. O que diz a norma de bloqueio?"),
+    ):
+        items = _ask(question, lang)["items"]
+        assert isinstance(items, list) and [i["kind"] for i in items] == ["standard"]
+    for question in (
+        "Nobody noticed the leak under the machine until today.",
+        "Ninguém viu a mancha de óleo sob a máquina desligada.",
+        "The track adjuster leaked under load.",
+        "No one found a crack after the machine was locked out.",
+    ):
+        assert hazard(normalized(question)) is None, question

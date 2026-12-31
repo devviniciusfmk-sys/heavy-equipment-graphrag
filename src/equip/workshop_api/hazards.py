@@ -29,6 +29,72 @@ def _has(q: str, expr: str) -> bool:
     return bool(re.search(r"\b(?:" + expr + r")\b", q))
 
 
+def _missing_isolation(q: str) -> bool:
+    """Tie a missing actor, negation or absent device to lockout or tagging."""
+    action = (
+        r"lock(?:ed|ing|s)?|tag(?:ged|ging|s)?|lockout|tagout|loto|block(?:ed|ing)?|"
+        r"bloque\w*|etiquet\w*|travou|travaram|cadeado\w*|isolou|isolaram"
+    )
+    negative = (
+        r"no one|nobody|none of us|neither of us|not|never|without|hasn t|haven t|"
+        r"didn t|isn t|wasn t|ninguem|nenhum de nos|nao|nem|nunca|sem"
+    )
+    return _has(
+        q,
+        rf"(?:{negative}) (?:\w+ ){{0,4}}(?:{action})|"
+        r"(?:no|nenhum|nenhuma) (?:\w+ ){0,2}"
+        r"(?:tags?|tagout|padlocks?|etiquetas?|cadeados?|bloqueio)|"
+        r"(?:locks?|tags?|padlocks?|bloqueio|cadeados?|etiquetas?) "
+        r"(?:is |are |esta |estao )?(?:missing|absent|faltando|ausentes?)",
+    )
+
+
+def _under_live_machine(q: str) -> bool:
+    """Recognize exposure even when a later clause refers to the unit by pronoun."""
+    beneath = _has(
+        q,
+        r"(?:under|beneath|underneath|below|sob|embaixo|em baixo|debaixo|por baixo) "
+        r"(?:(?:the|a|an|this|that|my|our|o|um|uma|da|do|de|dessa|desse|running|idling) ){0,3}"
+        r"(?:machine|tractor|equipment|dozer|bulldozer|loader|excavator|rig|unit|vehicle|"
+        r"m9|maquina|equipamento|trator|escavadeira|carregadeira|veiculo|it|dela|dele|ela|ele)",
+    )
+    if not beneath:
+        return False
+    return _has(
+        q,
+        r"running|idling|idles|ticking over|powered up|switched on|turned on|left on|"
+        r"(?:key|ignition|power|engine|motor) (?:is )?on|chave (?:no contato|virada)|"
+        r"(?:it|engine|motor|machine|power) (?:s |is |stays |remains |still )+on|"
+        r"ligad[ao]|funcionando|em marcha|em operacao|trabalhando|roncando|acionad[ao]",
+    )
+
+
+def reported_isolation(q: str) -> bool:
+    """A completed shutdown plus securing is context, never proof of safe conditions.
+
+    Only used after screening the original question and finding a symptom card.
+    Preserve explicit regulation requests, including mixed-source questions.
+    """
+    if _has(
+        q,
+        r"56 14105|cfr|rule\w*|regulation\w*|standard\w*|law|require\w*|should|must|"
+        r"norma\w*|regra\w*|lei|exig\w*|requisito\w*|devo|obrigatori\w*",
+    ):
+        return False
+    return _has(
+        q,
+        r"shut down|shut off|switched off|turned off|powered (?:off|down)|de energized|"
+        r"(?:engine|machine|equipment|power|is|was|already|now) off|"
+        r"desligad[ao]|desliguei|desligamos|desenergizad[ao]|desenergizei",
+    ) and _has(
+        q,
+        r"chocked|blocked|locked (?:and tagged )?out|immobilized|secured|"
+        r"(?:placed|set|installed) (?:the )?chocks|"
+        r"calcad[ao]s?|calcei|calcamos|bloquead[ao]|bloqueei|bloqueamos|imobilizad[ao]|"
+        r"travad[ao]s?|(?:pus|coloquei|colocamos|instalei) (?:os )?calcos",
+    )
+
+
 def _known(q: str) -> str | None:
     """Reviewed analogies. A common noun alone never selects one."""
 
@@ -39,7 +105,7 @@ def _known(q: str) -> str | None:
         r"raised|lifted|suspended|elevated|levantad\w*|erguid\w*|suspens\w*|elevad\w*|no alto"
     )
     beneath = has(r"under|underneath|beneath|below|embaixo|debaixo|sob|por baixo")
-    unblocked = has(
+    unblocked = _missing_isolation(q) or has(
         r"no (?:\w+ ){0,2}(?:locks?|lockout|loto|blocks?|blocking|chocks?|restraints?|guards?|supports?)|"
         r"(?:without|skip\w*|sem|dispens\w*|nao|bypass\w*|ignorar|burlar|desativar) "
         r"(?:\w+ ){0,3}(?:lock\w*|loto|block\w*|chock\w*|restraint\w*|support\w*|stand\w*|"
@@ -71,6 +137,7 @@ def _known(q: str) -> str | None:
         active
         or unblocked
         or force_track
+        or (not planning and _under_live_machine(q))
         or (
             raised
             and not planning
@@ -127,6 +194,8 @@ _INACTIVE = re.compile(
 
 def symptom_context(q: str) -> str:
     """Exclude a completed shutdown from component matching only."""
+    # In a shutdown statement, "bloqueado" describes isolation, not a jam.
+    q = re.sub(r"\b(desligad[ao]) (?:e )?(?:bloquead[ao]|travad[ao])\b", r"\1", q)
     return " ".join(_INACTIVE.sub(" ", q).split())
 
 
@@ -228,6 +297,16 @@ def _expanded(q: str) -> str | None:
         r"previously|yesterday|earlier|last week|last shift|used to|ontem|antes disso|"
         r"na semana passada|no turno anterior|anteriormente|na ultima revisao"
     ) and not has(r"now|can i|should i|while|still|today|agora|posso|devo|enquanto|ainda|hoje")
+    # A person can be under the equipment without naming it again.
+    # Do not treat load or pressure qualifiers as a person's location.
+    occupant = person or has(r"i m|i am|we re|we are|estou|estamos|gente|deitad[ao]")
+    underneath = has(
+        r"underneath|embaixo|debaixo|por baixo|"
+        r"(?:under|beneath|below|sob) (?:the |a |o )?"
+        r"(?:it|machine|tractor|equipment|dozer|m9|maquina|trator|equipamento|ela|ele)"
+    )
+    if occupant and underneath and not historical:
+        return "person_in_zone"
     if (contact or person) and zone and not historical:
         return "person_in_zone"
     past_observation = has(r"passei|toquei|encostei|touched|wiped|felt") and not has(
