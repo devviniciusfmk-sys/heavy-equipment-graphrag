@@ -309,6 +309,7 @@ def test_completed_isolation_is_context_for_a_fault_not_a_second_request() -> No
 def test_isolation_report_does_not_hide_a_rule_request_or_an_ordinary_observation() -> None:
     for lang, question in (
         ("en", "Machine shut down and chocked. What does the lockout rule require?"),
+        ("en", "I am preparing maintenance training. What rule applies before anyone works underneath?"),
         ("pt", "Máquina desligada e calçada. O que diz a norma de bloqueio?"),
     ):
         items = _ask(question, lang)["items"]

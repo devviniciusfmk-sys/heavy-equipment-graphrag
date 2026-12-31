@@ -299,13 +299,16 @@ def _expanded(q: str) -> str | None:
     ) and not has(r"now|can i|should i|while|still|today|agora|posso|devo|enquanto|ainda|hoje")
     # A person can be under the equipment without naming it again.
     # Do not treat load or pressure qualifiers as a person's location.
-    occupant = person or has(r"i m|i am|we re|we are|estou|estamos|gente|deitad[ao]")
-    underneath = has(
-        r"underneath|embaixo|debaixo|por baixo|"
+    occupant = has(
+        r"(?:i m|i am|we re|we are|estou|estamos|gente|deitad[ao]) "
+        r"(?:(?:right|directly|lying|working|still|agora|aqui|trabalhando|bem|deitad[ao]) ){0,2}"
+        r"(?:underneath|embaixo|debaixo|por baixo|(?:under|beneath|below|sob) (?!load|pressure|carga|pressao)\w+)"
+    )
+    under_unit = has(
         r"(?:under|beneath|below|sob) (?:the |a |o )?"
         r"(?:it|machine|tractor|equipment|dozer|m9|maquina|trator|equipamento|ela|ele)"
     )
-    if occupant and underneath and not historical:
+    if (occupant or (person and under_unit)) and not historical:
         return "person_in_zone"
     if (contact or person) and zone and not historical:
         return "person_in_zone"
