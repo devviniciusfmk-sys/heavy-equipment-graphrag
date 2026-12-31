@@ -16,8 +16,14 @@
   <div class="wrap" id="nav">
     <div class="wordmark">GraphRAG</div>
     <span class="descriptor" data-pt="Máquinas pesadas">Heavy equipment</span>
-    <a class="home" href="https://ambern.dev">ambern.dev<span class="more" data-pt=" · quem construiu"> · who built this</span></a>
-    <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    <nav class="index" aria-label="Pages" data-pt-label="Páginas">
+      <a href="./" data-page="./" aria-current="page" data-pt="Demo">Demo</a>
+      <a href="real-sources.html" data-page="real-sources.html" data-pt="Fontes reais">Real sources</a>
+      <a href="machine3d/" data-page="machine3d/" data-pt="Máquina 3D">3D machine</a>
+      <a href="evaluation.html" data-page="evaluation.html" data-pt="Avaliação">Evaluation</a>
+      <a href="how.html" data-page="how.html" data-pt="Como funciona">How it works</a>
+      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    </nav>
     <div class="lang">
       <button type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
       <button type="button" data-lang="pt" lang="pt-BR" aria-label="PT, Português" aria-pressed="false">PT</button>
@@ -84,18 +90,6 @@
     <p>Fonte: <a href="https://www.ecfr.gov/current/title-30/section-56.14105">30 CFR § 56.14105</a>; <a href="https://www.govinfo.gov/content/pkg/CFR-2025-title30-vol1/pdf/CFR-2025-title30-vol1-sec56-14105.pdf">CFR p. 328, edição revisada em 01/07/2025</a>.</p>
   </section>
 
-  <aside class="invite" aria-labelledby="invite-text">
-    <p id="invite-text" data-pt="Seus manuais, boletins e catálogos de peças podem funcionar assim.">Your manuals, bulletins and parts lists could work like this.</p>
-    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="https://ambern.dev/pt/ia-com-seus-documentos-rag/" data-pt="Falar com a Ambern">Talk to Ambern</a>
-  </aside>
-
-  <nav class="index" aria-label="Pages" data-pt-label="Páginas">
-    <a href="evaluation.html" data-page="evaluation.html" data-pt="Avaliação">Evaluation</a>
-    <a href="how.html" data-page="how.html" data-pt="Como funciona">How it works</a>
-    <a href="how.html#limits-title" data-page="how.html#limits-title" data-pt="Limites">Limits</a>
-    <a href="real-sources.html" data-page="real-sources.html" data-pt="Fontes reais">Real sources</a>
-  </nav>
-
   <section class="sheet" id="how" aria-labelledby="how-title">
     <h2 id="how-title" data-pt="Como funciona">How it works</h2>
     <ol class="steps">
@@ -111,7 +105,11 @@
     <p><a href="how.html" data-page="how.html" data-pt="Ver cada passo">See each step</a></p>
     <p><a href="evaluation.html" data-page="evaluation.html" data-pt="Ver a avaliação e onde ela erra">See the evaluation and where it fails</a></p>
   </section>
-  <p class="invite-end"><a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="https://ambern.dev/pt/ia-com-seus-documentos-rag/" data-pt="Falar com a Ambern">Talk to Ambern</a></p>
+
+  <aside class="invite" aria-labelledby="invite-text">
+    <p id="invite-text" data-pt="Seus manuais, boletins e catálogos de peças podem funcionar assim.">Your manuals, bulletins and parts lists could work like this.</p>
+    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="https://ambern.dev/pt/ia-com-seus-documentos-rag/" data-pt="Falar com a Ambern">Talk to Ambern</a>
+  </aside>
 </main>
 
 <footer class="wrap" id="foot">

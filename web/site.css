@@ -16,9 +16,6 @@ button{justify-content:center;min-height:44px}
 .wrap{margin:auto;width:min(var(--width),100% - 96px)}
 header{color:white;background:var(--ink)}
 #nav,#foot,.actions{display:flex;align-items:center}
-#nav{height:70px;gap:28px}
-#nav a{margin-left:auto;text-decoration:none}
-#nav a:hover{text-decoration:underline}
 a .icon{width:16px;height:16px}
 .wordmark{font-size:1.3rem;font-weight:720;letter-spacing:-.05em;gap:10px}
 .wordmark svg{color:var(--accent);width:32px;height:32px}
@@ -87,7 +84,6 @@ li{display:flex;align-items:center}
 @media(max-width:1050px){.wrap{width:calc(100% - 56px)}}
 @media(max-width:840px){
  .wrap{width:min(680px,100% - 40px)}
- #nav{height:58px;gap:16px}
  .descriptor{display:none}
  .intro p{font-size:.875rem}
  .choices button{min-height:48px;padding:10px}
@@ -103,9 +99,6 @@ li{display:flex;align-items:center}
  .wrap{width:calc(100% - 28px)}
  .wordmark{font-size:1rem;gap:5px}
  .wordmark svg{width:24px;height:24px}
- #nav{gap:9px;height:54px}
- #nav a{gap:2px;font-size:.75rem}
- #nav a .icon{width:13px}
  .lang button{min-width:32px;min-height:32px;font-size:.75rem}
  .machine span,.question span,summary,h2,h3,.choices span,.loc{font-size:.7rem}
  .tag,.demo{font-size:.66rem}
@@ -321,8 +314,6 @@ header :focus-visible{outline-color:white;box-shadow:0 0 0 3px var(--ink)}
 
 /* Additions for the integrated page. */
 html{scroll-behavior:auto}
-#nav a.home{margin-left:auto}
-#nav a.home~a{margin-left:0}
 .crawler{height:auto}
 .ask{min-height:64px}
 .hint{font-size:.8rem;color:var(--muted);margin-top:10px}
@@ -355,7 +346,6 @@ details[open]>summary::after{content:"–"}
 #result li:last-child .node{box-shadow:0 2px 0 var(--ink)}
 #result .path li:last-child .node{background:var(--accent)}
 #result .relations li:last-child{box-shadow:none}
-.index{display:flex;flex-wrap:wrap;gap:8px 28px;padding:16px 0;border-top:3px solid var(--ink)}
 .index a,.flow a,.sheet p>a:only-child,#foot a{min-height:44px;display:inline-flex;align-items:center}
 .sheet{background:white;border:1px solid #929a95;border-top:3px solid var(--ink);padding:24px 28px;margin-bottom:28px;scroll-margin-top:14px}
 .sheet h2{font-size:1rem;margin-bottom:12px}
@@ -388,8 +378,6 @@ tbody th{font-weight:600}
  .more{display:none}
  .sheet{padding:18px 14px}
  th,td{padding:7px 6px;font-size:.82rem}
- #nav a{margin-left:auto}
- #nav a.home~a{margin-left:0}
  .output{min-height:0}
 }
 @media(max-width:600px){.answer+.lines{margin-top:-6px}#nav a{font-size:.8rem}}
@@ -455,15 +443,6 @@ tbody th{font-weight:600}
  .pair{grid-template-rows:auto auto auto}
  .pair article{display:grid;grid-template-rows:subgrid;grid-row:span 3;gap:0}
 }
-/* Comfortable touch targets. */
-@media(max-width:840px){
- #nav a,.lang button{min-height:44px}
- #nav a{display:inline-flex;align-items:center}
- .lang button{min-width:44px}
-}
-@media(max-width:359px){#nav{gap:6px}.lang button{min-width:36px}}
-/* Wider text spacing set by the reader wraps the header instead of pushing it off screen. */
-@media(max-width:600px){#nav{flex-wrap:wrap;height:auto;min-height:54px}}
 /* No text below 12 px. */
 #query label>span{font-size:.75rem}
 .hint,.loc,.node small,.choices button span:first-child,summary span,span.tag,.excerpt span,#result .path .edge{font-size:.75rem}
@@ -473,11 +452,10 @@ tbody th{font-weight:600}
 .head h1{font-size:clamp(2rem,2.9vw,2.6rem);letter-spacing:-.04em;max-width:30ch;text-wrap:balance}
 .head p{max-width:66ch}
 figure{width:min(30%,340px)}
-.invite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;background:var(--ink);color:white;padding:22px 28px;margin-bottom:24px;border-left:6px solid var(--accent)}
+.invite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;background:var(--ink);color:white;padding:22px 28px;margin:28px 0 24px;border-left:6px solid var(--accent)}
 .invite p{font-size:1.15rem;font-weight:650;max-width:52ch}
 .talk{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:var(--accent);color:var(--ink);border:2px solid var(--ink);font-size:1rem;font-weight:700;text-decoration:none}
 .invite .talk{border-color:var(--accent)}
-.invite-end{margin-bottom:28px}
 @media(max-width:670px){
  .head h1{font-size:1.3rem;line-height:1.15;max-width:none}
  .head p{display:block;font-size:.8rem;line-height:1.35}
@@ -502,14 +480,10 @@ figure{width:min(30%,340px)}
  .head{padding-top:12px}
  #query{margin-top:8px}
 }
-.invite-end .talk{background:transparent}
-.invite+.index{border-top:0}
 @media(min-width:841px){#result .excerpt span{display:block;margin-bottom:4px}}
 .steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 16px;padding-left:0;list-style-position:inside}
 @media(max-width:1100px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* A 44 px wide target for the short "Code" link, without moving its neighbours. */
-#nav a.home~a[data-pt="Código"]{justify-content:center;min-width:44px;min-height:44px;display:inline-flex;align-items:center;padding:0 6px;margin:0 -6px}
 /* The way from the first page to the 3D machine, in the row that already holds the other actions. */
 .actions .machine3d{display:inline-flex;flex:auto;align-items:center;justify-content:center;min-height:44px;padding:0 8px;background:var(--ink);color:white;text-align:center}
 @media(min-width:841px) and (max-width:1100px){.actions .machine3d{width:100%}}
@@ -535,3 +509,28 @@ figure{width:min(30%,340px)}
  .hint.actions{margin-top:2px}
  .hint.actions a{flex:0 0 96px;justify-content:center;text-align:center;font-size:.8rem}
 }
+
+/* The same six destinations on every page, including the 3D view. */
+#nav{min-height:64px;height:auto;gap:18px;justify-content:space-between}
+#nav .index{display:flex;align-items:center;gap:4px;margin:0 0 0 auto;padding:0;border:0}
+#nav .index a{min-height:44px;min-width:44px;margin:0;padding:0 11px;justify-content:center;text-align:center;text-decoration:none}
+#nav .index a:hover{background:#364144;text-decoration:underline}
+#nav .index a[aria-current=page]{color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+#nav .lang button{min-height:44px;min-width:44px}
+@media(max-width:1160px){#nav .descriptor{display:none}}
+@media(max-width:999px){
+ #nav{gap:8px}
+ #nav .index a{padding:0 6px;font-size:.8rem}
+}
+@media(max-width:900px){
+ #nav .wordmark{display:none}
+ #nav .index{margin:0;flex:1;justify-content:space-between}
+}
+@media(max-width:740px){
+ #nav{flex-wrap:nowrap;min-height:0}
+ #nav .index{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:0}
+ #nav .index a{font-size:.8rem;padding:0 2px;line-height:1.2;overflow-wrap:anywhere}
+ #nav .lang{flex-direction:column;padding:0;border:0;gap:0}
+}
+@media(max-width:359px){#nav .index a{font-size:.75rem}}
+@media(forced-colors:active){#nav .index a[aria-current=page]{outline:2px solid Highlight}}

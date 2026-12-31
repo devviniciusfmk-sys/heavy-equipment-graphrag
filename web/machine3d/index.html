@@ -15,10 +15,18 @@
 <header>
   <div class="wrap" id="nav">
     <div class="wordmark">GraphRAG</div>
-    <a href="../" data-pt-href="../?lang=pt" data-pt="Voltar ao manual">Back to the manual</a>
+    <span class="descriptor" data-pt="Máquinas pesadas">Heavy equipment</span>
+    <nav class="index" aria-label="Pages" data-pt-label="Páginas">
+      <a href="../" data-page="../" data-pt="Demo">Demo</a>
+      <a href="../real-sources.html" data-page="../real-sources.html" data-pt="Fontes reais">Real sources</a>
+      <a href="../machine3d/" data-page="../machine3d/" aria-current="page" data-pt="Máquina 3D">3D machine</a>
+      <a href="../evaluation.html" data-page="../evaluation.html" data-pt="Avaliação">Evaluation</a>
+      <a href="../how.html" data-page="../how.html" data-pt="Como funciona">How it works</a>
+      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    </nav>
     <div class="lang">
-      <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
-      <button type="button" data-lang="pt" lang="pt-BR" aria-label="Português" aria-pressed="false">PT</button>
+      <button type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
+      <button type="button" data-lang="pt" lang="pt-BR" aria-label="PT, Português" aria-pressed="false">PT</button>
     </div>
   </div>
 </header>
@@ -48,7 +56,17 @@
       <div id="panel"></div>
     </section>
   </div>
+
+  <aside class="invite" aria-labelledby="invite-text">
+    <p id="invite-text" data-pt="Seus manuais, boletins e catálogos de peças podem funcionar assim.">Your manuals, bulletins and parts lists could work like this.</p>
+    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="https://ambern.dev/pt/ia-com-seus-documentos-rag/" data-pt="Falar com a Ambern">Talk to Ambern</a>
+  </aside>
 </main>
+<footer class="wrap" id="foot">
+  <span data-pt="Demonstração. PX-210 e Pampa Ironworks são fictícios. Não usar em máquinas reais.">Demo only. PX-210 and Pampa Ironworks are fictional. Do not use on real equipment.</span>
+  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código no GitHub">Code on GitHub</a>
+  <a href="https://ambern.dev" data-pt="Quem construiu: ambern.dev">Who built this: ambern.dev</a>
+</footer>
 <div id="status" role="status"></div>
 </body>
 </html>

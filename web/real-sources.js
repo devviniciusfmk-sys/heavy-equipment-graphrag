@@ -455,7 +455,6 @@ function drop() {
 
 function refresh() {
   translate()
-  document.querySelector('nav.index').setAttribute('aria-label', t('Pages', 'Páginas'))
   document.title = t('Ask the real sources', 'Pergunte às fontes reais') + ' · Heavy Equipment GraphRAG'
   markSeals()
   drop()

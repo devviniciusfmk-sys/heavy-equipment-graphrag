@@ -73,7 +73,6 @@ function failures() {
 
 function render() {
   translate()
-  document.querySelector('nav.index').setAttribute('aria-label', t('Pages', 'Páginas'))
   document.title = t('Evaluation', 'Avaliação') + ' · Heavy Equipment GraphRAG'
   // Empty while loading, so "unavailable" only shows after a real failure.
   if (evaluation !== undefined) draw()

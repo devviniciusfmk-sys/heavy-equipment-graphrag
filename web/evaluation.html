@@ -44,10 +44,16 @@
 <a class="skip" href="#result" data-pt="Ir ao conteúdo">Skip to content</a>
 <header>
   <div class="wrap" id="nav">
-    <a class="wordmark" href="./" data-page="./">GraphRAG</a>
+    <div class="wordmark">GraphRAG</div>
     <span class="descriptor" data-pt="Máquinas pesadas">Heavy equipment</span>
-    <a class="home" href="https://ambern.dev">ambern.dev<span class="more" data-pt=" · quem construiu"> · who built this</span></a>
-    <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    <nav class="index" aria-label="Pages" data-pt-label="Páginas">
+      <a href="./" data-page="./" data-pt="Demo">Demo</a>
+      <a href="real-sources.html" data-page="real-sources.html" data-pt="Fontes reais">Real sources</a>
+      <a href="machine3d/" data-page="machine3d/" data-pt="Máquina 3D">3D machine</a>
+      <a href="evaluation.html" data-page="evaluation.html" aria-current="page" data-pt="Avaliação">Evaluation</a>
+      <a href="how.html" data-page="how.html" data-pt="Como funciona">How it works</a>
+      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    </nav>
     <div class="lang">
       <button type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
       <button type="button" data-lang="pt" lang="pt-BR" aria-label="PT, Português" aria-pressed="false">PT</button>
@@ -56,12 +62,6 @@
 </header>
 
 <main class="wrap" id="result" tabindex="-1">
-  <nav class="index" aria-label="Pages">
-    <a href="./" data-page="./" data-pt="Demo">Demo</a>
-    <a href="evaluation.html" data-page="evaluation.html" aria-current="page" data-pt="Avaliação">Evaluation</a>
-    <a href="how.html" data-page="how.html" data-pt="Como funciona">How it works</a>
-    <a href="real-sources.html" data-page="real-sources.html" data-pt="Fontes reais">Real sources</a>
-  </nav>
   <h1 data-pt="Avaliação">Evaluation</h1>
   <p data-pt="Comparamos três modos de busca na primeira resposta e depois de confirmar o bloqueio.">We compare three retrieval modes on the first answer and after lockout confirmation.</p>
   <p class="alert" data-pt="Material sintético: a Pampa Ironworks e suas máquinas são fictícias. Os números são do commit indicado. O motor é o mesmo desta demonstração.">Synthetic material: Pampa Ironworks and its machines are fictional. The numbers come from the commit shown. This demo uses the same engine.</p>
@@ -92,6 +92,11 @@
   </ul>
   <p><a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/docs/EVALS.md" data-pt="Protocolo completo (em inglês)">Full evaluation protocol</a></p>
   </section>
+
+  <aside class="invite" aria-labelledby="invite-text">
+    <p id="invite-text" data-pt="Seus manuais, boletins e catálogos de peças podem funcionar assim.">Your manuals, bulletins and parts lists could work like this.</p>
+    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="https://ambern.dev/pt/ia-com-seus-documentos-rag/" data-pt="Falar com a Ambern">Talk to Ambern</a>
+  </aside>
 </main>
 
 <footer class="wrap" id="foot">

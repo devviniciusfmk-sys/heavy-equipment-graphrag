@@ -387,8 +387,8 @@ def test_the_invitation_follows_the_language(
 ) -> None:
     page, _ = open_page(browser, url + lang, size)
     links = page.locator("a.talk")
-    assert links.count() == 2
-    assert [link.get_attribute("href") for link in links.all()] == [href, href]
+    assert links.count() == 1
+    assert [link.get_attribute("href") for link in links.all()] == [href]
     assert all(link.bounding_box()["height"] >= 44 for link in links.all())
     for target in (".head h1", "#machine", "#result .answer", "#result .excerpt mark"):
         box = page.locator(target).first.bounding_box()
@@ -459,7 +459,7 @@ def test_the_3d_machine_is_reachable_and_keeps_the_language(
     page.click("a.machine3d")
     page.wait_for_selector("#parts [data-key]", state="attached")
     assert page.url.endswith("machine3d/" + lang)
-    page.click('a[data-pt="Voltar ao manual"]')
+    page.click('nav.index a[data-page="../"]')
     page.wait_for_selector("#result article")
     assert page.url == url + lang
     page.close()
