@@ -62,7 +62,10 @@ def test_invalid_requests_stay_local(monkeypatch: pytest.MonkeyPatch) -> None:
         == 400
     )
     for other in ("/v1/pages", "/v1/fictional"):
-        assert CLIENT.post(other, json={}).status_code in (404, 405)
+        for response in (CLIENT.get(other), CLIENT.post(other, json={})):
+            assert response.status_code == 404
+            assert response.headers["cache-control"] == "no-store"
+            assert response.json() == {"status": "rejected", "reason": "not_found"}
 
 
 @pytest.mark.parametrize("failure", ["unavailable", "redirect", "html"])

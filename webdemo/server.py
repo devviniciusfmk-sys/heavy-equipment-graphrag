@@ -245,6 +245,15 @@ def create_demo_app(data_dir: Path = ROOT / "data", rate_limit: int | None = Non
         # Relative, so the address keeps the prefix a proxy has stripped.
         return RedirectResponse("machine3d/")
 
+    # Unknown API paths must not fall through to the static file server.
+    app.mount(
+        "/v1",
+        JSONResponse(
+            {"status": "rejected", "reason": "not_found"},
+            status_code=404,
+            headers={"Cache-Control": "no-store"},
+        ),
+    )
     app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")
     return app
 
