@@ -15,7 +15,7 @@ import uvicorn
 from webdemo.record import load_catalog
 from webdemo.server import create_demo_app
 
-sync_api = pytest.importorskip("playwright.sync_api")
+sync_api: Any
 
 QUESTIONS = load_catalog()["questions"]
 DANGER = QUESTIONS[0]["en"] + " The machine is still running and nobody has shut it down."
@@ -55,6 +55,9 @@ def url() -> Iterator[str]:
 
 @pytest.fixture(scope="module")
 def browser() -> Iterator[Any]:
+    # Assertion helpers use the same API, only after the browser fixture has started.
+    global sync_api
+    sync_api = pytest.importorskip("playwright.sync_api")
     with sync_api.sync_playwright() as playwright:
         chromium = playwright.chromium.launch()
         yield chromium
@@ -647,6 +650,14 @@ def test_a_gated_pair_shows_nothing_until_declared_and_asked(
     label = page.eval_on_selector(
         "#lockout-confirmed", "box => [...box.labels].map(l => l.innerText).join(' ').trim()"
     )
+    reason = page.locator("#lockout-reason")
+    assert reason.is_visible()
+    assert reason.inner_text() == (
+        "Esta pergunta pede confirmação porque tem uma palavra que o motor não conhece."
+        if lang else "This one asks first because it has a word the engine does not know."
+    )
+    description = page.get_attribute("#lockout-confirmed", "aria-describedby")
+    assert description.split() == ["lockout-context", "lockout-reason", "lockout-why", "lockout-demo"]
     button = page.inner_text("#show-answer").strip()
     if lang:
         assert label != DECLARATION and re.search("despressuriz", label, re.IGNORECASE), label

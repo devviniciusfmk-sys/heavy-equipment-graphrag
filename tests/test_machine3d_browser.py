@@ -18,7 +18,6 @@ import uvicorn
 WEB = Path(__file__).resolve().parents[1] / "web"
 ORIGIN = "http://machine3d.test"
 
-sync_api: Any = pytest.importorskip("playwright.sync_api")
 SERVE = Path(__file__).parent / "fixtures" / "machine3d" / "serve.py"
 SHELLS = glob.glob(os.path.expanduser(
     "~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell"))
@@ -27,6 +26,12 @@ LAUNCH: dict[str, Any] = {
     "args": ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 }
 
+
+@pytest.fixture(scope="module")
+def sync_api() -> Any:
+    return pytest.importorskip("playwright.sync_api")
+
+
 @pytest.mark.parametrize(
     ("status", "state", "text"),
     [
@@ -34,7 +39,7 @@ LAUNCH: dict[str, Any] = {
         (503, "offline", "API unavailable."),
     ],
 )
-def test_closed_question_is_not_an_outage(status: int, state: str, text: str) -> None:
+def test_closed_question_is_not_an_outage(sync_api: Any, status: int, state: str, text: str) -> None:
     def serve(route: Any) -> None:
         path = route.request.url.removeprefix(ORIGIN).split("?")[0]
         if path == "/v1/ask":
@@ -92,7 +97,7 @@ def url() -> Iterator[str]:
 
 
 @pytest.mark.parametrize("width,height", [(1366, 768), (360, 800)])
-def test_machine_markers_and_value(url: str, width: int, height: int) -> None:
+def test_machine_markers_and_value(sync_api: Any, url: str, width: int, height: int) -> None:
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(**LAUNCH)
         page = browser.new_page(viewport={"width": width, "height": height})
@@ -132,7 +137,7 @@ def test_machine_markers_and_value(url: str, width: int, height: int) -> None:
         browser.close()
 
 
-def test_focus_is_not_left_on_a_hidden_control(url: str) -> None:
+def test_focus_is_not_left_on_a_hidden_control(sync_api: Any, url: str) -> None:
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(**LAUNCH)
         page = browser.new_page(viewport={"width": 1366, "height": 768})
@@ -149,7 +154,7 @@ def test_focus_is_not_left_on_a_hidden_control(url: str) -> None:
 
 
 @pytest.mark.parametrize("width,height", [(1366, 768), (360, 800)])
-def test_markers_and_line_ends_select_their_own_part(url: str, width: int, height: int) -> None:
+def test_markers_and_line_ends_select_their_own_part(sync_api: Any, url: str, width: int, height: int) -> None:
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(**LAUNCH)
         page = browser.new_page(viewport={"width": width, "height": height}, has_touch=True)
@@ -180,7 +185,7 @@ def test_markers_and_line_ends_select_their_own_part(url: str, width: int, heigh
         browser.close()
 
 
-def test_click_approaches_part_then_returns_to_the_whole_machine(url: str) -> None:
+def test_click_approaches_part_then_returns_to_the_whole_machine(sync_api: Any, url: str) -> None:
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(**LAUNCH)
         page = browser.new_page(viewport={"width": 360, "height": 800})
@@ -198,7 +203,7 @@ def test_click_approaches_part_then_returns_to_the_whole_machine(url: str) -> No
         browser.close()
 
 
-def test_ten_parts_answer_on_all_four_serials(url: str) -> None:
+def test_ten_parts_answer_on_all_four_serials(sync_api: Any, url: str) -> None:
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(**LAUNCH)
         page = browser.new_page(viewport={"width": 1366, "height": 768})
@@ -219,7 +224,7 @@ def test_ten_parts_answer_on_all_four_serials(url: str) -> None:
         browser.close()
 
 
-def test_without_webgl_the_list_is_open_and_does_everything(url: str) -> None:
+def test_without_webgl_the_list_is_open_and_does_everything(sync_api: Any, url: str) -> None:
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(**LAUNCH)
         page = browser.new_page(viewport={"width": 360, "height": 800})
@@ -259,7 +264,7 @@ def static_host(saved: dict[str, Any] | None, status: int = 405) -> Any:
 
 
 @pytest.mark.parametrize("saved", [recording(), None], ids=["recorded", "nothing"])
-def test_without_a_server_only_a_recording_is_shown(saved: dict[str, Any] | None) -> None:
+def test_without_a_server_only_a_recording_is_shown(sync_api: Any, saved: dict[str, Any] | None) -> None:
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(**LAUNCH)
         page = browser.new_page()
@@ -283,7 +288,7 @@ def test_without_a_server_only_a_recording_is_shown(saved: dict[str, Any] | None
 
 @pytest.mark.parametrize("status", [405, 429])
 @pytest.mark.parametrize("lang", ["en", "pt"])
-def test_recorded_value_stays_on_the_first_phone_screen(lang: str, status: int) -> None:
+def test_recorded_value_stays_on_the_first_phone_screen(sync_api: Any, lang: str, status: int) -> None:
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(**LAUNCH)
         page = browser.new_page(viewport={"width": 360, "height": 800})
