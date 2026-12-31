@@ -353,18 +353,25 @@ function render(view) {
   box.setAttribute('aria-busy', String(state === 'loading'))
   const nodes = [strip()]
   const hazard = view.path?.safety.some(row => row.reason === 'unsafe_request')
-  const refusal = view.path?.safety.find(row =>
-    ['source_selection', 'no_torque_value'].includes(row.rule))
-  if (refusal || view.safety?.length) {
+  const guidance = !hazard && ['no_safe_reference', 'out_of_scope', 'ambiguous_source',
+    'torque_without_value'].includes(reason)
+  const torque = reason === 'torque_without_value'
+    ? view.items.filter(item => line(item.page) || httpsHref(item.link)) : null
+  const copyKey = torque?.length === 0 ? 'torque_without_page' : reason
+  if (hazard || view.safety?.length) {
     const rule = hazard && view.items.find(item => item.kind === 'standard')
-    const refusalText = hazard ? summary(view.text) || pair('unsafe_request').title
-      : refusal && !view.safety.length ? pair(reason).body : ''
+    const refusalText = hazard ? summary(view.text) || pair('unsafe_request').title : ''
     const openRule = url => external(url, t('Read the rule', 'Ler a norma'), 'notice-link')
     nodes.push(h('section', { 'data-safety-notice': '', 'data-step': 'safety', role: 'note' },
       h('strong', {}, t('Safety', 'Segurança')),
       refusalText ? h('p', {}, refusalText,
         rule ? openRule(rule.link) : null) : null,
       view.safety.map(({text, url}) => h('p', {}, text, url ? openRule(url) : null))))
+  }
+  if (guidance) {
+    nodes.push(h('section', { 'data-guidance': '', role: 'note' },
+      h('strong', {}, t('How to ask', 'Como perguntar')),
+      h('p', {}, pair(copyKey).body)))
   }
   const withPath = state === 'answered' || state === 'empty' || state === 'refused'
   let label = t('Result', 'Resultado')
@@ -380,15 +387,13 @@ function render(view) {
     label = info.title
     nodes.push(panel('warn', BLOCK, label, '', info.body,
       h('div', {class: 'references'}, view.path?.edges.length ? null : localQuestion(), answerItems(view.items)), [editButton(t('Edit the question', 'Editar a pergunta'))]))
-  } else if (reason === 'torque_without_value') {
-    const items = (Array.isArray(view.items) ? view.items : []).filter(item => item && typeof item === 'object')
-    const withPage = items.filter(item => line(item.page) || httpsHref(item.link))
-    const info = pair(withPage.length ? 'torque_without_value' : 'torque_without_page')
+  } else if (torque) {
+    const info = pair(copyKey)
     label = info.title
     nodes.push(panel('warn', BLOCK, info.title,
       t('Reason: the sources have no torque value', 'Motivo: as fontes não têm valor de torque'),
-      info.body, h('div', {}, view.path?.edges.length ? null : localQuestion(), withPage.map(related)),
-      withPage.length ? [] : [editButton(t('Add more detail', 'Acrescentar mais detalhes'))]))
+      '', h('div', {}, view.path?.edges.length ? null : localQuestion(), torque.map(related)),
+      torque.length ? [] : [editButton(t('Add more detail', 'Acrescentar mais detalhes'))]))
   } else {
     const key = COPY[reason] ? reason : state === 'offline' ? 'network_error' : 'send_failed'
     const info = pair(key)
@@ -401,7 +406,7 @@ function render(view) {
       actions.push(againButton(), presetLink())
     else if (key !== 'question_too_long') actions.push(editButton(t('Edit the question', 'Editar a pergunta')))
     const outside = state === 'empty' || state === 'refused' ? localQuestion() : null
-    nodes.push(panel(kind, mark, info.title, '', refusal ? '' : info.body, outside, actions))
+    nodes.push(panel(kind, mark, info.title, '', guidance ? '' : info.body, outside, actions))
   }
   if (withPath) nodes.push(pathTrail(view))
   box.setAttribute('aria-label', label)

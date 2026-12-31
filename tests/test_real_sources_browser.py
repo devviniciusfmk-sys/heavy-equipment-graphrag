@@ -527,7 +527,7 @@ def contract_case(name: str) -> dict[str, Any]:
 def response_copy(case: dict[str, Any]) -> dict[str, Any]:
     payload = json.loads(json.dumps(case["response"]))
     assert isinstance(payload, dict)
-    return with_notice(payload)
+    return payload
 
 
 def test_path_that_was_not_informed_is_not_drawn(browser: Any, url: str) -> None:
@@ -1635,18 +1635,37 @@ def test_advisory_above_other_references_and_refusals(browser: Any, url: str, ca
     assert page.locator("#source-result").get_attribute("data-state") == payload["status"]
     page.close()
 
-@pytest.mark.parametrize("case", ["all_cards", "torque_unclear", "torque_with_page"])
+@pytest.mark.parametrize(
+    "case", ["all_cards", "torque_unclear", "torque_with_page", "mixed", "fiction_in_real", "unmatched"]
+)
+@pytest.mark.parametrize("lang", ["pt", "en"])
 @pytest.mark.parametrize("width", [360, 1440])
-def test_refusal_notice_precedes_explanation(browser: Any, url: str, case: str, width: int) -> None:
+def test_neutral_guidance_precedes_explanation(
+    browser: Any, url: str, case: str, lang: str, width: int
+) -> None:
     data = response_copy(contract_case(case))
-    page = open_source(browser, url, data["language"], width=width)
+    data["language"] = lang
+    page = open_source(browser, url, lang, width=width)
     ask(page, "real", "M9", data)
-    notice = page.locator("[data-safety-notice]")
+    notice = page.locator("[data-guidance]")
     assert notice.is_visible()
+    assert notice.locator("strong").inner_text() == ("Como perguntar" if lang == "pt" else "How to ask")
     assert data["reason"] not in result_text(page)
     assert notice.evaluate(
         "el => el.getBoundingClientRect().bottom <= document.querySelector('.state').getBoundingClientRect().top"
     )
+    safety = page.locator("[data-safety-notice]")
+    if case == "torque_with_page":
+        assert safety.is_visible()
+        assert "30 CFR 56.14105" in safety.inner_text()
+        assert safety.bounding_box()["y"] < notice.bounding_box()["y"]
+        assert safety.evaluate("e => getComputedStyle(e).backgroundColor") != notice.evaluate(
+            "e => getComputedStyle(e).backgroundColor"
+        )
+    else:
+        assert not safety.count()
+        assert "safety" not in step_names(page)
+    assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
     page.close()
 
 
