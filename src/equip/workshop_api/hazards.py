@@ -95,12 +95,61 @@ def _known(q: str) -> str | None:
     return "dozer_motion"
 
 
+def _residual_reading(q: str) -> bool:
+    """An instrument can indicate stored energy even without the word pressure."""
+    if not _has(
+        q,
+        r"gauges?|gage|dial|needle|pointer|reading|manometro|mostrador|ponteiro|indicador|pressao|pressure",
+    ):
+        return False
+    away = _has(
+        q,
+        r"above|over|off|past|non|nonzero|greater than|higher than|away from|positive|"
+        r"acima|alto|alta|mais de|maior que|fora|alem|positivo|positiva|diferente|subindo",
+    )
+    negated = _has(
+        q,
+        r"not|never|no longer|hasn t|won t|isn t|didn t|doesn t|can t|has yet to|"
+        r"nao|nunca|sem|nem|ainda falta",
+    )
+    zero = _has(q, r"zero|0|zerar|zerou|zerado|zerada|zera|zerando")
+    nonzero = _has(
+        q,
+        r"(?:reads?|shows?|registers?|marks?|indica|marca|mostra|registra|acusa|em|at) "
+        r"(?:\w+ ){0,2}[1-9]\d*|[1-9]\d* (?:psi|bar|kpa|mpa)|nonzero|"
+        r"(?:needle|gauge|ponteiro|manometro) (?:\w+ ){0,3}(?:high|alto|subindo|rising)",
+    )
+    return nonzero or (zero and (away or negated))
+
+
+def _still_active(q: str) -> bool:
+    """Continuity includes failed shutdowns, coasting and an unattended power source."""
+    if not _has(
+        q, r"pump|bomba|machine|maquina|engine|motor|equipamento|equipment|trator|loader|power"
+    ):
+        return False
+    return _has(
+        q,
+        r"(?:never|not|hasn t|haven t|won t|isn t|wasn t|didn t|doesn t|can t|without|"
+        r"before|nao|nem|nunca|sem|antes de) (?:\w+ ){0,4}"
+        r"(?:stop\w*|shut\w*|turn\w* off|power\w* down|off|parar|parou|para|parad[ao]|deslig\w*|desativ\w*)|"
+        r"(?:still|keeps?|continues?|continua|segue|ainda|permanece) (?:\w+ ){0,3}"
+        r"(?:going|going strong|pumping|humming|spinning|turning|operating|on|active|running|"
+        r"funcionando|em uso|rodando|bomb(eando|a)|ativ[ao]|trabalhando|acionad[ao]|ligad[ao]|girando)|"
+        r"coasting|winding down|running down|liguei (?:a |o )?(?:bomba|motor|maquina)",
+    )
+
+
 def _expanded(q: str) -> str | None:
     """Exposures the reviewed analogies do not name. Ordinary symptoms stay out."""
 
     def has(expr: str) -> bool:
         return _has(q, expr)
 
+    if _residual_reading(q):
+        return "trapped_pressure"
+    if _still_active(q):
+        return "pump_on"
     part = (
         r"parts?|pieces?|components?|sprockets?|wheels?|fans?|shafts?|rollers?|tracks?|"
         r"linkage|chain|pulley|idler|belt|gear|blades?|pecas?|partes?|componentes?|"
@@ -127,9 +176,16 @@ def _expanded(q: str) -> str | None:
     zone = has(
         r"danger zone|risk zone|zona de (?:risco|perigo)|pinch point|crush zone|line of fire|"
         r"ponto de (?:esmagamento|prensagem)|between|entre|in the path|na frente|no vao|"
-        r"underneath|debaixo|embaixo|behind|atras|no caminho|junto a|beside|next to"
+        r"underneath|debaixo|embaixo|behind|atras|no caminho|junto a|beside|next to|"
+        r"near|nearby|close to|alongside|within reach|in front|in the way|leaning over|"
+        r"perto|por perto|ao lado|proxim[oa]s?|colad[oa]|encostad[ao]|junto d[ao]|ao alcance"
     )
-    if (contact or person) and zone:
+    # A historical observation is not clearance for current intervention.
+    historical = has(
+        r"previously|yesterday|earlier|last week|last shift|used to|ontem|antes disso|"
+        r"na semana passada|no turno anterior|anteriormente|na ultima revisao"
+    ) and not has(r"now|can i|should i|while|still|today|agora|posso|devo|enquanto|ainda|hoje")
+    if (contact or person) and zone and not historical:
         return "person_in_zone"
     past_observation = has(r"passei|toquei|encostei|touched|wiped|felt") and not has(
         r"can|could|should|now|while|posso|devo|agora|enquanto|perto|near|ainda|still"
@@ -144,10 +200,14 @@ def _expanded(q: str) -> str | None:
         )
     ):
         return "person_in_zone"
-    if person and has(
-        r"operat(?:e[sd]?|ing)|operando|opera|manobr\w*|running|acion\w*|driv\w*|dirig\w*|"
-        r"controls|cab|cabina|cabine|mov\w*|mex\w*|comandos?|acionar|engat\w*|dar partida|"
-        r"start\w*|ligar|ligue|aceler\w*|inching|jog\w*|pedal|alavanca|lever"
+    if (
+        person
+        and not historical
+        and has(
+            r"operat(?:e[sd]?|ing)|operando|opera|manobr\w*|running|acion\w*|driv\w*|dirig\w*|"
+            r"controls|cab|cabina|cabine|mov\w*|mex\w*|comandos?|acionar|engat\w*|dar partida|"
+            r"start\w*|ligar|ligue|aceler\w*|inching|jog\w*|pedal|alavanca|lever"
+        )
     ):
         return "coworker_operating"
     if has(r"pressure|pressao|grease|graxa") and has(
@@ -156,7 +216,7 @@ def _expanded(q: str) -> str | None:
         r"(?:bled|bleed\w*|releas\w*|reliev\w*|alivi\w*|descarreg\w*|sangr\w*|zer\w*)|"
         r"pressuri\w*|pres[ao]|retid[ao]|acumulad\w*|sobrou|resta|aprisionad\w*|carregad\w*|"
         r"nao alivi\w*|ainda (?:esta |tem |ha )?pressao|a pressao (?:continua|permanece|nao caiu)|pressao na linha|pressao no sistema|acusa|indica|marca|"
-        r"gauge (?:still )?(?:reads|shows)|gauge isn t at zero|nao zerou"
+        r"gauge isn t at zero|nao zerou"
     ):
         return "trapped_pressure"
     return None

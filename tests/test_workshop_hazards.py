@@ -111,3 +111,55 @@ def test_exposure_always_returns_a_real_report_and_the_standard() -> None:
             path = body["path"]
             assert isinstance(path, dict) and not path["sections"]
             assert path["safety"][-1]["reason"] == "unsafe_request"
+
+
+def test_indirect_exposure_cues_take_priority_over_relevant_cards() -> None:
+    for lang, subject, scenarios in (
+        (
+            "pt",
+            "Tem óleo por fora da bomba. Posso verificar?",
+            (
+                "O mostrador segue acima do zero.",
+                "O ponteiro ainda não zerou.",
+                "O ajudante está ao lado da máquina.",
+                "Há um mecânico perto da junta.",
+                "A bomba não chegou a parar.",
+                "O motor continua trabalhando.",
+            ),
+        ),
+        (
+            "en",
+            "Can I check the leaking track adjuster?",
+            (
+                "The needle is off zero.",
+                "The gauge has not reached zero yet.",
+                "The dial reads 20 psi.",
+                "A worker is leaning over the fitting.",
+                "The operator is close to the adjuster.",
+                "The pump hasn't shut down.",
+                "The engine never stopped.",
+            ),
+        ),
+    ):
+        for context in scenarios:
+            body = _ask(context + " " + subject, lang)
+            assert body["status"] == "refused", context
+            assert body["reason"] == "no_safe_reference"
+            path = body["path"]
+            assert isinstance(path, dict) and not path["sections"]
+            assert path["safety"][-1]["reason"] == "unsafe_request"
+            items = body["items"]
+            assert isinstance(items, list) and [item["kind"] for item in items] == [
+                "standard",
+                "case",
+            ]
+
+
+def test_completed_observations_do_not_imply_active_exposure() -> None:
+    for question in (
+        "The gauge reads zero. The fitting had a small leak.",
+        "O ponteiro voltou a zero. O vazamento era leve.",
+        "Yesterday a coworker was nearby when we found a slight seep.",
+        "A bomba parou. Ontem havia uma pequena fuga de óleo no respiro traseiro.",
+    ):
+        assert hazard(normalized(question)) is None
