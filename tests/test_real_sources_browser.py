@@ -1342,7 +1342,7 @@ def test_six_examples_fill_the_question_without_posting(
         "en": [
             "What is the condition of the M9 track adjuster cylinder?",
             "What does 30 CFR 56.14105 require?",
-            "What happened in the MSHA loader roll case?",
+            "What happened in the loader accident on a slope?",
             "Show all seven MSHA cases",
             "Why does my track keep coming off?",
             "Why won’t the track hold tension?",
@@ -1350,13 +1350,16 @@ def test_six_examples_fill_the_question_without_posting(
         "pt": [
             "Qual a condição do cilindro ajustador da esteira do M9?",
             "O que exige a norma 30 CFR 56.14105?",
-            "O que aconteceu no caso da MSHA de 2010-11-13?",
+            "O que aconteceu no acidente com a carregadeira na rampa?",
             "Mostre todos os sete casos da MSHA",
             "Por que a esteira fica saindo?",
             "Por que a esteira não segura a tensão?",
         ],
     }
     assert texts == localized[lang]
+    scope = page.locator(".scope").inner_text().casefold()
+    assert ("trator blindado de terraplenagem" if lang == "pt" else "armored earthmover") in scope
+    assert ("segurança em minas" if lang == "pt" else "mine safety agency") in scope
     submit = page.locator("#source-submit").bounding_box()
     assert submit and submit["y"] + submit["height"] <= 800
     assert page.locator("#try-real > span").text_content().strip() == (

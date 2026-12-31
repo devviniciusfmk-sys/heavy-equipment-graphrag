@@ -173,8 +173,9 @@ body.realpage .tag{margin-left:0;white-space:nowrap}
 .scope li .tag{justify-self:start}
 @media(max-width:600px){
  .index{gap:2px 16px}
- .scope li>span:not(.tag){display:none}
- .scope li{padding:7px 0;grid-template-columns:64px 1fr}
+ .scope li>span:not(.tag,.definition){display:none}
+ .scope .definition{line-height:1.25}
+ .scope li{padding:5px 0;grid-template-columns:64px 1fr}
  .scope li .tag{grid-row:auto}
  .rhead .intro p{font-size:.92rem}
 }
