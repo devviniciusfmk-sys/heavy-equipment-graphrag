@@ -201,30 +201,33 @@ function marked(body, quotes) {
   return parts
 }
 
-function sources(item) {
-  const marks = proof(item)
-  const bySection = Map.groupBy(item.response.citations, c => c.section_id)
+function sources(items) {
+  // Serials can share a manual page. Keep its evidence once, labelled with both serials.
+  const marks = items.flatMap(proof)
+  const bySection = Map.groupBy(items.flatMap(item => item.response.citations), c => c.section_id)
   if (!bySection.size) return null
-  // The section that states the value comes first. One that does not is the procedure.
-  const values = item.response.text.match(/\d+ (N·m|kPa)/g) ?? []
+  const values = items.flatMap(item => item.response.text.match(/\d+ (N·m|kPa)/g) ?? [])
   const statesValue = citations => values.some(value => citations.some(c => c.quote.includes(value)))
   const ordered = [...bySection].sort((a, b) => Number(statesValue(b[1])) - Number(statesValue(a[1])))
   return h('section', { class: 'source' },
     h('h3', {}, t('Source', 'Fonte')),
     ordered.map(([id, citations]) => {
-      const section = item.sections[id]
+      const citing = items.filter(item => item.response.citations.some(c => c.section_id === id))
+      const section = citing.find(item => item.sections[id])?.sections[id]
       const quotes = marks.filter(c => c.section_id === id).map(c => c.quote)
       const procedure = values.length > 0 && !statesValue(citations)
       const heading = procedure ? t('Repair procedure', 'Procedimento') : section?.heading
       // Without the section text, the engine's own quotes are all there is to show.
       const missing = section ? quotes.filter(q => !section.body.includes(q)) : citations.map(c => c.quote)
       return h('div', { class: 'cite', lang: 'en' },
+        items.length > 1 && h('p', { class: 'doc', lang: page.lang },
+          citing.map(item => versionLabel(item.version)).join(' / ')),
         section && h('p', { class: 'heading', lang: procedure ? page.lang : null }, heading),
         section && h('p', { class: 'doc' },
           `${section.document_title} · rev. ${section.revision} · ${section.effective}`),
         h('blockquote', {},
           section && marked(section.body, quotes),
-          missing.map(q => h('p', {}, h('mark', {}, q)))))
+          [...new Set(missing)].map(q => h('p', {}, h('mark', {}, q)))))
     }))
 }
 
@@ -292,16 +295,23 @@ function summary(items) {
     ? headline(item).match(/\d+ (N·m|kPa)/)?.[0] : named(headline(item)))
   if (values.length < 2 || !values.every(Boolean)) return null
   const same = new Set(values).size === 1
-  return h('div', { class: 'summary' },
+  // A tool or part answer can also carry a pressure common to both serials.
+  const lines = items.map(item => item.response.text.split('\n').filter(line => line !== headline(item)))
+  const shared = lines[0].filter(line =>
+    /\d+ (N·m|kPa)/.test(line) && lines.every(group => group.includes(line)))
+  const panel = h('div', { class: 'summary' },
     h('h3', {}, same ? t('Same in both versions', 'Igual nas duas versões')
       : t('Different between versions', 'Muda entre as versões'),
     items.some(item => item.kind === 'recorded') && h('span', { class: 'tag' }, t('Recorded', 'Gravado'))),
     safety(items.flatMap(item => item.response.safety)),
-    h('dl', {}, items.map((item, i) => h('div', {},
-      h('dt', {}, versionLabel(item.version)), h('dd', { lang: 'en' }, measured(values[i]))))))
+    h('dl', {}, [...Map.groupBy(items, (_, i) => values[i])].map(([value, group]) =>
+      h('div', {}, group.map(item => h('dt', {}, versionLabel(item.version))),
+        h('dd', { lang: 'en' }, measured(value))))),
+    shared.map(line => h('p', { lang: 'en' }, measured(line))))
+  return { panel, shared }
 }
 
-function body(item, paired) {
+function body(item, paired, comparison = null) {
   const heading = paired ? versionLabel(item.version) : t('Answer', 'Resposta')
   if (item.kind === 'invalid') {
     return h('div', { class: 'facts' }, h('h2', {}, heading),
@@ -340,20 +350,21 @@ function body(item, paired) {
       refused
         ? [h('p', { class: 'answer' }, t(...(REFUSALS[r.refusal] ?? ['Refused', 'Recusado']))),
           lines.map(line => h('p', { lang: 'en' }, line))]
-        : value && h('p', { class: 'answer', lang: 'en' }, measured(value)),
-      !refused && excerpt(item, value)),
-    graph(r, focusOf(item.question)),
-    h('div', { class: 'facts rest' },
+        : !comparison && value && h('p', { class: 'answer', lang: 'en' }, measured(value)),
       item.kind === 'recorded' && h('p', { class: 'recording' },
         // A preset is recorded in English, whatever the page language.
         '“', h('span', { lang: presetFor(item.question) ? 'en' : null }, item.question),
         `” · ${versionLabel(item.version)} · commit ${recorded.commit.slice(0, 7)}`),
-      !refused && h('div', { class: value ? 'lines' : 'lines only', lang: 'en' },
-        lines.filter(line => line !== value).map(line => h('p', {}, measured(line)))),
+      !refused && h('div', { class: 'lines', lang: 'en' },
+        lines.filter(line => line !== value && !comparison?.shared.includes(line))
+          .map(line => h('p', {}, measured(line))))),
+    graph(r, focusOf(item.question)),
+    h('div', { class: 'facts rest' },
       r.confidence && h('details', { class: 'confidence' },
         h('summary', {}, t('Confidence: ', 'Confiança: ') + t(...CONFIDENCE[r.confidence])),
         h('ul', { lang: 'en' }, r.confidence_reasons.map(reason => h('li', {}, reason)))),
-      sources(item)))
+      !refused && missingNameNote(item),
+      !comparison && sources([item])))
 }
 
 function lockoutStep() {
@@ -402,12 +413,13 @@ function renderResult() {
   } else if (waiting) {
     result.replaceChildren(lockoutStep())
   } else if (state.mode === 'compare') {
+    const comparison = summary(state.view)
     result.replaceChildren(
       h('h2', { class: 'pairtitle', lang: presetFor(state.asked) ? page.lang : null },
         presetFor(state.asked)?.[page.lang] ?? state.asked),
-      // replaceChildren would print "null", so an absent summary is left out of the list.
-      ...[summary(state.view)].filter(Boolean),
-      h('div', { class: 'pair' }, state.view.map(item => body(item, true))))
+      ...[comparison?.panel].filter(Boolean),
+      h('div', { class: 'pair' }, state.view.map(item => body(item, true, comparison))),
+      ...[comparison && sources(state.view)].filter(Boolean))
   } else {
     result.replaceChildren(body(state.view[0], false))
   }
@@ -417,23 +429,14 @@ function renderResult() {
   bindLockout()
 }
 
-// The marked sentence sits next to the answer; the whole section stays further down.
-function excerpt(item, value) {
-  // With the unit, so that a model name such as PX-210 is not read as the value 210.
-  const values = value?.match(/\d+ (N·m|kPa)/g) ?? []
-  const marks = proof(item)
-  const citation = marks.find(c => values.some(v => c.quote.includes(v))) ?? marks[0]
-  if (!citation) {
-    // Only a section whose text arrived can be said not to name the part or tool.
-    const cited = item.response.citations
-    const read = cited.length > 0 && cited.every(c => item.sections[c.section_id])
-    return focusOf(item.question) === 'spec' || !read ? null : h('p', { class: 'excerpt' }, t(
-      'The cited text does not name it; this link comes from the graph.',
-      'O texto citado não traz esse nome; a ligação vem do grafo.'))
-  }
-  const heading = item.sections[citation.section_id]?.heading
-  return h('p', { class: 'excerpt', lang: 'en' }, heading && h('span', {}, heading), ' ',
-    h('mark', {}, citation.quote.replace(/(\d) (?=N·m|kPa)/g, '$1\u00a0')))
+// Only a section whose text arrived can be said not to name the part or tool.
+function missingNameNote(item) {
+  if (focusOf(item.question) === 'spec' || namingSentence(item)) return null
+  const cited = item.response.citations
+  if (!cited.length || !cited.every(c => item.sections[c.section_id])) return null
+  return h('p', { class: 'note' }, t(
+    'The cited text does not name it; this link comes from the graph.',
+    'O texto citado não traz esse nome; a ligação vem do grafo.'))
 }
 
 function render() {

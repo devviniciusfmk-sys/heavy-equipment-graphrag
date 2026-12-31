@@ -72,7 +72,7 @@ def settled(page: Any) -> None:
 def assert_no_data(page: Any) -> None:
     shown = page.inner_text("#result").replace("\u00a0", " ")
     assert not ANSWER_DATA.search(shown), shown
-    for selector in (".path ol .node", ".excerpt", ".source .heading"):
+    for selector in (".path ol .node", ".lines", ".source .heading"):
         assert page.locator(f"#result {selector}").count() == 0, selector
 
 
@@ -168,7 +168,7 @@ def test_answers_say_whether_they_are_live_or_recorded(
 
 @pytest.mark.parametrize("size", VIEWPORTS)
 @pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_graph_path_is_on_the_first_screen(
+def test_each_answer_leads_to_its_graph_and_marked_source(
     browser: Any, url: str, size: tuple[int, int], lang: str
 ) -> None:
     page, _ = open_page(browser, url + lang, size)
@@ -180,41 +180,43 @@ def test_graph_path_is_on_the_first_screen(
         page.locator(f'#choices button[data-question="{question["id"]}"]').click()
         settled(page)
         confirm_if_gated(page, question["id"])
-        page.evaluate("scrollTo(0, 0)")
-        boxes = [node.bounding_box() for node in page.locator("#result .path ol .node").all()]
-        assert boxes, index
-        assert max(box["y"] + box["height"] for box in boxes) <= size[1], index
-        assert_marked_source_on_first_screen(page, size[1], index)
+        assert_answer_order_and_source(page, index)
         assert page.evaluate("document.documentElement.scrollWidth") <= size[0]
     page.close()
 
 
 @pytest.mark.parametrize("size", VIEWPORTS)
 @pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_graph_path_stays_on_the_first_screen_when_recorded(
+def test_recorded_answer_keeps_the_same_path_and_source_order(
     browser: Any, url: str, size: tuple[int, int], lang: str
 ) -> None:
     page, _ = open_page(browser, url + lang, size)
     page.route("**/v1/ask", lambda route: route.fulfill(status=503, body=""))
     page.click(".ask")
     page.wait_for_selector("#result .alert")
-    page.evaluate("scrollTo(0, 0)")
-    boxes = [node.bounding_box() for node in page.locator("#result .path ol .node").all()]
-    assert max(box["y"] + box["height"] for box in boxes) <= size[1]
-    assert_marked_source_on_first_screen(page, size[1], "recorded")
+    assert_answer_order_and_source(page, "recorded")
     page.close()
 
 
-def assert_marked_source_on_first_screen(page: Any, height: int, case: object) -> None:
-    # The sources do not name the tool, so there is no marked sentence, only the note that says so.
-    target = "#result .excerpt" if case == 5 else "#result .excerpt mark"
-    box = page.locator(target).first.bounding_box()
-    assert box and box["y"] + box["height"] <= height, (case, box)
-    # When the answer states a value, the marked sentence is the one that states it.
-    for line in page.locator("#result p.answer").all_inner_texts()[:1]:
-        line = line.replace("\xa0", " ")
-        for value in re.findall(r"\d+ (?:N·m|kPa)", line):
-            assert value in page.inner_text("#result .excerpt mark").replace("\xa0", " "), case
+def assert_answer_order_and_source(page: Any, case: object) -> None:
+    article = page.locator("#result article")
+    assert article.locator(".path ol .node").count(), case
+    assert article.locator(".excerpt").count() == 0
+    assert article.evaluate("""el => {
+        const order = ['.safety', '.answer', '.lines', '.path', '.source']
+        const nodes = order.map(selector => el.querySelector(selector))
+        return nodes.every((node, i) => node && (i === 0 ||
+            (nodes[i-1].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)))
+    }"""), case
+    proof = article.locator(".source mark")
+    if case == 5:
+        assert "does not name" in article.inner_text() or "não traz" in article.inner_text()
+    else:
+        assert proof.count() > 0, case
+    text = article.inner_text().replace("\xa0", " ")
+    for value in re.findall(r"\d+ (?:N·m|kPa)", article.locator(".answer").inner_text().replace("\xa0", " ")):
+        assert text.count(value) == 2, case
+        assert any(value in line for line in proof.all_inner_texts()), case
 
 
 def test_index_name_follows_the_language(browser: Any, url: str) -> None:
@@ -288,10 +290,29 @@ def test_comparison_shows_both_values_together_on_a_phone(
     assert verdict.casefold() in page.inner_text(".summary h3").casefold()
     page.locator(".summary").scroll_into_view_if_needed()
     values = page.locator(".summary dd").all()
-    assert len(values) == 2
+    assert len(values) == (1 if question_id == "return-filter" else 2)
+    assert page.locator(".summary dt").count() == 2
+    shown = page.inner_text("#result").replace("\xa0", " ")
     for value in values:
+        metric = value.inner_text().replace("\xa0", " ").split(" (")[0]
+        assert shown.count(metric) == 2
+
         box = value.bounding_box()
         assert box and 0 <= box["y"] and box["y"] + box["height"] <= 800
+    page.close()
+
+
+def test_shared_tool_pressure_is_stated_once_and_cited_once(browser: Any, url: str) -> None:
+    page, _ = open_page(browser, url, (390, 844))
+    choose(page, "cooling-tool")
+    page.click("#compare")
+    assert_waiting(page)
+    confirm(page)
+    shown = page.inner_text("#result").replace("\xa0", " ")
+    assert shown.count("100 kPa") == 2
+    assert "100 kPa" in page.inner_text(".summary").replace("\xa0", " ")
+    assert page.locator("#result .cite").count() == 1
+    assert all(serial in page.inner_text(".cite") for serial in ("4200", "5200"))
     page.close()
 
 
@@ -624,7 +645,7 @@ def test_the_value_section_leads_and_the_other_is_the_procedure(
     headings = page.locator("#result .source .heading").all_inner_texts()
     assert headings[-1] == label
     assert "before serial 8000" not in headings[0]
-    assert page.locator("#result .excerpt mark").count()
+    assert page.locator("#result .source mark").count()
     page.close()
 
 

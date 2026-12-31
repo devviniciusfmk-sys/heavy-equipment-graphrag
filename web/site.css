@@ -326,9 +326,13 @@ details[open]>summary::after{content:"–"}
 .tag{margin-left:auto}
 .safety{margin-top:14px;padding:10px 14px;background:#fff0c7;color:#5f3600;border-left:4px solid #915800;font-weight:650}
 .facts .alert{margin-bottom:16px}
-.lines{margin:-10px 0 16px;color:var(--muted)}
-.lines.only{margin-top:14px;color:var(--ink)}
-.answer+.lines{margin-top:-12px}
+.lines{margin:14px 0 18px;display:grid;gap:5px;overflow-wrap:anywhere}
+.lines p:first-child{font:600 .8rem var(--mono);color:var(--muted)}
+.output .actions{justify-content:flex-end;background:var(--pale);margin:0;padding:6px 12px}
+#compare{flex:none;width:auto;padding:0 14px;min-height:44px}
+#result>.source{padding:18px;border-top:1px solid var(--line)}
+.summary dl>div:only-child{grid-column:1/-1}
+.facts .note{margin-bottom:10px;color:var(--muted)}
 .safety+.answer{margin-top:16px}
 .confidence summary,.relations summary{min-height:44px;justify-content:flex-start}
 .confidence ul,.relations ul{margin:0 0 14px;padding-left:20px;font-size:.85rem;overflow-wrap:anywhere}
@@ -380,19 +384,22 @@ tbody th{font-weight:600}
  th,td{padding:7px 6px;font-size:.82rem}
  .output{min-height:0}
 }
-@media(max-width:600px){.answer+.lines{margin-top:-6px}#nav a{font-size:.8rem}}
+@media(max-width:600px){#nav a{font-size:.8rem}}
 
-/* The graph path sits right under the answer, so it shows on the first screen. */
+/* The source follows the steps and the graph path. */
 .tag.mode{margin-left:auto}
 .tag.origin{margin-left:0}
 .row h2{margin-right:auto}
 #result>article>.facts:first-child{padding-bottom:0}
 #result>article>.facts:first-child>.answer{margin-bottom:14px}
 #result>article>.facts.rest{padding-top:14px}
-#result>article>.facts.rest>.lines{margin-top:0}
 @media(min-width:841px){
- #result:not([data-mode=compare])>article{display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto 1fr}
- #result:not([data-mode=compare])>article>.path{grid-column:2;grid-row:1/3;border-top:0;border-left:1px solid var(--line);padding:20px 16px}
+ #result>article .path ol{flex-direction:row;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px}
+ #result>article .path ol li{flex-direction:row;gap:8px;width:auto;flex:0 1 auto}
+ #result>article .path .node{width:auto;padding:9px 12px}
+ #result>article .path .edge{width:auto;min-width:0;height:auto;padding:0;gap:8px;font-size:.78rem}
+ #result>article .path .edge:before{display:none}
+ #result>article .path .edge:after{position:static;border:0;content:"→";font:600 1rem var(--mono)}
 }
 @media(max-width:840px){
  /* Short path on small screens: the nodes in one wrapping line. The relations stay in the list below it. */
@@ -411,8 +418,6 @@ tbody th{font-weight:600}
 
 .steps{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0 0 12px;padding-left:1.4em;list-style:decimal;font-weight:600;font-size:.86rem}
 .steps li{display:list-item}
-.excerpt{font-size:.84rem;line-height:1.45;margin:0 0 12px;overflow-wrap:anywhere}
-.excerpt span{font:600 .68rem var(--mono);color:var(--muted)}
 /* Phones: a shorter top, so the answer, its marked source and the path share the first screen. */
 @media(max-width:480px){
  .head{min-height:0;padding:4px 0}
@@ -420,16 +425,13 @@ tbody th{font-weight:600}
  figure{width:34%}
  .hint{margin-top:6px;font-size:.74rem;line-height:1.35}
  .worksheet{margin-top:6px;gap:8px}
- .excerpt{font-size:.8rem;line-height:1.4;margin-bottom:6px}
 }
 .safety .translation{font-weight:500;font-size:.85rem}
-@media(max-width:600px){.tag,h2,h3,.excerpt span,#result summary{font-size:.75rem}}
+@media(max-width:600px){.tag,h2,h3,#result summary{font-size:.75rem}}
 
-/* Head of the answer: wraps in the narrow column beside the graph. */
+/* Keep the answer labels together on narrow screens. */
 .row{flex-wrap:wrap}
 .tag{white-space:nowrap}
-/* Wide graph: room around the relation name, so it does not touch the boxes. */
-@media(min-width:841px){#result>article .path ol .edge{flex:none;height:36px;padding-bottom:6px;padding-left:calc(50% + 10px);letter-spacing:0;white-space:nowrap}}
 #stale{margin:0;font-size:.84rem;overflow-wrap:anywhere}
 #stale[hidden]{display:none}
 .summary{padding:0 18px 16px}
@@ -445,7 +447,7 @@ tbody th{font-weight:600}
 }
 /* No text below 12 px. */
 #query label>span{font-size:.75rem}
-.hint,.loc,.node small,.choices button span:first-child,summary span,span.tag,.excerpt span,#result .path .edge{font-size:.75rem}
+.hint,.loc,.node small,.choices button span:first-child,summary span,span.tag,#result .path .edge{font-size:.75rem}
 @media(max-width:840px){#result .path .node{font-size:.75rem}}
 
 /* The headline is a full sentence, and the invitation to dealers, rental fleets and workshops. */
@@ -480,7 +482,6 @@ figure{width:min(30%,340px)}
  .head{padding-top:12px}
  #query{margin-top:8px}
 }
-@media(min-width:841px){#result .excerpt span{display:block;margin-bottom:4px}}
 .steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 16px;padding-left:0;list-style-position:inside}
 @media(max-width:1100px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
