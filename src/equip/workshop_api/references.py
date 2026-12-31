@@ -89,7 +89,8 @@ def reports(q: str, available: tuple[Case, ...]) -> list[Case] | None:
     if keys:
         return [case for case in available if case.hazard in keys]
     broad = bool(re.search(r"\b(?:all|seven|sete|todos|todas|reports?|relatorios?)\b", q))
-    if q == "msha" or (explicit and broad):
+    calendar = re.search(r"\b(?:19|20)\d{2}\b", q)
+    if q == "msha" or (explicit and broad) or (calendar and (explicit or accident)):
         return list(available)
     if accident and (
         _WORK.search(q)
@@ -101,3 +102,67 @@ def reports(q: str, available: tuple[Case, ...]) -> list[Case] | None:
     ):
         return list(available)
     return []
+
+
+_MONTHS = (
+    "january janeiro jan",
+    "february fevereiro feb fev",
+    "march marco mar",
+    "april abril apr abr",
+    "may maio mai",
+    "june junho jun",
+    "july julho jul",
+    "august agosto aug ago",
+    "september setembro sep sept set",
+    "october outubro oct out",
+    "november novembro nov",
+    "december dezembro dec dez",
+)
+
+
+def dated_reports(q: str, raw: str, cases: list[Case], language: str) -> list[Case]:
+    """Intersect explicit calendar constraints. Never substitute a nearby date."""
+    years = set(re.findall(r"\b(?:19|20)\d{2}\b", q))
+    months: set[int] = set()
+    days: set[int] = set()
+    for i, names in enumerate(_MONTHS, 1):
+        for name in names.split():
+            # Avoid reading English expressions like "two years ago" as dates.
+            if language == "en" and name in {"ago", "set", "out"}:
+                continue
+            if name == "may" and re.search(r"\bmay (?:i|we|you|have|be)\b", q):
+                continue
+            match = re.search(rf"\b{name}\b", q)
+            if not match:
+                continue
+            months.add(i)
+            before = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)? (?:de )?$", q[: match.start()])
+            after = re.match(r" (\d{1,2})(?:st|nd|rd|th)?\b", q[match.end() :])
+            for day in (before, after):
+                if day:
+                    days.add(int(day[1]))
+    for match in re.finditer(r"\b(\d{4})[-/](\d{1,2})(?:[-/](\d{1,2}))?\b", raw):
+        years.add(match[1])
+        months.add(int(match[2]))
+        if match[3]:
+            days.add(int(match[3]))
+    for match in re.finditer(r"\b(?:(\d{1,2})[-/])?(\d{1,2})[-/](\d{4})\b", raw):
+        years.add(match[3])
+        first = match[1]
+        if first is None:
+            months.add(int(match[2]))
+        elif language == "pt":
+            days.add(int(first))
+            months.add(int(match[2]))
+        else:
+            months.add(int(first))
+            days.add(int(match[2]))
+    if len(years) > 1 or len(months) > 1 or len(days) > 1:
+        return []
+    return [
+        case
+        for case in cases
+        if (not years or case.date[:4] in years)
+        and (not months or int(case.date[5:7]) in months)
+        and (not days or int(case.date[8:]) in days)
+    ]

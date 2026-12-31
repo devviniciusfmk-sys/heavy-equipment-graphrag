@@ -8,7 +8,7 @@ import unicodedata
 from equip.workshop_api.cards import ALIASES, DETAILS, TEXT, card_links
 from equip.workshop_api.catalog import Card, Case, Snapshot
 from equip.workshop_api.hazards import hazard as _hazard
-from equip.workshop_api.references import asks_standard, reports
+from equip.workshop_api.references import asks_standard, dated_reports, incident_keys, reports
 
 _FICTION = re.compile(
     r"\b(?:p\s*(?:x\s*(?:210|7731)|l\s*150|d\s*90)|pampa|swing seal|"
@@ -400,6 +400,11 @@ def answer_real(question: str, language: str, snapshot: Snapshot) -> dict[str, o
         cases = [c for c in snapshot.cases if normalized(c.cited_rule) in q]
         if not cases and not re.search(r"\b\d{4} \d{2} \d{2}\b", q):
             cases = natural or []
+    if cases:
+        keys = incident_keys(q)
+        cases = dated_reports(q, raw, [c for c in cases if not keys or c.hazard in keys], language)
+        if not cases:
+            return result(miss, reason="no_safe_reference")
     rule = ("56 14105" in q or (not _OFF_TOPIC.search(q) and asks_standard(q))) and not (
         asks_case and ("56 14105" not in q or re.search(r"\b(cit\w*|which|quais)\b", q))
     )

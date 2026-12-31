@@ -208,6 +208,24 @@ class SearchWorkshop(unittest.TestCase):
         ):
             self.assertEqual([item["kind"] for item in _items(self.ask(q, "en"))], ["standard"], q)
 
+    def test_dates_are_constraints_even_when_equipment_matches(self) -> None:
+        for lang, question, valid, invalid in (
+            ("en", "Where did the dozer accident happen in ", "August 2022", "July 2022"),
+            ("pt", "Qual o relato do acidente com trator em ", "agosto de 2022", "agosto de 2021"),
+            ("en", "Dozer accident on ", "Aug 4th 2022", "August 7 2022"),
+            ("pt", "Acidente com trator em ", "4 de agosto de 2022", "3 de agosto de 2022"),
+            ("pt", "Acidente fatal do trator em ", "04/08/2022", "05/08/2022"),
+            ("en", "Bulldozer fatality ", "2022-08-04", "2022-08-05"),
+            ("en", "Dozer accident ", "2022", "2021"),
+            ("en", "MSHA accident in ", "2022-08", "2022-07"),
+        ):
+            positive = self.ask(question + valid, lang)
+            self.assertEqual([i["date"] for i in _items(positive)], ["2022-08-04"], valid)
+            negative = self.ask(question + invalid, lang)
+            self.assertEqual(negative["status"], "refused", invalid)
+            self.assertFalse(_items(negative), invalid)
+        self.assertFalse(_items(self.ask("Skid steer accident 2022-08-04", "en")))
+
 
 if __name__ == "__main__":
     unittest.main()
