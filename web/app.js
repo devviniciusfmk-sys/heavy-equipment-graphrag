@@ -417,14 +417,6 @@ function renderResult() {
   bindLockout()
 }
 
-// The language only travels in the URL, so links to the other pages have to carry it.
-function links() {
-  for (const link of document.querySelectorAll('a[data-page]')) {
-    const [path, hash] = link.dataset.page.split('#')
-    link.setAttribute('href', path + (page.lang === 'pt' ? '?lang=pt' : '') + (hash ? '#' + hash : ''))
-  }
-}
-
 // The marked sentence sits next to the answer; the whole section stays further down.
 function excerpt(item, value) {
   // With the unit, so that a model name such as PX-210 is not read as the value 210.
@@ -462,7 +454,6 @@ function render() {
   $('compare').setAttribute('aria-pressed', String(state.mode === 'compare'))
   renderResult()
   staleness()
-  links()
 }
 
 // Says so when the text on screen is no longer the question that was answered.
