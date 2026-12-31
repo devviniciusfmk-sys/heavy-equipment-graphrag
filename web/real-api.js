@@ -71,35 +71,33 @@ function project(language, data) {
   if (data.origin !== 'real' || data.language !== language || !Array.isArray(data.items))
     return invalid
   const path = publicPath(data.path)
-  const hasCard = data.items.some(item => item?.kind === 'card')
-  // A malformed advisory must never silently disappear from a card.
-  if (hasCard && data.path && Object.hasOwn(data.path, 'safety')) {
+  // Never silently drop an advisory when the worker returns malformed safety data.
+  if (data.path && Object.hasOwn(data.path, 'safety')) {
     const raw = data.path.safety
     if (!Array.isArray(raw) || raw.length !== list(path?.safety).length) return invalid
   }
-  const safety = hasCard
-    ? list(path?.safety)
-      .filter(row => !refused || !['source_selection', 'no_torque_value'].includes(row.rule))
-      .map(({rule, reason}) => rule + ' · ' + reason)
-    : []
+  // Refusal metadata belongs in the path, separate from any accompanying notice.
+  const safety = list(path?.safety)
+    .filter(row => !refused || !['source_selection', 'no_torque_value'].includes(row.rule))
+    .map(({rule, reason}) => rule + ' · ' + reason)
   if (refused) {
     // A hazardous request can carry both a general standard and a separately cited report.
     if (path?.safety.some(row => row.reason === 'unsafe_request')) {
       const items = data.items.map(item => source(item, false))
         .filter(item => item?.kind === 'standard' || item?.kind === 'case')
       const text = typeof data.text === 'string' ? data.text : ''
-      return {state: 'refused', reason, items, text, path}
+      return {state: 'refused', reason, items, text, path, safety}
     }
     if (reason === 'torque_without_value') {
       const items = data.items.map(item => source(item, true)).filter(Boolean)
       return {state: 'refused', reason, items, path, safety}
     }
-    return {state: reason === 'no_safe_reference' ? 'empty' : 'refused', reason, path}
+    return {state: reason === 'no_safe_reference' ? 'empty' : 'refused', reason, path, safety}
   }
   const items = data.items.map(item => source(item, false))
   if (items.some(item => !item) || typeof data.text !== 'string') return invalid
   return items.length ? {state: 'answered', text: data.text, items, path, safety}
-    : {state: 'empty', reason: 'no_safe_reference', path}
+    : {state: 'empty', reason: 'no_safe_reference', path, safety}
 }
 
 async function decode(response, language) {

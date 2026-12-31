@@ -1488,3 +1488,22 @@ def test_short_throttle_does_not_suggest_midnight(
     assert delay in result_text(page)
     assert "midnight" not in result_text(page) and "meia-noite" not in result_text(page)
     page.close()
+
+
+@pytest.mark.parametrize("case", ["standard", "incident", "unsafe_real", "torque_with_page"])
+def test_advisory_above_other_references_and_refusals(browser: Any, url: str, case: str) -> None:
+    payload = response_copy(contract_case(case))
+    page = open_source(browser, url, payload["language"], width=360)
+    payload["path"]["safety"].append({"rule": "test rule", "reason": "test advisory"})
+    ask(page, "real", "M9", payload)
+    block = page.locator("#source-result [data-safety-notice]")
+    assert block.is_visible()
+    assert "test advisory" in block.inner_text()
+    assert "source_selection" not in block.inner_text()
+    assert "no_torque_value" not in block.inner_text()
+    assert block.evaluate(
+        """el => el.getBoundingClientRect().bottom <=
+          document.querySelector('#source-result h2').getBoundingClientRect().top"""
+    )
+    assert page.locator("#source-result").get_attribute("data-state") == payload["status"]
+    page.close()
