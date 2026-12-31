@@ -54,6 +54,12 @@ export async function getJSON(url, options = {}) {
   return response.json()
 }
 
+// Resolve a relative page under the same deployment prefix, before any fragment.
+export function pageHref(file) {
+  const [path, hash] = file.split('#')
+  return path + (page.lang === 'pt' ? '?lang=pt' : '') + (hash ? '#' + hash : '')
+}
+
 // Static text is written in English, with the Portuguese version in data-pt.
 export function translate() {
   document.documentElement.lang = page.lang === 'pt' ? 'pt-BR' : 'en'
@@ -61,6 +67,8 @@ export function translate() {
     node.dataset.en ??= node.textContent
     node.textContent = t(node.dataset.en, node.dataset.pt)
   }
+  for (const link of document.querySelectorAll('a[data-page]'))
+    link.setAttribute('href', pageHref(link.dataset.page))
   for (const node of document.querySelectorAll('[data-pt-href]')) {
     node.dataset.enHref ??= node.getAttribute('href')
     node.setAttribute('href', t(node.dataset.enHref, node.dataset.ptHref))

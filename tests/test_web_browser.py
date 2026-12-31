@@ -72,7 +72,7 @@ def settled(page: Any) -> None:
 def assert_no_data(page: Any) -> None:
     shown = page.inner_text("#result").replace("\u00a0", " ")
     assert not ANSWER_DATA.search(shown), shown
-    for selector in (".path ol .node", ".excerpt", ".source .heading"):
+    for selector in (".path ol .node", ".lines", ".source .heading"):
         assert page.locator(f"#result {selector}").count() == 0, selector
 
 
@@ -168,7 +168,7 @@ def test_answers_say_whether_they_are_live_or_recorded(
 
 @pytest.mark.parametrize("size", VIEWPORTS)
 @pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_graph_path_is_on_the_first_screen(
+def test_each_answer_leads_to_its_graph_and_marked_source(
     browser: Any, url: str, size: tuple[int, int], lang: str
 ) -> None:
     page, _ = open_page(browser, url + lang, size)
@@ -180,41 +180,43 @@ def test_graph_path_is_on_the_first_screen(
         page.locator(f'#choices button[data-question="{question["id"]}"]').click()
         settled(page)
         confirm_if_gated(page, question["id"])
-        page.evaluate("scrollTo(0, 0)")
-        boxes = [node.bounding_box() for node in page.locator("#result .path ol .node").all()]
-        assert boxes, index
-        assert max(box["y"] + box["height"] for box in boxes) <= size[1], index
-        assert_marked_source_on_first_screen(page, size[1], index)
+        assert_answer_order_and_source(page, index)
         assert page.evaluate("document.documentElement.scrollWidth") <= size[0]
     page.close()
 
 
 @pytest.mark.parametrize("size", VIEWPORTS)
 @pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_graph_path_stays_on_the_first_screen_when_recorded(
+def test_recorded_answer_keeps_the_same_path_and_source_order(
     browser: Any, url: str, size: tuple[int, int], lang: str
 ) -> None:
     page, _ = open_page(browser, url + lang, size)
     page.route("**/v1/ask", lambda route: route.fulfill(status=503, body=""))
     page.click(".ask")
     page.wait_for_selector("#result .alert")
-    page.evaluate("scrollTo(0, 0)")
-    boxes = [node.bounding_box() for node in page.locator("#result .path ol .node").all()]
-    assert max(box["y"] + box["height"] for box in boxes) <= size[1]
-    assert_marked_source_on_first_screen(page, size[1], "recorded")
+    assert_answer_order_and_source(page, "recorded")
     page.close()
 
 
-def assert_marked_source_on_first_screen(page: Any, height: int, case: object) -> None:
-    # The sources do not name the tool, so there is no marked sentence, only the note that says so.
-    target = "#result .excerpt" if case == 5 else "#result .excerpt mark"
-    box = page.locator(target).first.bounding_box()
-    assert box and box["y"] + box["height"] <= height, (case, box)
-    # When the answer states a value, the marked sentence is the one that states it.
-    for line in page.locator("#result p.answer").all_inner_texts()[:1]:
-        line = line.replace("\xa0", " ")
-        for value in re.findall(r"\d+ (?:N·m|kPa)", line):
-            assert value in page.inner_text("#result .excerpt mark").replace("\xa0", " "), case
+def assert_answer_order_and_source(page: Any, case: object) -> None:
+    article = page.locator("#result article")
+    assert article.locator(".path ol .node").count(), case
+    assert article.locator(".excerpt").count() == 0
+    assert article.evaluate("""el => {
+        const order = ['.safety', '.answer', '.lines', '.path', '.source']
+        const nodes = order.map(selector => el.querySelector(selector))
+        return nodes.every((node, i) => node && (i === 0 ||
+            (nodes[i-1].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)))
+    }"""), case
+    proof = article.locator(".source mark")
+    if case == 5:
+        assert "does not name" in article.inner_text() or "não traz" in article.inner_text()
+    else:
+        assert proof.count() > 0, case
+    text = article.inner_text().replace("\xa0", " ")
+    for value in re.findall(r"\d+ (?:N·m|kPa)", article.locator(".answer").inner_text().replace("\xa0", " ")):
+        assert text.count(value) == 2, case
+        assert any(value in line for line in proof.all_inner_texts()), case
 
 
 def test_index_name_follows_the_language(browser: Any, url: str) -> None:
@@ -226,14 +228,19 @@ def test_index_name_follows_the_language(browser: Any, url: str) -> None:
 
 
 @pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_home_lists_the_same_steps_as_how_it_works(browser: Any, url: str, lang: str) -> None:
+def test_home_links_to_the_seven_steps_in_the_same_language(browser: Any, url: str, lang: str) -> None:
     page, _ = open_page(browser, url + lang)
-    home = page.locator(".steps li").all_inner_texts()
+    assert page.locator("#how, .steps").count() == 0
     links = page.locator("a[data-page]").evaluate_all("all => all.map(a => a.getAttribute('href'))")
-    assert len(home) == 7 and all(("?lang=pt" in href) == bool(lang) for href in links)
-    page.goto(url + "how.html" + lang)
-    titles = page.locator("main li h2").all_inner_texts()
-    assert [t.casefold() for t in titles] == [s.casefold() for s in home]
+    assert links and all(("?lang=pt" in href) == bool(lang) for href in links)
+    page.click('nav.index a[data-page="how.html"]')
+    assert page.url == url + "how.html" + lang
+    titles = page.locator(".pipeline li h2").all_text_contents()
+    assert titles == (
+        ["Pergunta", "Busca", "Conferir o pedido", "Foco", "Conferir as fontes", "Montagem", "Conferência"]
+        if lang else
+        ["Question", "Search", "Check the request", "Focus", "Check the sources", "Draft", "Verification"]
+    )
     page.close()
 
 
@@ -288,10 +295,29 @@ def test_comparison_shows_both_values_together_on_a_phone(
     assert verdict.casefold() in page.inner_text(".summary h3").casefold()
     page.locator(".summary").scroll_into_view_if_needed()
     values = page.locator(".summary dd").all()
-    assert len(values) == 2
+    assert len(values) == (1 if question_id == "return-filter" else 2)
+    assert page.locator(".summary dt").count() == 2
+    shown = page.inner_text("#result").replace("\xa0", " ")
     for value in values:
+        metric = value.inner_text().replace("\xa0", " ").split(" (")[0]
+        assert shown.count(metric) == 2
+
         box = value.bounding_box()
         assert box and 0 <= box["y"] and box["y"] + box["height"] <= 800
+    page.close()
+
+
+def test_shared_tool_pressure_is_stated_once_and_cited_once(browser: Any, url: str) -> None:
+    page, _ = open_page(browser, url, (390, 844))
+    choose(page, "cooling-tool")
+    page.click("#compare")
+    assert_waiting(page)
+    confirm(page)
+    shown = page.inner_text("#result").replace("\xa0", " ")
+    assert shown.count("100 kPa") == 2
+    assert "100 kPa" in page.inner_text(".summary").replace("\xa0", " ")
+    assert page.locator("#result .cite").count() == 1
+    assert all(serial in page.inner_text(".cite") for serial in ("4200", "5200"))
     page.close()
 
 
@@ -387,12 +413,14 @@ def test_the_invitation_follows_the_language(
 ) -> None:
     page, _ = open_page(browser, url + lang, size)
     links = page.locator("a.talk")
-    assert links.count() == 2
-    assert [link.get_attribute("href") for link in links.all()] == [href, href]
+    assert links.count() == 1
+    assert [link.get_attribute("href") for link in links.all()] == [href]
     assert all(link.bounding_box()["height"] >= 44 for link in links.all())
-    for target in (".head h1", "#machine", "#result .answer", "#result .excerpt mark"):
-        box = page.locator(target).first.bounding_box()
-        assert box and box["y"] + box["height"] <= size[1], (target, box)
+    assert page.locator("#result .source mark").count()
+    assert page.locator(".output #compare").count() == 1
+    assert page.locator("#result").evaluate(
+        "el => Boolean(el.compareDocumentPosition(document.querySelector('a.talk')) & 4)"
+    )
     page.click(f'[data-lang="{"en" if lang else "pt"}"]')
     assert links.first.get_attribute("href") != href
     page.close()
@@ -459,7 +487,7 @@ def test_the_3d_machine_is_reachable_and_keeps_the_language(
     page.click("a.machine3d")
     page.wait_for_selector("#parts [data-key]", state="attached")
     assert page.url.endswith("machine3d/" + lang)
-    page.click('a[data-pt="Voltar ao manual"]')
+    page.click('nav.index a[data-page="../"]')
     page.wait_for_selector("#result article")
     assert page.url == url + lang
     page.close()
@@ -540,11 +568,18 @@ def test_values_are_shown_with_converted_us_units(browser: Any, url: str) -> Non
 
 def test_the_real_case_is_in_one_language_at_a_time(browser: Any, url: str) -> None:
     page, _ = open_page(browser, url)
+    assert page.locator(".case").count() == 0
+    page.locator('nav.index a[data-page="real-sources.html"]').click()
+    page.wait_for_selector("#source-question")
     assert page.locator(".case:visible h2").text_content() == "Real-world reference"
+    assert "does not answer questions about the M9" not in page.inner_text(".case:visible")
+    assert "no affiliation" in page.inner_text(".case:visible")
     assert page.locator(".case:visible a").count() == 3
     page.click('[data-lang="pt"]')
     assert page.locator(".case:visible h2").text_content() == "Referência no mundo real"
     assert page.locator(".case:visible").count() == 1
+    assert "Não há vínculo" in page.inner_text(".case:visible")
+    assert page.locator(".case:visible a").count() == 3
     page.close()
 
 
@@ -578,16 +613,22 @@ def test_choosing_a_preset_keeps_a_serial_that_accepts_it(browser: Any, url: str
 
 def test_a_machine_offers_only_its_questions(browser: Any, url: str) -> None:
     page, _ = open_page(browser, url)
+    numbers = page.locator("#choices button span")
+    assert numbers.all_text_contents() == ["01", "02", "03", "04", "05"]
+    assert page.title() == page.locator("h1").inner_text()
     page.select_option("#machine", "pd90-8210")
     settled(page)
     offered = page.locator("#choices button").evaluate_all("all => all.map(b => b.dataset.question)")
     assert offered == ["track-tension", "sprocket-nut", "return-filter"]
+    assert numbers.all_text_contents() == ["01", "02", "03"]
     assert "another question" in page.locator("#status").inner_text().casefold()
     page.click('[data-lang="pt"]')
     page.select_option("#machine", "pl150-2600")
     settled(page)
     offered = page.locator("#choices button").evaluate_all("all => all.map(b => b.dataset.question)")
     assert offered == ["return-filter"]
+    assert numbers.all_text_contents() == ["01"]
+    assert page.title() == page.locator("h1").inner_text()
     assert page.locator("#preset-count").inner_text() == "01"
     assert "outra pergunta" in page.locator("#status").inner_text().casefold()
     page.close()
@@ -617,7 +658,7 @@ def test_the_value_section_leads_and_the_other_is_the_procedure(
     headings = page.locator("#result .source .heading").all_inner_texts()
     assert headings[-1] == label
     assert "before serial 8000" not in headings[0]
-    assert page.locator("#result .excerpt mark").count()
+    assert page.locator("#result .source mark").count()
     page.close()
 
 

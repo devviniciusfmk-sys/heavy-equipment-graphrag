@@ -63,7 +63,8 @@ legend{font:600 .76rem var(--mono);text-transform:uppercase;padding:0;margin-bot
 .value .converted{display:block;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;font-size:1.05rem;font-weight:650}
 /* Leave room for both the Portuguese recording notice and the translated warning. */
 @media(max-width:600px) and (max-height:840px){
- html:lang(pt) #nav{min-height:46px}
+ /* Fit the second menu row without pushing the recorded value below the fold. */
+ #stage{height:244px}
  html:lang(pt) main{padding-top:4px}
  html:lang(pt) fieldset{margin:3px 0}
  html:lang(pt) .bench{row-gap:4px}

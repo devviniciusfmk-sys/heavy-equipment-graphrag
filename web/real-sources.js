@@ -1,5 +1,5 @@
 // Real sources screens. The client owns the wire. A path is drawn only from view.path.
-import { $, h, onLanguage, page, t, translate } from './base.js'
+import { $, h, onLanguage, page, pageHref, t, translate } from './base.js'
 import { createClient, validateQuestion } from './real-api.js'
 
 import { reportDates, sourceMap } from './real-map.js'
@@ -88,16 +88,6 @@ function icon(path) {
   shape.setAttribute('d', path)
   svg.append(shape)
   return svg
-}
-
-function pageHref(file) {
-  const [path, hash] = file.split('#')
-  return path + (page.lang === 'pt' ? '?lang=pt' : '') + (hash ? '#' + hash : '')
-}
-
-function bindLinks() {
-  for (const link of document.querySelectorAll('a[data-page]'))
-    link.setAttribute('href', pageHref(link.dataset.page))
 }
 
 function httpsUrl(value) {
@@ -465,8 +455,6 @@ function drop() {
 
 function refresh() {
   translate()
-  bindLinks()
-  document.querySelector('nav.index').setAttribute('aria-label', t('Pages', 'Páginas'))
   document.title = t('Ask the real sources', 'Pergunte às fontes reais') + ' · Heavy Equipment GraphRAG'
   markSeals()
   drop()

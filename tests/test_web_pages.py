@@ -1,10 +1,13 @@
 import re
+from urllib.parse import urljoin
 
 import pytest
 from fastapi.testclient import TestClient
 from webdemo.server import ROOT, create_demo_app
 
 PAGES = ("evaluation.html", "how.html")
+SITE = ("index.html", "real-sources.html", "machine3d/index.html", *PAGES)
+CODE = "https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag"
 
 
 @pytest.fixture(scope="module")
@@ -22,43 +25,55 @@ def test_page_and_every_local_file_it_points_to_are_served(client: TestClient, n
         assert client.get(f"/{target}").status_code == 200, target
 
 
-@pytest.mark.parametrize("name", PAGES)
-def test_page_links_to_the_author_and_the_code_at_both_ends(client: TestClient, name: str) -> None:
-    page = client.get(f"/{name}").text
-    header = page.split("<header>")[1].split("</header>")[0]
-    footer = page.split("<footer")[1].split("</footer>")[0]
-    for part in (header, footer):
-        assert 'href="https://ambern.dev"' in part
-        assert 'href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag"' in part
+@pytest.mark.parametrize("name", SITE)
+def test_site_menu_and_current_page(client: TestClient, name: str) -> None:
+    html = (ROOT / "web" / name).read_text("utf-8")
+    assert html.count("<nav ") == 1
+    nav = html.split("<header>")[1].split("</header>")[0].split("<nav ")[1].split("</nav>")[0]
+    assert 'aria-label="Pages" data-pt-label="Páginas"' in nav
+    links = re.findall(r'<a href="([^"]+)"([^>]+)>([^<]+)</a>', nav)
+    assert [en for _, _, en in links] == [
+        "Demo", "Real sources", "3D machine", "Evaluation", "How it works", "Code",
+    ]
+    assert re.findall(r'data-pt="([^"]+)"', nav) == [
+        "Demo", "Fontes reais", "Máquina 3D", "Avaliação", "Como funciona", "Código",
+    ]
+    assert links[-1][0] == CODE
+    assert nav.count('aria-current="page"') == 1
+    for (href, attrs, _), dest in zip(links[:-1], SITE, strict=True):
+        assert f'data-page="{href}"' in attrs
+        assert ('aria-current="page"' in attrs) == (dest == name)
+        target = urljoin("/graphrag/" + name, href)
+        assert target == "/graphrag/" + dest.removesuffix("index.html")
+        assert client.get(target.removeprefix("/graphrag")).status_code == 200
 
 
-@pytest.mark.parametrize("name", PAGES)
-def test_pages_link_to_each_other_and_say_the_data_is_fictional(name: str) -> None:
+@pytest.mark.parametrize("name", SITE)
+def test_site_contact_and_footer(name: str) -> None:
     page = (ROOT / "web" / name).read_text("utf-8")
-    nav = page.split('<nav class="index"')[1].split("</nav>")[0]
-    assert re.findall(r'data-page="([^"]+)"', nav) == ["./", *PAGES, "real-sources.html"]
-    assert re.findall(r'href="([^"]+)" data-page="[^"]+" aria-current="page"', nav) == [name]
+    assert page.count('class="talk"') == 1
+    assert 'data-pt="Falar com a Ambern">Talk to Ambern</a>' in page
+    footer = page.split("<footer")[1].split("</footer>")[0]
+    assert 'href="https://ambern.dev"' in footer
+    assert f'href="{CODE}"' in footer
+    assert "Do not use on real equipment" in footer
+    assert "Não usar em máquinas reais" in footer
     assert "fictional" in page and re.search("fictíci[oa]s", page)
 
 
-@pytest.mark.parametrize("name", ("index.html", *PAGES))
-def test_real_sources_menu_link(client: TestClient, name: str) -> None:
-    page = (ROOT / "web" / name).read_text("utf-8")
-    nav = page.split('<nav class="index"')[1].split("</nav>")[0]
-    assert (
-        '<a href="real-sources.html" data-page="real-sources.html" '
-        'data-pt="Fontes reais">Real sources</a>'
-    ) in nav
-    assert client.get("/real-sources.html").status_code == 200
-
-
-def test_real_sources_link_by_the_question() -> None:
+def test_the_home_page_keeps_questions_together_and_links_in_context() -> None:
     page = (ROOT / "web" / "index.html").read_text("utf-8")
-    top = page.split('id="question"')[1].split('<div class="worksheet">')[0]
-    assert (
-        '<a href="real-sources.html" data-page="real-sources.html" '
-        'data-pt="Pergunte às fontes reais">Ask the real sources</a>'
-    ) in top
+    main = page.split("<main")[1].split("</main>")[0]
+    ids = ("intro", "query", "question", "hint", "presets", "compare", "result", "invite-text")
+    positions = [main.index(f'id="{name}"') for name in ids]
+    assert positions == sorted(positions)
+    assert "figure.svg" not in main
+    assert 'id="how"' not in main
+    assert "Click a part" not in main and "Clique na peça" not in main
+    assert 'href="real-sources.html"' not in main
+    assert "There is no LLM" in page and "Não há LLM" in page
+    assert '<a id="intro-ask" href="#query"' in main
+    assert 'data-page="machine3d/"' in main
 
 
 def test_question_hint_describes_the_preset_questions_in_both_languages() -> None:
@@ -106,9 +121,3 @@ def test_the_content_is_a_single_main_right_after_the_header(name: str) -> None:
     page = (ROOT / "web" / name).read_text("utf-8")
     assert page.count("<main") == page.count("</main>") == 1
     assert page.split("</header>")[1].split("<main")[0].strip() == ""
-
-
-@pytest.mark.parametrize("name", PAGES)
-def test_the_accessible_name_of_the_nav_follows_the_language(name: str) -> None:
-    script = (ROOT / "web" / name.replace(".html", ".js")).read_text("utf-8")
-    assert "setAttribute('aria-label', t('Pages', 'Páginas'))" in script
