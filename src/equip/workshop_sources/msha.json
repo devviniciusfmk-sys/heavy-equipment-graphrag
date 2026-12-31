@@ -1,0 +1,91 @@
+{
+  "origin": "real",
+  "cases": [
+    {
+      "date": "2010-11-13",
+      "origin": "real",
+      "hazard": "loader_roll",
+      "summary": {
+        "en": "A loader rolled over a mechanic during maintenance on a slight slope. The engine was running and nothing restrained the machine from moving.",
+        "pt": "Uma carregadeira em uma pequena inclinação se deslocou e atingiu um mecânico durante a manutenção. O motor estava ligado e a máquina podia se mover."
+      },
+      "cited_rule": "30 CFR 56.14105",
+      "url": "https://www.msha.gov/data-reports/fatality-reports/2010/fatality-20-november-13-2010/final-report"
+    },
+    {
+      "date": "2010-12-29",
+      "origin": "real",
+      "hazard": "skid_steer_lift",
+      "summary": {
+        "en": "A raised assembly on a skid steer came down during maintenance, killing a worker. The investigation found no mechanical restraint to keep it in place.",
+        "pt": "Uma estrutura elevada de uma minicarregadeira desceu durante a manutenção e matou um trabalhador. A investigação constatou que faltava uma contenção mecânica."
+      },
+      "cited_rule": "30 CFR 56.14211(c)",
+      "url": "https://www.msha.gov/data-reports/fatality-reports/2010/fatality-24-december-29-2010/final-report"
+    },
+    {
+      "date": "2016-06-06",
+      "origin": "real",
+      "hazard": "raised_loader",
+      "summary": {
+        "en": "A raised underground loader fell onto a worker looking for a hydraulic leak beneath it. The loader had not been securely blocked.",
+        "pt": "Uma carregadeira subterrânea elevada caiu sobre um trabalhador que procurava um vazamento hidráulico embaixo dela. Faltava bloqueio seguro para mantê-la nessa posição."
+      },
+      "cited_rule": "30 CFR 75.1726(b)",
+      "url": "https://www.msha.gov/data-reports/fatality-reports/2016/fatality-5-june-6-2016/final-report"
+    },
+    {
+      "date": "2020-12-15",
+      "origin": "real",
+      "hazard": "loader_tire",
+      "summary": {
+        "en": "A miner died during a tire change on a loader. The machine lacked protection against rolling or falling, and the ground was uneven and unstable.",
+        "pt": "Um trabalhador morreu durante a troca de um pneu de uma carregadeira. Faltava bloqueio contra deslocamento ou queda da máquina, e o terreno era irregular e instável."
+      },
+      "cited_rule": "30 CFR 56.14211(a)",
+      "url": "https://www.msha.gov/data-reports/fatality-reports/2020/december-15-2020-fatality/final-report"
+    },
+    {
+      "date": "2022-08-04",
+      "origin": "real",
+      "hazard": "dozer_motion",
+      "summary": {
+        "en": "A bulldozer moved unexpectedly during maintenance outside the south side of the shop, fatally striking the mine owner. The machine had not been secured against movement.",
+        "pt": "Durante a manutenção do lado de fora da oficina, na face sul, um trator de esteiras se moveu e atingiu fatalmente o proprietário da mina. A máquina estava sem bloqueio contra movimento."
+      },
+      "cited_rule": "30 CFR 56.14105",
+      "url": "https://www.msha.gov/data-reports/fatality-reports/2022/august-4-2022-fatality/final-report"
+    },
+    {
+      "date": "2022-12-16",
+      "origin": "real",
+      "hazard": "excavator_counterweight",
+      "summary": {
+        "en": "An excavator counterweight fell during removal and killed a mechanic. Investigators found gaps in training and in blocking the counterweight against movement.",
+        "pt": "O contrapeso de uma escavadeira caiu durante a remoção e matou um mecânico. A investigação identificou falhas no treinamento e no bloqueio do contrapeso contra movimento."
+      },
+      "cited_rule": "30 CFR 56.14105",
+      "url": "https://www.msha.gov/data-reports/fatality-reports/2022/december-16-2022-fatality/final-report"
+    },
+    {
+      "date": "2026-05-20",
+      "origin": "real",
+      "hazard": "loader_counterweight",
+      "summary": {
+        "en": "A technician died when a loader counterweight fell during removal. The counterweight had not been secured against movement.",
+        "pt": "Um técnico morreu quando o contrapeso de uma carregadeira caiu durante a remoção. O contrapeso estava sem bloqueio contra movimento."
+      },
+      "cited_rule": "30 CFR 77.404(c)",
+      "url": "https://www.msha.gov/data-reports/fatality-reports/2026/may-20-2026-fatality/final-report"
+    }
+  ],
+  "standard": {
+    "id": "30 CFR 56.14105",
+    "url": "https://www.ecfr.gov/current/title-30/section-56.14105",
+    "summary": {
+      "en": "Part 56 applies to surface metal or nonmetal mines covered by the U.S. Federal Mine Safety and Health Act of 1977. Before repairs or maintenance, power must be off and equipment must be blocked against hazardous movement. If a test or adjustment requires motion or activation, only the minimum needed is permitted, with effective protection for everyone exposed to that motion.",
+      "pt": "A Parte 56 se aplica às minas de superfície de minerais metálicos ou não metálicos abrangidas pela lei federal dos EUA de segurança e saúde em minas de 1977. Antes de reparos ou manutenção, a alimentação de energia deve estar desligada e o equipamento bloqueado contra movimentos perigosos. Se um teste ou ajuste exigir movimento ou acionamento, a norma só permite o mínimo necessário, com proteção efetiva para todas as pessoas expostas a esse movimento."
+    },
+    "scope_url": "https://www.ecfr.gov/current/title-30/section-56.1"
+  }
+}
