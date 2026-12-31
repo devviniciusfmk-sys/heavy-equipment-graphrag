@@ -183,13 +183,13 @@ function badge(kind, path) {
   return h('div', { class: 'badge ' + kind, 'aria-hidden': 'true' }, icon(path))
 }
 
-function panel(badgeKind, path, title, reason, why, body, extra, actions) {
+function panel(badgeKind, path, title, why, body, extra, actions) {
   return h('div', { class: badgeKind === 'neutral' ? 'state neutral' : 'state' },
     badge(badgeKind, path),
     h('div', { class: 'stbody' },
       h('h2', { class: 'stitle' }, title),
-      h('p', { class: 'why' }, reason ? h('span', { class: 'tag code' }, reason) : null, why ? h('span', {}, why) : null),
-      h('p', { class: 'api' }, body),
+      why ? h('p', { class: 'why' }, why) : null,
+      body ? h('p', { class: 'api' }, body) : null,
       extra || null,
       actions?.length ? h('div', { class: 'acts' }, actions) : null))
 }
@@ -278,15 +278,6 @@ function pathTrail(path) {
   for (const edge of Array.isArray(path.edges) ? path.edges : []) {
     const row = graphStep(edge)
     if (row) steps.push(row)
-  }
-  for (const row of Array.isArray(path.safety) ? path.safety : []) {
-    if (!row || typeof row !== 'object') continue
-    const rule = line(row.rule)
-    const omitted = row.reason == null || row.reason === 'safe_omission'
-    const why = omitted
-      ? t('A safe detail was left out.', 'Um detalhe seguro ficou de fora.')
-      : line(row.reason)
-    if (rule || why) steps.push(step('safety', t('Rule', 'Regra'), rule || t('Omission', 'Omissão'), why))
   }
   for (const src of Array.isArray(path.sources) ? path.sources : []) {
     if (!src || typeof src !== 'object') continue
@@ -385,10 +376,19 @@ function render(view) {
   box.setAttribute('role', state === 'loading' || state === 'answered' ? 'status' : alerting ? 'alert' : 'region')
   box.setAttribute('aria-busy', String(state === 'loading'))
   const nodes = [strip()]
-  if (view.safety?.length) {
-    nodes.push(h('section', { 'data-safety-notice': '', role: 'note' },
+  const hazard = view.path?.safety.some(row => row.reason === 'unsafe_request')
+  const refusal = view.path?.safety.find(row =>
+    ['source_selection', 'no_torque_value'].includes(row.rule))
+  if (refusal || view.safety?.length) {
+    const rule = hazard && view.items.find(item => item.kind === 'standard')
+    const refusalText = hazard ? summary(view.text) || pair('unsafe_request').title
+      : refusal && !view.safety.length ? pair(reason).body : ''
+    const openRule = url => external(url, t('Read the rule', 'Ler a norma'), 'notice-link')
+    nodes.push(h('section', { 'data-safety-notice': '', 'data-step': 'safety', role: 'note' },
       h('strong', {}, t('Safety', 'Segurança')),
-      view.safety.map(text => h('p', {}, text))))
+      refusalText ? h('p', {}, refusalText,
+        rule ? openRule(rule.link) : null) : null,
+      view.safety.map(({text, url}) => h('p', {}, text, url ? openRule(url) : null))))
   }
   const withPath = state === 'answered' || state === 'empty' || state === 'refused'
   let label = t('Result', 'Resultado')
@@ -399,17 +399,17 @@ function render(view) {
   } else if (state === 'answered') {
     label = t('Answer', 'Resposta')
     nodes.push(answerView(view))
-  } else if (view.path?.safety.some(row => row.reason === 'unsafe_request')) {
+  } else if (hazard) {
     const info = pair('unsafe_request')
     label = info.title
-    nodes.push(panel('warn', BLOCK, label, reason, '', summary(view.text) || info.body,
+    nodes.push(panel('warn', BLOCK, label, '', info.body,
       h('div', {}, localQuestion(), answerItems(view.items)), [editButton(t('Edit the question', 'Editar a pergunta'))]))
   } else if (reason === 'torque_without_value') {
     const items = (Array.isArray(view.items) ? view.items : []).filter(item => item && typeof item === 'object')
     const withPage = items.filter(item => line(item.page) || httpsHref(item.link))
     const info = pair(withPage.length ? 'torque_without_value' : 'torque_without_page')
     label = info.title
-    nodes.push(panel('warn', BLOCK, info.title, reason,
+    nodes.push(panel('warn', BLOCK, info.title,
       t('Reason: the sources have no torque value', 'Motivo: as fontes não têm valor de torque'),
       info.body, h('div', {}, localQuestion(), withPage.map(related)),
       withPage.length ? [] : [editButton(t('Add more detail', 'Acrescentar mais detalhes'))]))
@@ -425,7 +425,7 @@ function render(view) {
       actions.push(againButton(), presetLink())
     else if (key !== 'question_too_long') actions.push(editButton(t('Edit the question', 'Editar a pergunta')))
     const outside = state === 'empty' || state === 'refused' ? localQuestion() : null
-    nodes.push(panel(kind, mark, info.title, reason, '', info.body, outside, actions))
+    nodes.push(panel(kind, mark, info.title, '', refusal ? '' : info.body, outside, actions))
   }
   if (withPath) nodes.push(pathTrail(view?.path))
   box.setAttribute('aria-label', label)

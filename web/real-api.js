@@ -76,10 +76,23 @@ function project(language, data) {
     const raw = data.path.safety
     if (!Array.isArray(raw) || raw.length !== list(path?.safety).length) return invalid
   }
-  // Refusal metadata belongs in the path, separate from any accompanying notice.
-  const safety = list(path?.safety)
-    .filter(row => !refused || !['source_selection', 'no_torque_value'].includes(row.rule))
-    .map(({rule, reason}) => rule + ' · ' + reason)
+  // Card copy is safe to display only with the worker's linked repair notice.
+  const safety = []
+  let hasRepairNotice = false
+  for (const {rule, reason: message} of list(path?.safety)) {
+    if (refused && ['source_selection', 'no_torque_value'].includes(rule)) continue
+    if (rule === 'repair_lockout') {
+      const url = message.split(/\s+/).at(-1)
+      const text = message.slice(0, -url.length).trim()
+      if (url !== 'https://www.ecfr.gov/current/title-30/section-56.14105' ||
+          !/30 CFR 56\.14105\s+\p{L}/u.test(text)) return invalid
+      safety.push({text, url})
+      hasRepairNotice = true
+    } else {
+      safety.push({text: message})
+    }
+  }
+  if (data.items.some(item => item?.kind === 'card') && !hasRepairNotice) return invalid
   if (refused) {
     // A hazardous request can carry both a general standard and a separately cited report.
     if (path?.safety.some(row => row.reason === 'unsafe_request')) {

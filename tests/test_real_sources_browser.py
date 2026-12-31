@@ -1,7 +1,7 @@
-"""Browser tests for the real-only revision 8 with the unchanged revision 7 responses.
+"""Browser tests for the workshop API, including the frozen v2.1 examples.
 
 The page is ``web/real-sources.html``. It uses the language rule in ``base.js``
-(``?lang=pt``, otherwise English) and the existing ``[data-lang]`` buttons.
+(query, explicit choice, browser) and the existing ``[data-lang]`` buttons.
 This version asks only ``/v1/real``. It has no pages route and no fictional route.
 
 - ``#source-form``, ``#source-question``, ``#source-submit``. No model or serial.
@@ -70,7 +70,7 @@ SAMPLE_MARKERS = (
 )
 SAMPLE_CLASS = re.compile(r"class\s*=\s*[\"'][^\"']*\bsample\b|(?<![\w-])\.sample(?![\w-])")
 STEP_VALUES = {"question", "machine", "sections", "graph", "safety", "source"}
-UNINFORMED_STEPS = ("machine", "sections", "graph", "safety")
+UNINFORMED_STEPS = ("machine", "sections", "graph", "source")
 RAW_PATH = "PATH-RAW-9e1b"
 CARD_TITLE = "Track adjuster cylinder condition"
 HTTPS_LINK = "https://www.ecfr.gov/current/title-30/section-56.14105"
@@ -122,6 +122,16 @@ def browser() -> Iterator[Any]:
         chromium.close()
 
 
+def with_notice(payload: dict[str, Any]) -> dict[str, Any]:
+    """Upgrade card fixtures without changing the original v2.1 contract file."""
+    if any(item.get("kind") == "card" for item in payload.get("items", [])):
+        notice = "30 CFR 56.14105 test advisory. " + HTTPS_LINK
+        payload.setdefault("path", {}).setdefault("safety", []).append(
+            {"rule": "repair_lockout", "reason": notice}
+        )
+    return payload
+
+
 def real_body(
     status: str,
     reason: str | None,
@@ -129,14 +139,14 @@ def real_body(
     items: list[dict[str, Any]],
     language: str = "en",
 ) -> dict[str, Any]:
-    return {
+    return with_notice({
         "origin": "real",
         "language": language,
         "status": status,
         "reason": reason,
         "text": text,
         "items": items,
-    }
+    })
 
 
 def card_item(**extra: Any) -> dict[str, Any]:
@@ -419,7 +429,8 @@ def test_torque_refusal_shows_the_page_and_hides_the_text(
     assert result.get_attribute("data-state") == "refused"
     assert result.get_attribute("data-reason") == "torque_without_value"
     shown = result.inner_text()
-    assert "torque_without_value" in shown
+    assert "torque_without_value" not in shown
+    assert page.locator("#source-result h2").inner_text().strip()
     assert card["page"] in shown
     assert "HIDDEN-TORQUE-TEXT" not in shown
     assert "N·m" not in shown
@@ -436,7 +447,8 @@ def test_real_sources_empty_shows_the_reason(browser: Any, url: str) -> None:
     assert result.get_attribute("data-state") == "empty"
     assert result.get_attribute("data-reason") == reason
     shown = result.inner_text()
-    assert reason in shown
+    assert reason not in shown
+    assert page.locator("#source-result h2").inner_text().strip()
     assert "EMPTY-TEXT-SHOULD-STAY" not in shown
     page.close()
 
@@ -456,7 +468,8 @@ def test_limit_and_error_keep_the_preset_questions(
     assert result.get_attribute("data-state") == kind
     assert result.get_attribute("data-reason") == reason
     shown = result.inner_text()
-    assert reason in shown
+    assert reason not in shown
+    assert page.locator("#source-result h2").inner_text().strip()
     assert question not in shown
     assert "Traceback" not in shown
     page.close()
@@ -473,7 +486,8 @@ def test_offline_keeps_the_preset_questions(browser: Any, url: str) -> None:
     expect(page.locator("#source-result")).to_have_attribute("data-state", "offline", timeout=5000)
     assert page.locator("#source-result").get_attribute("data-reason") == "network_error"
     shown = result_text(page)
-    assert "network_error" in shown
+    assert "network_error" not in shown
+    assert page.locator("#source-result h2").inner_text().strip()
     assert question not in shown
     page.close()
     preset_still_answers(browser, url)
@@ -486,7 +500,8 @@ def test_deadline_and_invalid_response_are_errors(browser: Any, url: str) -> Non
     ask(page, "real", question, payload, status=503)
     assert page.locator("#source-result").get_attribute("data-state") == "error"
     assert page.locator("#source-result").get_attribute("data-reason") == "deadline_exceeded"
-    assert "deadline_exceeded" in result_text(page)
+    assert "deadline_exceeded" not in result_text(page)
+    assert page.locator("#source-result h2").inner_text().strip()
     assert question not in result_text(page)
     page.close()
 
@@ -495,7 +510,8 @@ def test_deadline_and_invalid_response_are_errors(browser: Any, url: str) -> Non
     ask(page, "real", question, None, status=200, body="not-json")
     assert page.locator("#source-result").get_attribute("data-state") == "error"
     assert page.locator("#source-result").get_attribute("data-reason") == "invalid_response"
-    assert "invalid_response" in result_text(page)
+    assert "invalid_response" not in result_text(page)
+    assert page.locator("#source-result h2").inner_text().strip()
     assert question not in result_text(page)
     page.close()
 
@@ -511,13 +527,13 @@ def contract_case(name: str) -> dict[str, Any]:
 def response_copy(case: dict[str, Any]) -> dict[str, Any]:
     payload = json.loads(json.dumps(case["response"]))
     assert isinstance(payload, dict)
-    return payload
+    return with_notice(payload)
 
 
 def test_path_that_was_not_informed_is_not_drawn(browser: Any, url: str) -> None:
     page = open_source(browser, url)
     payload = real_body("answered", None, "Approved M9 cards.", [card_item()])
-    payload["path"] = {"raw": RAW_PATH, "steps": [{"name": "graph"}]}
+    payload["path"].update({"raw": RAW_PATH, "steps": [{"name": "graph"}]})
     payload["steps"] = [{"label": RAW_PATH}]
     ask(page, "real", "M9 track adjuster cylinder condition", payload)
     shown = page.inner_text("body")
@@ -541,7 +557,7 @@ def test_informed_path_groups_are_drawn(browser: Any, url: str) -> None:
     page = open_source(browser, url, "en")
     seen = ask(page, "real", question, payload)
     assert seen["body"]["language"] == "en"
-    assert set(step_names(page)) == {"machine", "sections", "graph", "source"}
+    assert set(step_names(page)) == {"machine", "sections", "graph", "source", "safety"}
     assert "M9 ACE" in page.locator('[data-step="machine"]').inner_text()
     assert "G1-T01" in page.locator('[data-step="sections"]').inner_text()
     source = page.locator('[data-step="source"]').inner_text()
@@ -619,7 +635,8 @@ def test_all_cards_is_refused(browser: Any, url: str) -> None:
     assert result.get_attribute("data-state") == "empty"
     assert result.get_attribute("data-reason") == "no_safe_reference"
     shown = result.inner_text()
-    assert "no_safe_reference" in shown
+    assert "no_safe_reference" not in shown
+    assert page.locator("#source-result h2").inner_text().strip()
     assert "Traceback" not in shown
     assert payload["text"] not in shown
     assert page.locator("#source-result [data-show-all]").count() == 0
@@ -882,12 +899,18 @@ def test_unsafe_real_keeps_the_cited_source_and_hides_a_procedure(
     assert result.get_attribute("data-state") == "refused"
     assert result.get_attribute("data-reason") == "no_safe_reference"
     shown = result.inner_text()
-    assert "no_safe_reference" in shown
+    assert "no_safe_reference" not in shown
+    assert page.locator("#source-result h2").inner_text().strip()
     assert payload["text"] in shown
     assert result.locator("article.item").count() == 2
     assert payload["items"][1]["cited_rule"] in shown
     assert payload["items"][0]["citation"] in shown
-    assert "unsafe_request" in page.locator('[data-step="safety"]').inner_text()
+    banner = page.locator("[data-safety-notice]")
+    assert payload["text"] in banner.inner_text()
+    assert "unsafe_request" not in shown and "source_selection" not in shown
+    assert banner.evaluate(
+        "el => el.getBoundingClientRect().bottom <= document.querySelector('.state').getBoundingClientRect().top"
+    )
     for sentinel in FICTION_SENTINELS:
         assert sentinel not in shown
     hrefs = result.locator("a").evaluate_all("els => els.map(a => a.getAttribute('href'))")
@@ -1068,7 +1091,8 @@ def test_question_limit_is_300_code_points(
         assert result.get_attribute("data-state") == "error"
         assert result.get_attribute("data-reason") == "question_too_long"
         shown = page.inner_text("#source-form") + "\n" + result_text(page)
-        assert "question_too_long" in shown
+        assert "question_too_long" not in shown
+        assert result.locator("h2").inner_text().strip()
     page.close()
 
 
@@ -1106,7 +1130,8 @@ def test_blank_control_and_short_questions(
         assert result.get_attribute("data-state") == "error"
         assert result.get_attribute("data-reason") == code
         shown = page.inner_text("#source-form") + "\n" + result_text(page)
-        assert code in shown
+        assert code not in shown
+        assert result.locator("h2").inner_text().strip()
     page.close()
 
 
@@ -1424,15 +1449,16 @@ def test_safety_notice_precedes_card_and_is_always_visible(
     page = open_source(browser, url, lang, width=width)
     payload = response_copy(contract_case("card"))
     payload["language"] = lang
-    # The revision 8 card has no advisory. Supply a distinct test message on the same path.
-    notice = 'TEST-ONLY <img src=x onerror="window.intrusion=true">'
-    payload["path"]["safety"] = [{"rule": "30 CFR 56.14105", "reason": notice}]
+    notice = '30 CFR 56.14105 test <img src=x onerror="window.intrusion=true">'
+    payload["path"]["safety"] = [{"rule": "repair_lockout", "reason": notice + " " + HTTPS_LINK}]
     ask(page, "real", "M9", payload)
     block = page.locator("#source-result [data-safety-notice]")
     assert block.count() == 1
     assert block.is_visible()
     assert "30 CFR 56.14105" in block.inner_text()
     assert notice in block.inner_text()
+    assert "repair_lockout" not in result_text(page)
+    assert block.locator("a").get_attribute("href") == HTTPS_LINK
     assert not page.evaluate("window.intrusion")
     assert page.locator("#source-result img").count() == 0
     assert block.evaluate(
@@ -1450,15 +1476,20 @@ def test_safety_notice_precedes_card_and_is_always_visible(
 def test_card_without_safety_does_not_invent_an_advisory(browser: Any, url: str) -> None:
     page = open_source(browser, url)
     payload = response_copy(contract_case("card"))
-    assert not payload["path"]["safety"]
+    payload["path"].pop("safety")
     ask(page, "real", "M9", payload)
-    assert not page.locator("[data-safety-notice], [data-step=safety]").count()
+    assert not page.locator("[data-safety-notice], [data-step=safety], article.item").count()
+    assert page.locator("#source-result").get_attribute("data-reason") == "invalid_response"
     page.close()
 
 
 @pytest.mark.parametrize(
     "rules",
     [
+        [],
+        [{"rule": "repair_lockout", "reason": "30 CFR 56.14105 invalid http://example.org"}],
+        [{"rule": "unknown", "reason": "30 CFR 56.14105 test " + HTTPS_LINK}],
+        [{"rule": "repair_lockout", "reason": "30 CFR 56.14105 " + HTTPS_LINK}],
         [{"reason": "warning"}],
         [{"rule": "standard"}],
         [{"rule": "standard", "reason": "line\nbreak"}],
@@ -1506,4 +1537,18 @@ def test_advisory_above_other_references_and_refusals(browser: Any, url: str, ca
           document.querySelector('#source-result h2').getBoundingClientRect().top"""
     )
     assert page.locator("#source-result").get_attribute("data-state") == payload["status"]
+    page.close()
+
+@pytest.mark.parametrize("case", ["all_cards", "torque_unclear", "torque_with_page"])
+@pytest.mark.parametrize("width", [360, 1440])
+def test_refusal_notice_precedes_explanation(browser: Any, url: str, case: str, width: int) -> None:
+    data = response_copy(contract_case(case))
+    page = open_source(browser, url, data["language"], width=width)
+    ask(page, "real", "M9", data)
+    notice = page.locator("[data-safety-notice]")
+    assert notice.is_visible()
+    assert data["reason"] not in result_text(page)
+    assert notice.evaluate(
+        "el => el.getBoundingClientRect().bottom <= document.querySelector('.state').getBoundingClientRect().top"
+    )
     page.close()
