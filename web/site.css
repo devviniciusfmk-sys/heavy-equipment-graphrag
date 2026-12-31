@@ -139,7 +139,7 @@ body{
 }
 header{border-bottom:4px solid var(--accent)}
 #intro a.machine3d{min-height:44px}
-#query{display:grid;grid-template-columns:290px 1fr 144px;align-items:stretch;background:white;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
+#query .prompt{display:grid;grid-template-columns:290px 1fr 144px;align-items:stretch;background:white;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
 .machine,.question{padding:16px 22px 14px}
 .machine{border-right:1px solid #747e7b}
 .machine span,.question span{color:var(--muted)}
@@ -194,7 +194,7 @@ li:last-child .node{background:var(--accent)}
 .custom p{margin-top:12px}
 #foot{border-top:1px solid #838b87;color:#394442}
 @media(max-width:1100px){
- #query{grid-template-columns:256px 1fr 122px}
+ #query .prompt{grid-template-columns:256px 1fr 122px}
  select,textarea{font-size:1rem}
  .question{display:flex;flex-direction:column;justify-content:center}
  textarea{height:2.8em}
@@ -216,7 +216,7 @@ li:last-child .node{background:var(--accent)}
  .actions{margin:0;flex-wrap:nowrap;gap:6px}
  .actions button{width:auto;flex:auto}
  summary{padding:0 6px;min-height:44px}
- #query{grid-template-columns:1fr 120px}
+ #query .prompt{grid-template-columns:1fr 120px}
  .machine{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:18px;padding:0 14px;border:0;border-bottom:1px solid var(--line)}
  .machine span{margin:0}
  select{min-height:44px}
@@ -239,7 +239,7 @@ li:last-child .node{background:var(--accent)}
  .pair article+article{border-left:0}
 }
 @media(max-width:480px){
- #query{grid-template-columns:minmax(0,1fr) 84px}
+ #query .prompt{grid-template-columns:minmax(0,1fr) 84px}
  .ask{flex-direction:column;gap:5px;font-size:.84rem}
  .question{padding:9px 10px}
  .machine{gap:12px;padding:0 10px}
@@ -422,7 +422,7 @@ tbody th{font-weight:600}
  .pair article{display:grid;grid-template-rows:subgrid;grid-row:span 3;gap:0}
 }
 /* No text below 12 px. */
-#query label>span{font-size:.75rem}
+#query .prompt label>span{font-size:.75rem}
 .hint,.loc,.node small,.choices button span:first-child,summary span,span.tag,#result .path .edge{font-size:.75rem}
 @media(max-width:840px){#result .path .node{font-size:.75rem}}
 

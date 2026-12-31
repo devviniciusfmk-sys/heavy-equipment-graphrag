@@ -70,29 +70,31 @@
   <noscript><p class="alert">This demo needs JavaScript.</p></noscript>
 
   <form id="query" autocomplete="off" novalidate>
-    <label class="machine"><span data-pt="Máquina">Machine</span><select id="machine"></select></label>
-    <label class="question"><span data-pt="Pergunta">Question</span><textarea id="question" rows="2" maxlength="500" spellcheck="false" aria-describedby="hint"></textarea></label>
-    <button class="ask" type="submit" aria-controls="result" data-pt="Perguntar">Ask</button>
-  </form>
-  <p class="hint">
-    <span id="hint" data-pt="Respostas em inglês. Aqui, só perguntas prontas.">Answers are in English. Preset questions only here.</span>
-  </p>
+    <div class="prompt">
+      <label class="machine"><span data-pt="Máquina">Machine</span><select id="machine"></select></label>
+      <label class="question"><span data-pt="Pergunta">Question</span><textarea id="question" rows="2" maxlength="500" spellcheck="false" aria-describedby="hint"></textarea></label>
+      <button class="ask" type="submit" aria-controls="result" data-pt="Perguntar">Ask</button>
+    </div>
+    <p class="hint">
+      <span id="hint" data-pt="Respostas em inglês. Aqui, só perguntas prontas.">Answers are in English. Preset questions only here.</span>
+    </p>
 
-  <div class="worksheet">
-    <div class="rail">
-      <details id="presets">
-        <summary><span class="label" data-pt="Perguntas prontas">Preset questions</span><span id="preset-count">06</span></summary>
-        <div class="choices" id="choices"></div>
-      </details>
-    </div>
-    <div class="output">
-      <div class="actions">
-        <button type="button" id="compare" aria-controls="result" aria-pressed="false" data-pt="Comparar séries">Compare serials</button>
+    <div class="worksheet">
+      <div class="rail">
+        <details id="presets">
+          <summary><span class="label" data-pt="Perguntas prontas">Preset questions</span><span id="preset-count">06</span></summary>
+          <div class="choices" id="choices"></div>
+        </details>
       </div>
-      <div role="status"><p id="stale" class="alert" hidden></p></div>
-      <div id="result" role="region" aria-label="Result" tabindex="-1"></div>
+      <div class="output">
+        <div class="actions">
+          <button type="button" id="compare" aria-controls="result" aria-pressed="false" data-pt="Comparar séries">Compare serials</button>
+        </div>
+        <div role="status"><p id="stale" class="alert" hidden></p></div>
+        <div id="result" role="region" aria-label="Result" tabindex="-1"></div>
+      </div>
     </div>
-  </div>
+  </form>
 
   <aside class="invite" aria-labelledby="invite-text">
     <p id="invite-text" data-pt="Seus manuais, boletins e catálogos de peças podem funcionar assim.">Your manuals, bulletins and parts lists could work like this.</p>
