@@ -53,7 +53,9 @@ def test_code_links_point_to_files_in_the_repository(name: str) -> None:
     page = (ROOT / "web" / name).read_text("utf-8")
     paths = re.findall(r"heavy-equipment-graphrag/blob/main/([^\"#]+)", page)
     if name == "how.html":
-        assert paths == []
+        assert paths == ["docs/SAFETY.md"]
+        assert page.count("blob/main/") == 1
+        assert 'href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/docs/SAFETY.md"' in page
         assert "newer version" not in page and "versão mais nova" not in page
         assert "confirm the lockout first" in page and "confirme o bloqueio" in page
         return

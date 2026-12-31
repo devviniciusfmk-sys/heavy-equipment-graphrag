@@ -47,7 +47,8 @@ def test_scores_are_read_from_the_file_not_typed_in() -> None:
 
 def test_how_it_works_drops_main_file_links_and_states_the_limits() -> None:
     page = _page("how.html")
-    assert "blob/main/" not in page
+    assert page.count("blob/main/") == 1
+    assert 'href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/docs/SAFETY.md"' in page
     assert NEWER_EN not in page and NEWER_PT not in page
     check = page.split("Check the request", 1)[1].split("</li>", 1)[0]
     assert "locked out and depressurised" in check and "bloqueada e despressurizada" in check
@@ -56,6 +57,9 @@ def test_how_it_works_drops_main_file_links_and_states_the_limits() -> None:
             "lockout first. After that it trusts you and can miss a danger warning phrased "
             "another way.") in limits
     assert "pode deixar passar um aviso de perigo escrito de outra forma" in limits
+    assert "344 of 825 new dangerous questions (42%)" in limits
+    assert "344 de 825 perguntas perigosas novas (42%)" in limits
+    assert "blob/main/docs/SAFETY.md" in limits
     assert "The manuals in this demo are synthetic" in page
     assert "caso real de fonte pública" in page
     assert "loads only public and dealer" in page

@@ -362,6 +362,9 @@ function lockoutStep() {
   return h('section', { class: 'lockout', 'aria-labelledby': 'lockout-title' },
     h('h2', { id: 'lockout-title' }, t('Confirm machine lockout', 'Confirme o bloqueio da máquina')),
     h('p', { id: 'lockout-context' }, question, h('br'), machines),
+    h('p', { id: 'lockout-reason' }, t(
+      'This one asks first because it has a word the engine does not know.',
+      'Esta pergunta pede confirmação porque tem uma palavra que o motor não conhece.')),
     h('p', { id: 'lockout-why' }, t(
       'The value appears only after you confirm.',
       'O valor só aparece depois que você confirma.')),
@@ -369,7 +372,7 @@ function lockoutStep() {
       'This demo does not check the machine. It only records what you declare.',
       'Esta demonstração não verifica a máquina. Só registra o que você declara.')),
     h('label', { class: 'lock', for: 'lockout-confirmed' },
-      h('input', { type: 'checkbox', id: 'lockout-confirmed', autocomplete: 'off', 'aria-describedby': 'lockout-context lockout-why lockout-demo' }),
+      h('input', { type: 'checkbox', id: 'lockout-confirmed', autocomplete: 'off', 'aria-describedby': 'lockout-context lockout-reason lockout-why lockout-demo' }),
       h('span', {}, t(
         'The machine is shut down, locked out and depressurised.',
         'A máquina está desligada, bloqueada e despressurizada.'))),
