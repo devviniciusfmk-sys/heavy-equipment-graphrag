@@ -154,8 +154,12 @@ function againButton() {
   return h('button', { class: 'btn', type: 'button', 'data-again': 'true' }, t('Try again', 'Tentar de novo'))
 }
 
-function focusQuestion() {
-  $('source-question').focus()
+const questionField = $('source-question')
+
+function focusQuestion(event) {
+  // Keep the ring for keyboard and synthetic clicks with a zero click count.
+  questionField.toggleAttribute('data-pointer', event.detail > 0)
+  questionField.focus()
 }
 
 function submitLabel(busy) {
@@ -479,21 +483,31 @@ $('source-form').addEventListener('submit', event => {
 })
 
 for (const chip of document.querySelectorAll('.chip')) {
-  chip.addEventListener('click', () => {
-    $('source-question').value = chip.textContent
+  chip.addEventListener('click', event => {
+    questionField.value = chip.textContent
     edited()
-    $('source-question').focus()
+    focusQuestion(event)
   })
 }
 
-$('source-question').addEventListener('input', edited)
+questionField.addEventListener('input', edited)
+
+// A clicked textarea matches :focus-visible even while the user types.
+// Mark only this focus, including clicks forwarded by its wrapping label.
+questionField.addEventListener('mousedown', event => {
+  if (event.button === 0) questionField.setAttribute('data-pointer', '')
+})
+$('source-field').addEventListener('click', event => {
+  if (event.target !== questionField) questionField.toggleAttribute('data-pointer', event.detail > 0)
+})
+questionField.addEventListener('blur', () => questionField.removeAttribute('data-pointer'))
 
 $('source-result').addEventListener('click', event => {
   if (event.target.closest('[data-show-all]')) return
   if (event.target.closest('[data-again]')) {
     if ($('source-submit').getAttribute('aria-disabled') === 'true') return
     sendQuestion()
-  } else if (event.target.closest('.btn')) focusQuestion()
+  } else if (event.target.closest('.btn')) focusQuestion(event)
 })
 
 onLanguage(refresh)

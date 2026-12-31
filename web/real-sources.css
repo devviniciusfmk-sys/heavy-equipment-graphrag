@@ -186,6 +186,9 @@ body.realpage .tag{margin-left:0;white-space:nowrap}
 }
 
 #source-question{min-height:44px}
+@media(forced-colors:none){
+ #source-question[data-pointer]:focus-visible{outline:none;box-shadow:none}
+}
 #source-result:focus:not(:focus-visible){outline:none}
 #source-submit{min-height:44px}
 

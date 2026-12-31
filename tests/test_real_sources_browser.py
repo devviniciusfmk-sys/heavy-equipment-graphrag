@@ -1259,6 +1259,71 @@ def test_real_question_focus_is_visible(browser: Any, url: str, lang: str, width
     page.close()
 
 
+@pytest.mark.parametrize("lang", ["en", "pt"])
+@pytest.mark.parametrize("width", [1440, 360])
+def test_question_frame_is_for_the_keyboard_only(
+    browser: Any, url: str, lang: str, width: int
+) -> None:
+    page = open_source(browser, url, lang, width=width)
+    choose(page, "real")
+    question = page.locator("#source-question")
+    question.click()
+    assert active_focus(page)["style"] == "none"
+    page.keyboard.type("M9")
+    ring = active_focus(page)
+    assert ring["id"] == "source-question"
+    assert ring["style"] == "none"
+    assert question.evaluate("el => getComputedStyle(el).boxShadow") == "none"
+    page.keyboard.press("Tab")
+    page.keyboard.press("Shift+Tab")
+    ring = active_focus(page)
+    assert ring["id"] == "source-question"
+    assert ring["style"] == "solid"
+    assert ring["outline"] >= 3
+    page.locator("#source-field > span").first.click()
+    assert active_focus(page)["id"] == "source-question"
+    assert active_focus(page)["style"] == "none"
+    chip = page.locator(".chip").first
+    chip.click()
+    assert question.input_value() == chip.inner_text()
+    assert active_focus(page)["id"] == "source-question"
+    assert active_focus(page)["style"] == "none"
+    page.keyboard.press("Tab")
+    page.keyboard.press("Tab")
+    assert chip.evaluate("el => el === document.activeElement")
+    page.keyboard.press("Enter")
+    assert active_focus(page)["id"] == "source-question"
+    assert active_focus(page)["style"] == "solid"
+    assert active_focus(page)["outline"] >= 3
+    page.close()
+
+
+@pytest.mark.parametrize("lang", ["en", "pt"])
+def test_question_focus_for_non_pointer_activation_and_forced_colors(
+    browser: Any, url: str, lang: str
+) -> None:
+    page = open_source(browser, url, lang)
+    name = "Your question" if lang == "en" else "Sua pergunta"
+    question = page.get_by_role("textbox", name=re.compile(name, re.IGNORECASE))
+    assert question.get_attribute("aria-describedby") == "source-count"
+    question.click()
+    # Activation without a pointer or key event must not inherit the previous click.
+    page.locator(".chip").first.evaluate("el => el.click()")
+    assert active_focus(page)["id"] == "source-question"
+    assert active_focus(page)["style"] == "solid"
+    assert active_focus(page)["outline"] >= 3
+    page.emulate_media(forced_colors="active")
+    question.click()
+    assert active_focus(page)["style"] == "solid"
+    assert active_focus(page)["outline"] >= 3
+    page.keyboard.press("Tab")
+    page.keyboard.press("Shift+Tab")
+    assert active_focus(page)["id"] == "source-question"
+    assert active_focus(page)["style"] == "solid"
+    assert active_focus(page)["outline"] >= 3
+    page.close()
+
+
 def control_box(page: Any, selector: str) -> dict[str, Any]:
     box = page.locator(selector).evaluate(
         """el => {
