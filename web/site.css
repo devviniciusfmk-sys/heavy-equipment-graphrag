@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 html{font:16px/1.45 Inter,Arial,sans-serif;scroll-padding:18px}
-body,figure,h1,h2,h3,p,ol,blockquote{margin:0}
+body,h1,h2,h3,p,ol,blockquote{margin:0}
 body{color:var(--ink);background:var(--paper);--mono:"Liberation Mono",Consolas,monospace}
 button,select,textarea{color:inherit;background:none;font:inherit;border:0;padding:0;border-radius:0}
 button,summary,select{cursor:pointer}
@@ -138,11 +138,7 @@ body{
  --accent:#ffc13d;--muted:#505c5b;--marker:#ffe195
 }
 header{border-bottom:4px solid var(--accent)}
-.head{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:164px;padding:12px 0}
-.head h1{font-size:clamp(2.75rem,4.1vw,3.75rem);letter-spacing:-.06em;font-weight:740}
-.head p{margin-top:10px;color:var(--muted)}
-figure{width:min(40%,432px);flex:none}
-.crawler{display:block;width:100%}
+#intro a.machine3d{min-height:44px}
 #query{display:grid;grid-template-columns:290px 1fr 144px;align-items:stretch;background:white;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
 .machine,.question{padding:16px 22px 14px}
 .machine{border-right:1px solid #747e7b}
@@ -214,16 +210,11 @@ li:last-child .node{background:var(--accent)}
  .pair .row{flex-wrap:wrap}
 }
 @media(max-width:840px){
- .head{min-height:125px}
- .head h1{font-size:2.25rem}
- .head p{margin-top:4px}
  .worksheet{display:flex;flex-direction:column;gap:14px;margin:20px 0}
  .rail,.output{width:100%}
- .rail{display:grid;grid-template-columns:1fr auto;gap:4px;border:0}
- .rail:has(details[open]){display:block}
+ .rail{border:0}
  .actions{margin:0;flex-wrap:nowrap;gap:6px}
  .actions button{width:auto;flex:auto}
- .rail:has(details[open]) .actions{margin-top:10px}
  summary{padding:0 6px;min-height:44px}
  #query{grid-template-columns:1fr 120px}
  .machine{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:18px;padding:0 14px;border:0;border-bottom:1px solid var(--line)}
@@ -245,16 +236,9 @@ li:last-child .node{background:var(--accent)}
  .pair .node{flex-direction:row}
  .demo{position:static;padding:9px 14px 0}
  .facts,.custom{padding:12px 14px 18px}
- .head h1{font-size:1.9rem}
- .head p{display:none}
- .head{min-height:86px;gap:6px}
- figure{width:43%}
  .pair article+article{border-left:0}
 }
 @media(max-width:480px){
- .head h1{font-size:1.75rem;max-width:9ch}
- .head{padding:10px 0}
- figure{width:49%}
  #query{grid-template-columns:minmax(0,1fr) 84px}
  .ask{flex-direction:column;gap:5px;font-size:.84rem}
  .question{padding:9px 10px}
@@ -272,7 +256,7 @@ li:last-child .node{background:var(--accent)}
  .edge{min-width:47px}
  li:nth-child(2) .node{max-width:85px}
 }
-@media(max-width:359px){.node{padding:4px 2px}.edge{min-width:43px}.head h1{font-size:1.45rem}.machine{gap:6px}.machine select{font-size:.9rem}}
+@media(max-width:359px){.node{padding:4px 2px}.edge{min-width:43px}.machine{gap:6px}.machine select{font-size:.9rem}}
 @media(min-width:841px) and (max-width:980px){
  .demo{position:static;padding:14px 20px 0}
  .facts{padding-top:12px}
@@ -298,7 +282,6 @@ header :focus-visible{outline-color:white;box-shadow:0 0 0 3px var(--ink)}
 
 @media(max-width:480px){
  @supports(field-sizing:content){.question textarea{min-height:2.6em;height:auto}}
- .head{min-height:80px}
  .path{padding:10px 10px 14px}
  .edge{min-width:50px}
  .node{min-width:42px}
@@ -314,7 +297,6 @@ header :focus-visible{outline-color:white;box-shadow:0 0 0 3px var(--ink)}
 
 /* Additions for the integrated page. */
 html{scroll-behavior:auto}
-.crawler{height:auto}
 .ask{min-height:64px}
 .hint{font-size:.8rem;color:var(--muted);margin-top:10px}
 summary .label{margin-left:0}
@@ -416,13 +398,7 @@ tbody th{font-weight:600}
 @media(max-width:840px){#result>article .alert{padding:4px 8px;margin-bottom:0;font-size:.8rem}}
 @media(max-width:840px){#result>article .path ol li+li{flex:0 0 auto}}
 
-.steps{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0 0 12px;padding-left:1.4em;list-style:decimal;font-weight:600;font-size:.86rem}
-.steps li{display:list-item}
-/* Phones: a shorter top, so the answer, its marked source and the path share the first screen. */
 @media(max-width:480px){
- .head{min-height:0;padding:4px 0}
- .head h1{font-size:1.3rem;max-width:none}
- figure{width:34%}
  .hint{margin-top:6px;font-size:.74rem;line-height:1.35}
  .worksheet{margin-top:6px;gap:8px}
 }
@@ -450,26 +426,16 @@ tbody th{font-weight:600}
 .hint,.loc,.node small,.choices button span:first-child,summary span,span.tag,#result .path .edge{font-size:.75rem}
 @media(max-width:840px){#result .path .node{font-size:.75rem}}
 
-/* The headline is a full sentence, and the invitation to dealers, rental fleets and workshops. */
-.head h1{font-size:clamp(2rem,2.9vw,2.6rem);letter-spacing:-.04em;max-width:30ch;text-wrap:balance}
-.head p{max-width:66ch}
-figure{width:min(30%,340px)}
 .invite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;background:var(--ink);color:white;padding:22px 28px;margin:28px 0 24px;border-left:6px solid var(--accent)}
 .invite p{font-size:1.15rem;font-weight:650;max-width:52ch}
 .talk{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:var(--accent);color:var(--ink);border:2px solid var(--ink);font-size:1rem;font-weight:700;text-decoration:none}
 .invite .talk{border-color:var(--accent)}
 @media(max-width:670px){
- .head h1{font-size:1.3rem;line-height:1.15;max-width:none}
- .head p{display:block;font-size:.8rem;line-height:1.35}
- figure{display:none}
  .invite{padding:18px 14px}
  .invite p{font-size:1rem}
  .talk{width:100%}
 }
-/* Phones: the longer top gives its height back, so the path still reaches the first screen. */
 @media(max-width:480px){
- .head h1{font-size:1.15rem}
- .head p{font-size:.75rem;line-height:1.3}
  .question textarea{font-size:.95rem}
  .worksheet{margin-top:2px;gap:4px}
  #result>article>.facts:first-child{padding-top:8px}
@@ -477,18 +443,9 @@ figure{width:min(30%,340px)}
  #result>article>.facts:first-child>.answer{margin:8px 0}
 }
 
-/* Visual review of 4d1601a: breathing room on phones, a quieter end of page and even steps. */
 @media(max-width:480px){
- .head{padding-top:12px}
  #query{margin-top:8px}
 }
-.steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 16px;padding-left:0;list-style-position:inside}
-@media(max-width:1100px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:600px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* The way from the first page to the 3D machine, in the row that already holds the other actions. */
-.actions .machine3d{display:inline-flex;flex:auto;align-items:center;justify-content:center;min-height:44px;padding:0 8px;background:var(--ink);color:white;text-align:center}
-@media(min-width:841px) and (max-width:1100px){.actions .machine3d{width:100%}}
-@media(max-width:480px){.actions .machine3d{font-size:.75rem;padding:0 5px}}
 
 .safety .signal{float:left;padding:0 6px;margin-right:8px;background:var(--accent);color:var(--ink);letter-spacing:.06em}
 .safety .translation{clear:left}
@@ -503,13 +460,6 @@ figure{width:min(30%,340px)}
 #result .path ol .edge{white-space:nowrap}
 @media(max-width:600px){#result .safety{font-size:.82rem}.safety .signal{padding:0 4px;margin-right:6px;letter-spacing:.02em}.safety .translation{font-size:.78rem}}
 .case p a{display:inline;min-height:0;padding:0}
-
-.hint.actions{justify-content:space-between}
-.hint.actions a{min-height:44px}
-@media(max-width:480px){
- .hint.actions{margin-top:2px}
- .hint.actions a{flex:0 0 96px;justify-content:center;text-align:center;font-size:.8rem}
-}
 
 /* The same six destinations on every page, including the 3D view. */
 #nav{min-height:64px;height:auto;gap:18px;justify-content:space-between}

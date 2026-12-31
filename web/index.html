@@ -8,6 +8,9 @@
 <meta name="description" content="Ask a service manual question and follow the graph path to the source.">
 <title>Heavy Equipment GraphRAG</title>
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="intro/intro.css">
+<script type="importmap">{"imports":{"three":"./machine3d/vendor/build/three.module.js"}}</script>
+<script type="module" src="intro/intro.js"></script>
 <script src="app.js" type="module"></script>
 </head>
 <body>
@@ -32,13 +35,37 @@
 </header>
 
 <main class="wrap">
-  <div class="head">
-    <div class="intro">
-      <h1 data-pt="O torque certo para esta série, com a fonte que comprova.">The right torque for this serial number, with the source that proves it.</h1>
-      <p data-pt="Para revendas, locadoras e oficinas com manual que muda por modelo e série. Clique na peça, escolha a série e veja a fonte.">For dealers, rental fleets and workshops whose manuals change by model and serial. Select a part and a serial number, then check the source.</p>
+  <section id="intro" aria-labelledby="intro-title" data-scene="1" data-mode="still" data-ready="false">
+    <div class="intro-heading">
+      <div>
+        <h1 id="intro-title">GraphRAG, <span data-pt="demonstração da">a demo by</span> <a href="https://ambern.dev" rel="noreferrer">Ambern</a></h1>
+        <p data-pt="Para oficinas e equipes de campo de máquinas pesadas.">For workshops and field crews servicing heavy equipment.</p>
+      </div>
+      <p class="intro-notice" data-pt="Máquina e dados fictícios. Não use em máquinas reais.">Fictional machine and data. Do not use on real equipment.</p>
+      <a class="machine3d" data-page="machine3d/" href="machine3d/" data-pt="Abrir a máquina 3D">Open the 3D machine</a>
     </div>
-    <figure><img class="crawler" src="figure.svg" alt="" width="432" height="135"></figure>
-  </div>
+    <div class="intro-scene">
+      <div id="intro-stage" aria-hidden="true">
+        <img src="intro/stills/1.webp" width="1200" height="900" fetchpriority="high" alt="">
+      </div>
+      <div id="intro-panel">
+        <div class="intro-labels">
+          <span id="intro-model">PX-210</span>
+          <span id="intro-overline" data-pt="Giro lento, falha E42">Slow swing, fault E42</span>
+        </div>
+        <p id="intro-caption" data-pt="O técnico pergunta. O sistema acha a resposta no manual e mostra a fonte.">A technician asks. The system finds the answer in the manual and shows the source.</p>
+        <p id="intro-question" data-pt="Qual o torque do retentor do motor de giro?">What torque does the swing motor seal need?</p>
+        <div id="intro-sheet"></div>
+      </div>
+    </div>
+    <div class="intro-controls" role="group" aria-label="Presentation controls" data-pt-label="Controles da apresentação" hidden>
+      <button type="button" id="intro-play" aria-controls="intro-panel">Play</button>
+      <div id="intro-steps" aria-describedby="intro-hint"></div>
+      <span id="intro-count" aria-hidden="true"></span>
+      <small id="intro-hint" data-pt="Segure a barra para ver os nomes das etapas.">Hold the bar to see the step names.</small>
+      <a id="intro-ask" href="#query" data-pt="Fazer uma pergunta" hidden>Ask a question</a>
+    </div>
+  </section>
 
   <noscript><p class="alert">This demo needs JavaScript.</p></noscript>
 
@@ -47,9 +74,8 @@
     <label class="question"><span data-pt="Pergunta">Question</span><textarea id="question" rows="2" maxlength="500" spellcheck="false" aria-describedby="hint"></textarea></label>
     <button class="ask" type="submit" aria-controls="result" data-pt="Perguntar">Ask</button>
   </form>
-  <p class="hint actions">
+  <p class="hint">
     <span id="hint" data-pt="Respostas em inglês. Aqui, só perguntas prontas.">Answers are in English. Preset questions only here.</span>
-    <a href="real-sources.html" data-page="real-sources.html" data-pt="Pergunte às fontes reais">Ask the real sources</a>
   </p>
 
   <div class="worksheet">
@@ -58,9 +84,6 @@
         <summary><span class="label" data-pt="Perguntas prontas">Preset questions</span><span id="preset-count">06</span></summary>
         <div class="choices" id="choices"></div>
       </details>
-      <div class="actions">
-        <a class="machine3d" href="machine3d/" data-page="machine3d/" data-pt="Clique na peça">Click a part</a>
-      </div>
     </div>
     <div class="output">
       <div class="actions">
@@ -71,22 +94,6 @@
     </div>
   </div>
 
-  <section class="sheet" id="how" aria-labelledby="how-title">
-    <h2 id="how-title" data-pt="Como funciona">How it works</h2>
-    <ol class="steps">
-      <li data-pt="Pergunta">Question</li>
-      <li data-pt="Busca">Search</li>
-      <li data-pt="Conferir o pedido">Check the request</li>
-      <li data-pt="Foco">Focus</li>
-      <li data-pt="Conferir as fontes">Check the sources</li>
-      <li data-pt="Montagem">Draft</li>
-      <li data-pt="Conferência">Verification</li>
-    </ol>
-    <p data-pt="Não há LLM. O material é sintético: não usar em máquina de verdade.">There is no LLM. The material is synthetic: do not use it on real equipment.</p>
-    <p><a href="how.html" data-page="how.html" data-pt="Ver cada passo">See each step</a></p>
-    <p><a href="evaluation.html" data-page="evaluation.html" data-pt="Ver a avaliação e onde ela erra">See the evaluation and where it fails</a></p>
-  </section>
-
   <aside class="invite" aria-labelledby="invite-text">
     <p id="invite-text" data-pt="Seus manuais, boletins e catálogos de peças podem funcionar assim.">Your manuals, bulletins and parts lists could work like this.</p>
     <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="https://ambern.dev/pt/ia-com-seus-documentos-rag/" data-pt="Falar com a Ambern">Talk to Ambern</a>
@@ -94,7 +101,7 @@
 </main>
 
 <footer class="wrap" id="foot">
-  <span data-pt="Demonstração. PX-210 e Pampa Ironworks são fictícios. Não usar em máquinas reais.">Demo only. PX-210 and Pampa Ironworks are fictional. Do not use on real equipment.</span>
+  <span data-pt="Demonstração. Não há LLM. PX-210 e Pampa Ironworks são fictícios. Não usar em máquinas reais.">Demo only. There is no LLM. PX-210 and Pampa Ironworks are fictional. Do not use on real equipment.</span>
   <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código no GitHub">Code on GitHub</a>
   <a href="https://ambern.dev" data-pt="Quem construiu: ambern.dev">Who built this: ambern.dev</a>
 </footer>

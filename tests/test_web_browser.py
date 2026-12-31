@@ -228,14 +228,19 @@ def test_index_name_follows_the_language(browser: Any, url: str) -> None:
 
 
 @pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_home_lists_the_same_steps_as_how_it_works(browser: Any, url: str, lang: str) -> None:
+def test_home_links_to_the_seven_steps_in_the_same_language(browser: Any, url: str, lang: str) -> None:
     page, _ = open_page(browser, url + lang)
-    home = page.locator(".steps li").all_inner_texts()
+    assert page.locator("#how, .steps").count() == 0
     links = page.locator("a[data-page]").evaluate_all("all => all.map(a => a.getAttribute('href'))")
-    assert len(home) == 7 and all(("?lang=pt" in href) == bool(lang) for href in links)
-    page.goto(url + "how.html" + lang)
-    titles = page.locator("main li h2").all_inner_texts()
-    assert [t.casefold() for t in titles] == [s.casefold() for s in home]
+    assert links and all(("?lang=pt" in href) == bool(lang) for href in links)
+    page.click('nav.index a[data-page="how.html"]')
+    assert page.url == url + "how.html" + lang
+    titles = page.locator(".pipeline li h2").all_text_contents()
+    assert titles == (
+        ["Pergunta", "Busca", "Conferir o pedido", "Foco", "Conferir as fontes", "Montagem", "Conferência"]
+        if lang else
+        ["Question", "Search", "Check the request", "Focus", "Check the sources", "Draft", "Verification"]
+    )
     page.close()
 
 

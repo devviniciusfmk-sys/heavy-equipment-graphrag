@@ -61,13 +61,19 @@ def test_site_contact_and_footer(name: str) -> None:
     assert "fictional" in page and re.search("fictíci[oa]s", page)
 
 
-def test_real_sources_link_by_the_question() -> None:
+def test_the_home_page_keeps_questions_together_and_links_in_context() -> None:
     page = (ROOT / "web" / "index.html").read_text("utf-8")
-    top = page.split('id="question"')[1].split('<div class="worksheet">')[0]
-    assert (
-        '<a href="real-sources.html" data-page="real-sources.html" '
-        'data-pt="Pergunte às fontes reais">Ask the real sources</a>'
-    ) in top
+    main = page.split("<main")[1].split("</main>")[0]
+    ids = ("intro", "query", "question", "hint", "presets", "compare", "result", "invite-text")
+    positions = [main.index(f'id="{name}"') for name in ids]
+    assert positions == sorted(positions)
+    assert "figure.svg" not in main
+    assert 'id="how"' not in main
+    assert "Click a part" not in main and "Clique na peça" not in main
+    assert 'href="real-sources.html"' not in main
+    assert "There is no LLM" in page and "Não há LLM" in page
+    assert '<a id="intro-ask" href="#query"' in main
+    assert 'data-page="machine3d/"' in main
 
 
 def test_question_hint_describes_the_preset_questions_in_both_languages() -> None:

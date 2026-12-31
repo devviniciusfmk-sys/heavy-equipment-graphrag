@@ -157,9 +157,9 @@ def test_no_footer_says_the_published_code_is_older(client: TestClient, path: st
     assert "newer version" not in footer and "versão mais nova" not in footer
 
 
-def test_page_links_to_the_author_and_the_code_at_both_ends(client: TestClient) -> None:
+def test_home_links_to_the_author_and_the_code_at_both_ends(client: TestClient) -> None:
     page = client.get("/").text
-    header = page.split("<header>")[1].split("</header>")[0]
+    header = page.split('<form id="query"')[0]
     footer = page.split("<footer")[1].split("</footer>")[0]
     for part in (header, footer):
         assert 'href="https://ambern.dev"' in part
