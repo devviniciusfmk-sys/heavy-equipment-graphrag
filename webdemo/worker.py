@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 # Release configuration: change this one line when accepting a new worker.
-COMMIT, FAMILY = "05dfbc5b107a4daec601a44b3ca537bdf333bfce", "m061"
+COMMIT, FAMILY = "390d5a1cdb68f0ba61b8496b2b572e1f7d2ce5f8", "workshop"
 CLIENT_HEADER = f"X-{FAMILY.capitalize()}-Client-IP"
 
 
@@ -26,7 +26,7 @@ def worker_command(root: Path, action: str) -> list[str]:
 
 def configure_worker() -> None:
     """The site is the only trusted peer on the private worker loopback."""
-    prefix = "M061_I" if FAMILY == "m061" else "WORKSHOP"
+    prefix = FAMILY.upper()
     os.environ[f"{prefix}_EXTRA_ROUTES"] = "0"
     os.environ[f"{prefix}_MODE"] = "proxy"
 

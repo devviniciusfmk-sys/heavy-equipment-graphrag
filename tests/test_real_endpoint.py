@@ -104,9 +104,10 @@ def test_site_worker_selects_peer_quota_and_disables_extra_routes(
 ) -> None:
     import os
 
-    from webdemo.worker import FAMILY, configure_worker
+    from webdemo.worker import configure_worker
 
-    prefix = "M061_I" if FAMILY == "m061" else "WORKSHOP"
+    assert CLIENT_HEADER == "X-Workshop-Client-IP"
+    prefix = "WORKSHOP"
     monkeypatch.setenv(f"{prefix}_MODE", "local")
     monkeypatch.setenv(f"{prefix}_EXTRA_ROUTES", "1")
     configure_worker()
