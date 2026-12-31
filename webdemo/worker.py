@@ -24,6 +24,13 @@ def worker_command(root: Path, action: str) -> list[str]:
     return [sys.executable, "-I", "-B", str(script)]
 
 
+def configure_worker() -> None:
+    """The site is the only trusted peer on the private worker loopback."""
+    prefix = "M061_I" if FAMILY == "m061" else "WORKSHOP"
+    os.environ[f"{prefix}_EXTRA_ROUTES"] = "0"
+    os.environ[f"{prefix}_MODE"] = "proxy"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("start", "stop"))
@@ -31,9 +38,7 @@ def main() -> None:
     options = parser.parse_args()
     root = options.checkout.resolve(strict=True)
     command = worker_command(root, options.action)
-    prefix = "M061_I" if FAMILY == "m061" else "WORKSHOP"
-    os.environ[f"{prefix}_EXTRA_ROUTES"] = "0"
-    os.environ.setdefault(f"{prefix}_MODE", "local")
+    configure_worker()
     os.chdir(root)
     os.execv(command[0], command)
 

@@ -97,3 +97,18 @@ def test_worker_rejects_the_site_checkout() -> None:
 
     with pytest.raises(ValueError, match="worker"):
         worker_command(ROOT, "start")
+
+
+def test_site_worker_selects_peer_quota_and_disables_extra_routes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import os
+
+    from webdemo.worker import FAMILY, configure_worker
+
+    prefix = "M061_I" if FAMILY == "m061" else "WORKSHOP"
+    monkeypatch.setenv(f"{prefix}_MODE", "local")
+    monkeypatch.setenv(f"{prefix}_EXTRA_ROUTES", "1")
+    configure_worker()
+    assert os.environ[f"{prefix}_MODE"] == "proxy"
+    assert os.environ[f"{prefix}_EXTRA_ROUTES"] == "0"
