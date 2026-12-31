@@ -540,11 +540,18 @@ def test_values_are_shown_with_converted_us_units(browser: Any, url: str) -> Non
 
 def test_the_real_case_is_in_one_language_at_a_time(browser: Any, url: str) -> None:
     page, _ = open_page(browser, url)
+    assert page.locator(".case").count() == 0
+    page.locator('nav.index a[data-page="real-sources.html"]').click()
+    page.wait_for_selector("#source-question")
     assert page.locator(".case:visible h2").text_content() == "Real-world reference"
+    assert "does not answer questions about the M9" not in page.inner_text(".case:visible")
+    assert "no affiliation" in page.inner_text(".case:visible")
     assert page.locator(".case:visible a").count() == 3
     page.click('[data-lang="pt"]')
     assert page.locator(".case:visible h2").text_content() == "Referência no mundo real"
     assert page.locator(".case:visible").count() == 1
+    assert "Não há vínculo" in page.inner_text(".case:visible")
+    assert page.locator(".case:visible a").count() == 3
     page.close()
 
 
