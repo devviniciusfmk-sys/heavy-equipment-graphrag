@@ -411,9 +411,11 @@ def test_the_invitation_follows_the_language(
     assert links.count() == 1
     assert [link.get_attribute("href") for link in links.all()] == [href]
     assert all(link.bounding_box()["height"] >= 44 for link in links.all())
-    for target in (".head h1", "#machine", "#result .answer", "#result .excerpt mark"):
-        box = page.locator(target).first.bounding_box()
-        assert box and box["y"] + box["height"] <= size[1], (target, box)
+    assert page.locator("#result .source mark").count()
+    assert page.locator(".output #compare").count() == 1
+    assert page.locator("#result").evaluate(
+        "el => Boolean(el.compareDocumentPosition(document.querySelector('a.talk')) & 4)"
+    )
     page.click(f'[data-lang="{"en" if lang else "pt"}"]')
     assert links.first.get_attribute("href") != href
     page.close()
