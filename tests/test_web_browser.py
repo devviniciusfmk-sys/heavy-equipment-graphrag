@@ -613,16 +613,22 @@ def test_choosing_a_preset_keeps_a_serial_that_accepts_it(browser: Any, url: str
 
 def test_a_machine_offers_only_its_questions(browser: Any, url: str) -> None:
     page, _ = open_page(browser, url)
+    numbers = page.locator("#choices button span")
+    assert numbers.all_text_contents() == ["01", "02", "03", "04", "05"]
+    assert page.title() == page.locator("h1").inner_text()
     page.select_option("#machine", "pd90-8210")
     settled(page)
     offered = page.locator("#choices button").evaluate_all("all => all.map(b => b.dataset.question)")
     assert offered == ["track-tension", "sprocket-nut", "return-filter"]
+    assert numbers.all_text_contents() == ["01", "02", "03"]
     assert "another question" in page.locator("#status").inner_text().casefold()
     page.click('[data-lang="pt"]')
     page.select_option("#machine", "pl150-2600")
     settled(page)
     offered = page.locator("#choices button").evaluate_all("all => all.map(b => b.dataset.question)")
     assert offered == ["return-filter"]
+    assert numbers.all_text_contents() == ["01"]
+    assert page.title() == page.locator("h1").inner_text()
     assert page.locator("#preset-count").inner_text() == "01"
     assert "outra pergunta" in page.locator("#status").inner_text().casefold()
     page.close()

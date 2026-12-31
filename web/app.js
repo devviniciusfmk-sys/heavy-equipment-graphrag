@@ -441,18 +441,17 @@ function missingNameNote(item) {
 
 function render() {
   translate()
-  document.title = t('Workshop manual', 'Manual de oficina') + ' · Heavy Equipment GraphRAG'
+  document.title = $('intro-title').textContent
   $('machine').replaceChildren(...versions().map(version =>
     h('option', { value: version.id }, versionLabel(version))))
   $('machine').value = state.version
   const preset = presetFor(state.asked)
   const choices = offered(versionById(state.version))
   $('preset-count').textContent = String(choices.length).padStart(2, '0')
-  $('choices').replaceChildren(...catalog.questions.flatMap((question, i) => {
-    if (!choices.includes(question)) return []
+  $('choices').replaceChildren(...choices.map((question, i) => {
     return h('button', { type: 'button', 'data-question': question.id, 'aria-controls': 'result',
       'aria-pressed': String(question === preset) },
-    h('span', {}, `0${i + 1}`), question[page.lang])
+    h('span', {}, String(i + 1).padStart(2, '0')), question[page.lang])
   }))
   $('compare').setAttribute('aria-pressed', String(state.mode === 'compare'))
   renderResult()
