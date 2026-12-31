@@ -1454,3 +1454,37 @@ def test_card_without_safety_does_not_invent_an_advisory(browser: Any, url: str)
     ask(page, "real", "M9", payload)
     assert not page.locator("[data-safety-notice], [data-step=safety]").count()
     page.close()
+
+
+@pytest.mark.parametrize(
+    "rules",
+    [
+        [{"reason": "warning"}],
+        [{"rule": "standard"}],
+        [{"rule": "standard", "reason": "line\nbreak"}],
+        [{"rule": "standard", "reason": "valid"}, None],
+        {"rule": "standard", "reason": "expected a list"},
+        None,
+    ],
+)
+def test_unreadable_safety_blocks_card(browser: Any, url: str, rules: Any) -> None:
+    page = open_source(browser, url)
+    payload = response_copy(contract_case("card"))
+    payload["path"]["safety"] = rules
+    ask(page, "real", "M9", payload)
+    assert page.locator("#source-result").get_attribute("data-reason") == "invalid_response"
+    assert not page.locator("#source-result article.item, #source-result .lead").count()
+    assert payload["text"] not in result_text(page)
+    page.close()
+
+
+@pytest.mark.parametrize(("lang", "delay"), [("en", "one minute"), ("pt", "um minuto")])
+def test_short_throttle_does_not_suggest_midnight(
+    browser: Any, url: str, lang: str, delay: str
+) -> None:
+    page = open_source(browser, url, lang)
+    ask(page, "real", "M9", {"detail": "Too many requests"}, 429, {"retry-after": "13"})
+    assert page.locator("#source-result").get_attribute("data-state") == "limit"
+    assert delay in result_text(page)
+    assert "midnight" not in result_text(page) and "meia-noite" not in result_text(page)
+    page.close()

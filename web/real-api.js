@@ -71,9 +71,15 @@ function project(language, data) {
   if (data.origin !== 'real' || data.language !== language || !Array.isArray(data.items))
     return invalid
   const path = publicPath(data.path)
-  const safety = data.items.some(item => item?.kind === 'card')
+  const hasCard = data.items.some(item => item?.kind === 'card')
+  // A malformed advisory must never silently disappear from a card.
+  if (hasCard && data.path && Object.hasOwn(data.path, 'safety')) {
+    const raw = data.path.safety
+    if (!Array.isArray(raw) || raw.length !== list(path?.safety).length) return invalid
+  }
+  const safety = hasCard
     ? list(path?.safety)
-      .filter(row => !['source_selection', 'no_torque_value'].includes(row.rule))
+      .filter(row => !refused || !['source_selection', 'no_torque_value'].includes(row.rule))
       .map(({rule, reason}) => rule + ' · ' + reason)
     : []
   if (refused) {
@@ -98,8 +104,10 @@ function project(language, data) {
 
 async function decode(response, language) {
   const data = await response.json().catch(() => null)
-  if (response.status === 429) return {state: 'limit', reason:
-    data?.reason === 'daily_total_limit' ? 'daily_total_limit' : 'daily_visitor_limit'}
+  if (response.status === 429) {
+    const daily = ['daily_total_limit', 'daily_visitor_limit'].includes(data?.reason)
+    return {state: 'limit', reason: daily ? data.reason : 'short_limit'}
+  }
   if (response.status !== 200) return errors.includes(data?.reason)
     ? {state: 'error', reason: data.reason} : invalid
   return project(language, data)
