@@ -42,8 +42,8 @@ def _missing_isolation(q: str) -> bool:
     return _has(
         q,
         rf"(?:{negative}) (?:\w+ ){{0,4}}(?:{action})|"
-        r"(?:no|nenhum|nenhuma) (?:\w+ ){0,2}"
-        r"(?:tags?|tagout|padlocks?|etiquetas?|cadeados?|bloqueio)|"
+        r"no (?:\w+ ){0,2}(?:tags?|tagout|padlocks?)|"
+        r"(?:nenhum|nenhuma) (?:\w+ ){0,2}(?:etiquetas?|cadeados?|bloqueio)|"
         r"(?:locks?|tags?|padlocks?|bloqueio|cadeados?|etiquetas?) "
         r"(?:is |are |esta |estao )?(?:missing|absent|faltando|ausentes?)",
     )
