@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="How a question about a service manual becomes an answer with its source, and what this demo cannot do.">
+<title>How it works · Heavy Equipment GraphRAG</title>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="pages.css">
+<script src="how.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#result" data-pt="Ir ao conteúdo">Skip to content</a>
+<header>
+  <div class="wrap" id="nav">
+    <a class="wordmark" href="./" data-page="./">GraphRAG</a>
+    <span class="descriptor" data-pt="Máquinas pesadas">Heavy equipment</span>
+    <a class="home" href="https://ambern.dev">ambern.dev<span class="more" data-pt=" · quem construiu"> · who built this</span></a>
+    <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    <div class="lang">
+      <button type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
+      <button type="button" data-lang="pt" lang="pt-BR" aria-label="PT, Português" aria-pressed="false">PT</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="result" tabindex="-1">
+  <nav class="index" aria-label="Pages">
+    <a href="./" data-page="./" data-pt="Demo">Demo</a>
+    <a href="evaluation.html" data-page="evaluation.html" data-pt="Avaliação">Evaluation</a>
+    <a href="how.html" data-page="how.html" aria-current="page" data-pt="Como funciona">How it works</a>
+  </nav>
+  <h1 data-pt="Como funciona">How it works</h1>
+  <p data-pt="Uma pergunta percorre sete passos. Não há LLM: a resposta é montada com texto fixo a partir das fontes.">A question goes through seven steps. There is no LLM: a fixed template builds the answer from the sources.</p>
+  <p class="alert" data-pt="Os dados de máquina são fictícios. Não usar em máquina de verdade.">The machine data is fictional. Do not use it on real equipment.</p>
+
+  <ol class="pipeline">
+    <li>
+      <h2 data-pt="Pergunta">Question</h2>
+      <p data-pt="Texto, modelo e número de série da máquina.">Text, machine model and serial number.</p>
+    </li>
+    <li>
+      <h2 data-pt="Busca">Search</h2>
+      <p data-pt="Só entram seções vigentes, com acesso liberado, que valem para aquele modelo e série. A busca usa palavras-chave e as ligações do grafo.">Only current sections that the caller may read and that apply to that model and serial. Search uses keywords and graph links.</p>
+    </li>
+    <li>
+      <h2 data-pt="Conferir o pedido">Check the request</h2>
+      <p data-pt="Recusa o que é inseguro ou fora do assunto, modelo ausente, desconhecido ou diferente do selecionado, e pergunta que cita outra série. Olha também o que a busca achou: recusa quando a pergunta cita um código que não está ali.">It refuses unsafe or out-of-scope requests, a missing, unknown or different machine model, and a question that names another serial. It also looks at what the search found: it refuses a question that cites a code that is not there.</p>
+      <p data-pt="Se não reconhecer uma palavra, o motor pede que você confirme que a máquina está desligada, bloqueada e despressurizada. A confirmação vale só para essa pergunta.">If it does not recognize a word, the engine asks you to confirm that the machine is shut down, locked out and depressurised. Confirmation applies only to that question.</p>
+    </li>
+    <li>
+      <h2 data-pt="Foco">Focus</h2>
+      <p data-pt="Dos caminhos encontrados, ficam os do reparo perguntado.">Of the paths found, it keeps the ones for the repair you asked about.</p>
+    </li>
+    <li>
+      <h2 data-pt="Conferir as fontes">Check the sources</h2>
+      <p data-pt="Recusa quando falta a série necessária, quando não há fonte ou quando as fontes se contradizem.">It refuses when a needed serial is missing, when there is no source, or when sources conflict.</p>
+    </li>
+    <li>
+      <h2 data-pt="Montagem">Draft</h2>
+      <p data-pt="Um modelo de texto fixo monta a resposta só com o que foi recuperado.">A fixed template writes the answer from the retrieved evidence only.</p>
+    </li>
+    <li>
+      <h2 data-pt="Conferência">Verification</h2>
+      <p data-pt="Citações, valores, unidades, caminho e avisos de segurança são conferidos. Se algo falha, a resposta vira recusa.">Quotes, values, units, path and safety notices are checked. If a check fails, you get a refusal instead.</p>
+    </li>
+  </ol>
+
+  <section class="sheet" id="limits" aria-labelledby="limits-title">
+    <h2 id="limits-title" data-pt="Limites">Limits</h2>
+    <ul>
+      <li data-pt="Os manuais desta demonstração são sintéticos: a Pampa Ironworks e suas máquinas são fictícias. À parte, a página inicial cita um caso real de fonte pública.">The manuals in this demo are synthetic: Pampa Ironworks and its machines are fictional. Separately, the home page cites a real case from a public source.</li>
+      <li data-pt="Não usar em máquina de verdade.">Do not use it on real equipment.</li>
+      <li data-pt="Não há LLM. As respostas saem de um modelo de texto fixo.">There is no LLM. Answers come from a fixed text template.</li>
+      <li data-pt="A contribuição da busca por vetores ainda não foi medida.">The contribution of vector search has not been measured.</li>
+      <li data-pt="Esta demonstração roda em memória. A avaliação usou PostgreSQL.">This demo runs in memory. The evaluation used PostgreSQL.</li>
+      <li data-pt="Esta demonstração carrega só material public e dealer. As notas internas ficam fora da memória.">This demo loads only public and dealer material. Internal notes stay out of memory.</li>
+      <li data-pt="Só são respondidas as perguntas prontas e as perguntas por peça da tela 3D. A pergunta livre está em teste.">Only the preset questions and the part questions on the 3D machine page are answered. Free-text questions are still being tested.</li>
+      <li data-pt="As perguntas não são guardadas.">Questions are not stored.</li>
+      <li><span data-pt="Se a pergunta tiver uma palavra que o motor não conhece, ele pede primeiro que você confirme o bloqueio da máquina. Depois disso, ele confia em você e pode deixar passar um aviso de perigo escrito de outra forma.">If a question has a word the engine does not know, it asks you to confirm the lockout first. After that it trusts you and can miss a danger warning phrased another way.</span>
+        <span data-pt="Mesmo após a confirmação, o motor mostrou um valor em 344 de 825 perguntas perigosas novas (42%).">Even after confirmation, the engine showed a value for 344 of 825 new dangerous questions (42%).</span>
+        <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/docs/SAFETY.md" data-pt="Detalhes do teste de segurança (em inglês)">Safety test details</a>
+      </li>
+    </ul>
+  </section>
+</main>
+
+<footer class="wrap" id="foot">
+  <span data-pt="Demonstração. Não usar em máquinas reais.">Demo only. Do not use on real equipment.</span>
+  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código no GitHub">Code on GitHub</a>
+  <a href="https://ambern.dev" data-pt="Quem construiu: ambern.dev">Who built this: ambern.dev</a>
+</footer>
+</body>
+</html>

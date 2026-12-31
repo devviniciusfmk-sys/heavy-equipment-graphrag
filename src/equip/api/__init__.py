@@ -1,17 +1,30 @@
 """HTTP interface. Integration supplies the contract's retriever and composer."""
 
 import hashlib
+import math
 from typing import Annotated
 from uuid import UUID
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from equip.api.repository import AlreadyReviewed, Identity, InvalidReference, Repository, Section
 from equip.feedback import Receipt, Review, Submission
 from equip.schemas import Answer, AskRequest, Composer, Retriever
+
+
+def _json_safe(value: object) -> object:
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [_json_safe(item) for item in value]
+    return value
 
 
 def create_app(repo: Repository, retriever: Retriever, composer: Composer) -> FastAPI:
@@ -31,6 +44,11 @@ def create_app(repo: Repository, retriever: Retriever, composer: Composer) -> Fa
         )
 
     user_dep = Depends(identity)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+        detail = jsonable_encoder(_json_safe(exc.errors()))
+        return JSONResponse({"detail": detail}, status_code=422)
 
     @app.exception_handler(psycopg.OperationalError)
     async def database_unavailable(request: Request, exc: psycopg.OperationalError) -> JSONResponse:

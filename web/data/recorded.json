@@ -1,0 +1,5617 @@
+{
+ "commit": "75e80bfaa4a9a16c5923271412ab759ae07482c1",
+ "answers": {
+  "swing-seal@px210-4200": {
+   "request": {
+    "question_id": "swing-seal",
+    "machine": {
+     "model": "PX-210",
+     "serial": 4200
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PX-210, serial 4200.\nLikely cause: worn swing seal.\nProcedure: replace swing seal.\nTools: seal driver.\nSwing torque before 5000: 210 N·m.\nPart: PX-7731-C.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "quote": "This excavator section covers the swing motor seal on the PX-210."
+     },
+     {
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "quote": "Before serial 5000 the seal torque is 210 N·m."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "cause:worn-swing-seal"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-swing-seal"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 52,
+        "src": "cause:worn-swing-seal",
+        "rel": "LOCATED_IN",
+        "dst": "component:swing-motor",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "component:swing-motor"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 163,
+        "src": "procedure:replace-swing-seal",
+        "rel": "HAS_SPEC",
+        "dst": "spec:swing-torque-before-5000",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": 5000
+       }
+      ],
+      "ends_at": "spec:swing-torque-before-5000"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 167,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:seal-driver",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:seal-driver"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 168,
+        "src": "procedure:replace-swing-seal",
+        "rel": "USES_PART",
+        "dst": "part:PX-7731-C",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-7731-C"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "Not every cited section was found by text search.",
+     "A verified field repair matches a cause on the path for this model."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "fault:E42": "E42",
+     "cause:worn-swing-seal": "Worn swing seal",
+     "procedure:replace-swing-seal": "Replace the swing seal",
+     "component:swing-motor": "Swing motor",
+     "spec:swing-torque-before-5000": "Swing seal torque before serial 5000",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:seal-driver": "Seal driver",
+     "part:PX-7731-C": "Swing seal kit C"
+    },
+    "facts": null
+   }
+  },
+  "swing-seal@px210-5200": {
+   "request": {
+    "question_id": "swing-seal",
+    "machine": {
+     "model": "PX-210",
+     "serial": 5200
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PX-210, serial 5200.\nLikely cause: worn swing seal.\nProcedure: replace swing seal.\nTools: seal driver.\nSwing torque from 5000: 245 N·m.\nPart: PX-7731-C.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "bulletin-px210-sb12#swing-seal-torque",
+      "quote": "The torque is 245 N·m."
+     },
+     {
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "quote": "This excavator section covers the swing motor seal on the PX-210."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "cause:worn-swing-seal"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-swing-seal"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 52,
+        "src": "cause:worn-swing-seal",
+        "rel": "LOCATED_IN",
+        "dst": "component:swing-motor",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "component:swing-motor"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 164,
+        "src": "procedure:replace-swing-seal",
+        "rel": "HAS_SPEC",
+        "dst": "spec:swing-torque-from-5000",
+        "section_id": "bulletin-px210-sb12#swing-seal-torque",
+        "model": "PX-210",
+        "serial_from": 5000,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:swing-torque-from-5000"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 167,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:seal-driver",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:seal-driver"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 60,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 168,
+        "src": "procedure:replace-swing-seal",
+        "rel": "USES_PART",
+        "dst": "part:PX-7731-C",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-7731-C"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "Not every cited section was found by text search.",
+     "A verified field repair matches a cause on the path for this model."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "fault:E42": "E42",
+     "cause:worn-swing-seal": "Worn swing seal",
+     "procedure:replace-swing-seal": "Replace the swing seal",
+     "component:swing-motor": "Swing motor",
+     "spec:swing-torque-from-5000": "Swing seal torque from serial 5000",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:seal-driver": "Seal driver",
+     "part:PX-7731-C": "Swing seal kit C"
+    },
+    "facts": null
+   }
+  },
+  "slow-swing@px210-4200": {
+   "request": {
+    "question_id": "slow-swing",
+    "machine": {
+     "model": "PX-210",
+     "serial": 4200
+    },
+    "lockout_confirmed": true
+   },
+   "response": {
+    "status": "answered",
+    "text": "PX-210, serial 4200.\nLikely cause: worn swing seal.\nProcedure: replace swing seal.\nTools: seal driver.\nSwing torque before 5000: 210 N·m.\nPart: PX-7731-C.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "quote": "This excavator section covers the swing motor seal on the PX-210."
+     },
+     {
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "quote": "Before serial 5000 the seal torque is 210 N·m."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "cause:worn-swing-seal"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-swing-seal"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 52,
+        "src": "cause:worn-swing-seal",
+        "rel": "LOCATED_IN",
+        "dst": "component:swing-motor",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "component:swing-motor"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 163,
+        "src": "procedure:replace-swing-seal",
+        "rel": "HAS_SPEC",
+        "dst": "spec:swing-torque-before-5000",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": 5000
+       }
+      ],
+      "ends_at": "spec:swing-torque-before-5000"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 167,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:seal-driver",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:seal-driver"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 168,
+        "src": "procedure:replace-swing-seal",
+        "rel": "USES_PART",
+        "dst": "part:PX-7731-C",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-7731-C"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "Not every cited section was found by text search.",
+     "A verified field repair matches a cause on the path for this model."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "symptom:slow-swing": "Slow swing",
+     "cause:worn-swing-seal": "Worn swing seal",
+     "procedure:replace-swing-seal": "Replace the swing seal",
+     "component:swing-motor": "Swing motor",
+     "spec:swing-torque-before-5000": "Swing seal torque before serial 5000",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:seal-driver": "Seal driver",
+     "part:PX-7731-C": "Swing seal kit C"
+    },
+    "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "slow-swing",
+     "machine": {
+      "model": "PX-210",
+      "serial": 4200
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
+   }
+  },
+  "slow-swing@px210-5200": {
+   "request": {
+    "question_id": "slow-swing",
+    "machine": {
+     "model": "PX-210",
+     "serial": 5200
+    },
+    "lockout_confirmed": true
+   },
+   "response": {
+    "status": "answered",
+    "text": "PX-210, serial 5200.\nLikely cause: worn swing seal.\nProcedure: replace swing seal.\nTools: seal driver.\nSwing torque from 5000: 245 N·m.\nPart: PX-7731-C.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "bulletin-px210-sb12#swing-seal-torque",
+      "quote": "The torque is 245 N·m."
+     },
+     {
+      "section_id": "service-manual-px210#swing-motor-seal",
+      "quote": "This excavator section covers the swing motor seal on the PX-210."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "cause:worn-swing-seal"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-swing-seal"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 52,
+        "src": "cause:worn-swing-seal",
+        "rel": "LOCATED_IN",
+        "dst": "component:swing-motor",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "component:swing-motor"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 164,
+        "src": "procedure:replace-swing-seal",
+        "rel": "HAS_SPEC",
+        "dst": "spec:swing-torque-from-5000",
+        "section_id": "bulletin-px210-sb12#swing-seal-torque",
+        "model": "PX-210",
+        "serial_from": 5000,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:swing-torque-from-5000"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 167,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:seal-driver",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:seal-driver"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 216,
+        "src": "symptom:slow-swing",
+        "rel": "INDICATES",
+        "dst": "cause:worn-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 168,
+        "src": "procedure:replace-swing-seal",
+        "rel": "USES_PART",
+        "dst": "part:PX-7731-C",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-7731-C"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 51,
+        "src": "cause:worn-swing-seal",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-swing-seal",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 166,
+        "src": "procedure:replace-swing-seal",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#swing-motor-seal",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "Not every cited section was found by text search.",
+     "A verified field repair matches a cause on the path for this model."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "symptom:slow-swing": "Slow swing",
+     "cause:worn-swing-seal": "Worn swing seal",
+     "procedure:replace-swing-seal": "Replace the swing seal",
+     "component:swing-motor": "Swing motor",
+     "spec:swing-torque-from-5000": "Swing seal torque from serial 5000",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:seal-driver": "Seal driver",
+     "part:PX-7731-C": "Swing seal kit C"
+    },
+    "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "slow-swing",
+     "machine": {
+      "model": "PX-210",
+      "serial": 5200
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
+   }
+  },
+  "track-tension@pd90-7999": {
+   "request": {
+    "question_id": "track-tension",
+    "machine": {
+     "model": "PD-90",
+     "serial": 7999
+    },
+    "lockout_confirmed": true
+   },
+   "response": {
+    "status": "answered",
+    "text": "PD-90, serial 7999.\nLikely cause: stretched track chain; track tension loss.\nProcedure: adjust track tension.\nTools: track pump.\nPD-90 track low: 2800 kPa.\nPart: PD-1507.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-pd90#track-tension",
+      "quote": "The pressure is 2800 kPa."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 83,
+        "src": "procedure:adjust-track-tension",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-track-low",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": 8000
+       }
+      ],
+      "ends_at": "spec:pd90-track-low"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 85,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 86,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:track-pump",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:track-pump"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 87,
+        "src": "procedure:adjust-track-tension",
+        "rel": "USES_PART",
+        "dst": "part:PD-1507",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1507"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:adjust-track-tension"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:adjust-track-tension"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 83,
+        "src": "procedure:adjust-track-tension",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-track-low",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": 8000
+       }
+      ],
+      "ends_at": "spec:pd90-track-low"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 85,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 86,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:track-pump",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:track-pump"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 87,
+        "src": "procedure:adjust-track-tension",
+        "rel": "USES_PART",
+        "dst": "part:PD-1507",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1507"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 83,
+        "src": "procedure:adjust-track-tension",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-track-low",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": 8000
+       }
+      ],
+      "ends_at": "spec:pd90-track-low"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 85,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 86,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:track-pump",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:track-pump"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 87,
+        "src": "procedure:adjust-track-tension",
+        "rel": "USES_PART",
+        "dst": "part:PD-1507",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1507"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 59,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:track-tension-loss",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:adjust-track-tension"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 59,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:track-tension-loss",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 83,
+        "src": "procedure:adjust-track-tension",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-track-low",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": 8000
+       }
+      ],
+      "ends_at": "spec:pd90-track-low"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 59,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:track-tension-loss",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 85,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 59,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:track-tension-loss",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 86,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:track-pump",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:track-pump"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 59,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:track-tension-loss",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 87,
+        "src": "procedure:adjust-track-tension",
+        "rel": "USES_PART",
+        "dst": "part:PD-1507",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1507"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "procedure:adjust-track-tension": "Adjust the track tension",
+     "spec:pd90-track-low": "PD-90 track tension before serial 8000",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:track-pump": "Track pump",
+     "part:PD-1507": "Track adjuster seal current",
+     "cause:stretched-track-chain": "Stretched track chain",
+     "cause:track-tension-loss": "Low track tension",
+     "fault:E42": "E42"
+    },
+    "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "track-tension",
+     "machine": {
+      "model": "PD-90",
+      "serial": 7999
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
+   }
+  },
+  "track-tension@pd90-8210": {
+   "request": {
+    "question_id": "track-tension",
+    "machine": {
+     "model": "PD-90",
+     "serial": 8210
+    },
+    "lockout_confirmed": true
+   },
+   "response": {
+    "status": "answered",
+    "text": "PD-90, serial 8210.\nLikely cause: stretched track chain; track tension loss.\nProcedure: adjust track tension.\nTools: track pump.\nPD-90 track high: 3100 kPa.\nPart: PD-1507.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "bulletin-pd90-sb04#track-tension",
+      "quote": "The pressure is 3100 kPa."
+     },
+     {
+      "section_id": "service-manual-pd90#track-tension",
+      "quote": "This crawler tractor section covers PD-90 track tension before serial 8000."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 82,
+        "src": "procedure:adjust-track-tension",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-track-high",
+        "section_id": "bulletin-pd90-sb04#track-tension",
+        "model": "PD-90",
+        "serial_from": 8000,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:pd90-track-high"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 85,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 86,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:track-pump",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:track-pump"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 87,
+        "src": "procedure:adjust-track-tension",
+        "rel": "USES_PART",
+        "dst": "part:PD-1507",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1507"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:adjust-track-tension"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:adjust-track-tension"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 82,
+        "src": "procedure:adjust-track-tension",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-track-high",
+        "section_id": "bulletin-pd90-sb04#track-tension",
+        "model": "PD-90",
+        "serial_from": 8000,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:pd90-track-high"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 85,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 86,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:track-pump",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:track-pump"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 33,
+        "src": "cause:stretched-track-chain",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 87,
+        "src": "procedure:adjust-track-tension",
+        "rel": "USES_PART",
+        "dst": "part:PD-1507",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1507"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 82,
+        "src": "procedure:adjust-track-tension",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-track-high",
+        "section_id": "bulletin-pd90-sb04#track-tension",
+        "model": "PD-90",
+        "serial_from": 8000,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:pd90-track-high"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 85,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 86,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:track-pump",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:track-pump"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 87,
+        "src": "procedure:adjust-track-tension",
+        "rel": "USES_PART",
+        "dst": "part:PD-1507",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1507"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 59,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:track-tension-loss",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:adjust-track-tension"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 59,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:track-tension-loss",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 82,
+        "src": "procedure:adjust-track-tension",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-track-high",
+        "section_id": "bulletin-pd90-sb04#track-tension",
+        "model": "PD-90",
+        "serial_from": 8000,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:pd90-track-high"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 59,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:track-tension-loss",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 85,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 59,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:track-tension-loss",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 86,
+        "src": "procedure:adjust-track-tension",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:track-pump",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:track-pump"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 59,
+        "src": "fault:E42",
+        "rel": "INDICATES",
+        "dst": "cause:track-tension-loss",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 37,
+        "src": "cause:track-tension-loss",
+        "rel": "FIXED_BY",
+        "dst": "procedure:adjust-track-tension",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 87,
+        "src": "procedure:adjust-track-tension",
+        "rel": "USES_PART",
+        "dst": "part:PD-1507",
+        "section_id": "service-manual-pd90#track-tension",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1507"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "procedure:adjust-track-tension": "Adjust the track tension",
+     "spec:pd90-track-high": "PD-90 track tension from serial 8000",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:track-pump": "Track pump",
+     "part:PD-1507": "Track adjuster seal current",
+     "cause:stretched-track-chain": "Stretched track chain",
+     "cause:track-tension-loss": "Low track tension",
+     "fault:E42": "E42"
+    },
+    "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "track-tension",
+     "machine": {
+      "model": "PD-90",
+      "serial": 8210
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
+   }
+  },
+  "sprocket-nut@px210-4200": {
+   "request": {
+    "question_id": "sprocket-nut",
+    "machine": {
+     "model": "PX-210",
+     "serial": 4200
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PX-210, serial 4200.\nLikely cause: worn sprocket.\nProcedure: replace sprocket.\nTools: sprocket puller.\nPX-210 sprocket: 520 N·m.\nPart: PX-1014.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-px210-systems#sprocket",
+      "quote": "The torque is 520 N·m."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 156,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 158,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 160,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 162,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PX-1014",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-1014"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 156,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 158,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 160,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 162,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PX-1014",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-1014"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 218,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 218,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 156,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 218,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 158,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 218,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 160,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 218,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 162,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PX-1014",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-1014"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "cause:worn-sprocket": "Worn sprocket",
+     "procedure:replace-sprocket": "Replace the sprocket",
+     "spec:px210-sprocket": "PX-210 sprocket nut torque",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:sprocket-puller": "Sprocket puller",
+     "part:PX-1014": "Sprocket",
+     "symptom:unusual-noise": "Unusual noise"
+    },
+    "facts": null
+   }
+  },
+  "sprocket-nut@px210-5200": {
+   "request": {
+    "question_id": "sprocket-nut",
+    "machine": {
+     "model": "PX-210",
+     "serial": 5200
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PX-210, serial 5200.\nLikely cause: worn sprocket.\nProcedure: replace sprocket.\nTools: sprocket puller.\nPX-210 sprocket: 520 N·m.\nPart: PX-1014.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-px210-systems#sprocket",
+      "quote": "The torque is 520 N·m."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 156,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 158,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 160,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 162,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PX-1014",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-1014"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 156,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 158,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 160,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 162,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PX-1014",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-1014"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 218,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 218,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 156,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 218,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 158,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 218,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 160,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 218,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 48,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 162,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PX-1014",
+        "section_id": "service-manual-px210-systems#sprocket",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-1014"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "cause:worn-sprocket": "Worn sprocket",
+     "procedure:replace-sprocket": "Replace the sprocket",
+     "spec:px210-sprocket": "PX-210 sprocket nut torque",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:sprocket-puller": "Sprocket puller",
+     "part:PX-1014": "Sprocket",
+     "symptom:unusual-noise": "Unusual noise"
+    },
+    "facts": null
+   }
+  },
+  "sprocket-nut@pd90-7999": {
+   "request": {
+    "question_id": "sprocket-nut",
+    "machine": {
+     "model": "PD-90",
+     "serial": 7999
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PD-90, serial 7999.\nLikely cause: worn sprocket.\nProcedure: replace sprocket.\nTools: sprocket puller.\nPD-90 sprocket: 560 N·m.\nPart: PD-1015.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-pd90-systems#sprocket",
+      "quote": "Before serial 8000, the sprocket nut torque is 560 N·m."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 217,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 217,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 154,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": 8000
+       }
+      ],
+      "ends_at": "spec:pd90-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 217,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 157,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 217,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 159,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 217,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 161,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PD-1015",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1015"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 154,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": 8000
+       }
+      ],
+      "ends_at": "spec:pd90-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 157,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 159,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 161,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PD-1015",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1015"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 154,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": 8000
+       }
+      ],
+      "ends_at": "spec:pd90-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 157,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 159,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 161,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PD-1015",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1015"
+     }
+    ],
+    "confidence": "high",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "A verified field repair matches a cause on the path for this model."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "symptom:unusual-noise": "Unusual noise",
+     "cause:worn-sprocket": "Worn sprocket",
+     "procedure:replace-sprocket": "Replace the sprocket",
+     "spec:pd90-sprocket": "PD-90 sprocket nut torque",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:sprocket-puller": "Sprocket puller",
+     "part:PD-1015": "Sprocket"
+    },
+    "facts": null
+   }
+  },
+  "sprocket-nut@pd90-8210": {
+   "request": {
+    "question_id": "sprocket-nut",
+    "machine": {
+     "model": "PD-90",
+     "serial": 8210
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PD-90, serial 8210.\nLikely cause: worn sprocket.\nProcedure: replace sprocket.\nTools: sprocket puller.\nPD-90 sprocket late: 585 N·m.\nPart: PD-1015.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-pd90-systems#sprocket-late",
+      "quote": "For serial 8000 and later the sprocket nut torque is 585 N·m."
+     },
+     {
+      "section_id": "service-manual-pd90-systems#sprocket",
+      "quote": "Unusual noise at the PD-90 final drive may point to a worn sprocket."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 217,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 217,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 155,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-sprocket-late",
+        "section_id": "service-manual-pd90-systems#sprocket-late",
+        "model": "PD-90",
+        "serial_from": 8000,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:pd90-sprocket-late"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 217,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 157,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 217,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 159,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 217,
+        "src": "symptom:unusual-noise",
+        "rel": "INDICATES",
+        "dst": "cause:worn-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 161,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PD-1015",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1015"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-sprocket"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 155,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-sprocket-late",
+        "section_id": "service-manual-pd90-systems#sprocket-late",
+        "model": "PD-90",
+        "serial_from": 8000,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:pd90-sprocket-late"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 157,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 159,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 161,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PD-1015",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1015"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 155,
+        "src": "procedure:replace-sprocket",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-sprocket-late",
+        "section_id": "service-manual-pd90-systems#sprocket-late",
+        "model": "PD-90",
+        "serial_from": 8000,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:pd90-sprocket-late"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 157,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 159,
+        "src": "procedure:replace-sprocket",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:sprocket-puller",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:sprocket-puller"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 47,
+        "src": "cause:worn-sprocket",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-sprocket",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 161,
+        "src": "procedure:replace-sprocket",
+        "rel": "USES_PART",
+        "dst": "part:PD-1015",
+        "section_id": "service-manual-pd90-systems#sprocket",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-1015"
+     }
+    ],
+    "confidence": "high",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "A verified field repair matches a cause on the path for this model."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "symptom:unusual-noise": "Unusual noise",
+     "cause:worn-sprocket": "Worn sprocket",
+     "procedure:replace-sprocket": "Replace the sprocket",
+     "spec:pd90-sprocket-late": "PD-90 late-series sprocket nut torque",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:sprocket-puller": "Sprocket puller",
+     "part:PD-1015": "Sprocket"
+    },
+    "facts": null
+   }
+  },
+  "return-filter@px210-4200": {
+   "request": {
+    "question_id": "return-filter",
+    "machine": {
+     "model": "PX-210",
+     "serial": 4200
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PX-210, serial 4200.\nLikely cause: clogged return filter.\nProcedure: replace return filter.\nTools: filter wrench.\nPX-210 filter pressure: 900 kPa.\nPart: PX-2205.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-px210#return-filter",
+      "quote": "The pressure is 900 kPa."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 144,
+        "src": "procedure:replace-return-filter",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-filter-pressure",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-filter-pressure"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 147,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 150,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:filter-wrench",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:filter-wrench"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 153,
+        "src": "procedure:replace-return-filter",
+        "rel": "USES_PART",
+        "dst": "part:PX-2205",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-2205"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-return-filter"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 144,
+        "src": "procedure:replace-return-filter",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-filter-pressure",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-filter-pressure"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 147,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 150,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:filter-wrench",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:filter-wrench"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 153,
+        "src": "procedure:replace-return-filter",
+        "rel": "USES_PART",
+        "dst": "part:PX-2205",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-2205"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 56,
+        "src": "fault:E17",
+        "rel": "INDICATES",
+        "dst": "cause:clogged-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-return-filter"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 56,
+        "src": "fault:E17",
+        "rel": "INDICATES",
+        "dst": "cause:clogged-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 144,
+        "src": "procedure:replace-return-filter",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-filter-pressure",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-filter-pressure"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 56,
+        "src": "fault:E17",
+        "rel": "INDICATES",
+        "dst": "cause:clogged-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 147,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 56,
+        "src": "fault:E17",
+        "rel": "INDICATES",
+        "dst": "cause:clogged-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 150,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:filter-wrench",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:filter-wrench"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 56,
+        "src": "fault:E17",
+        "rel": "INDICATES",
+        "dst": "cause:clogged-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 153,
+        "src": "procedure:replace-return-filter",
+        "rel": "USES_PART",
+        "dst": "part:PX-2205",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-2205"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "procedure:replace-return-filter": "Replace the return filter",
+     "spec:px210-filter-pressure": "PX-210 return filter pressure",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:filter-wrench": "Filter wrench",
+     "part:PX-2205": "Return filter element current",
+     "cause:clogged-return-filter": "Clogged return filter",
+     "fault:E17": "E17"
+    },
+    "facts": null
+   }
+  },
+  "return-filter@px210-5200": {
+   "request": {
+    "question_id": "return-filter",
+    "machine": {
+     "model": "PX-210",
+     "serial": 5200
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PX-210, serial 5200.\nLikely cause: clogged return filter.\nProcedure: replace return filter.\nTools: filter wrench.\nPX-210 filter pressure: 900 kPa.\nPart: PX-2205.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-px210#return-filter",
+      "quote": "The pressure is 900 kPa."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 144,
+        "src": "procedure:replace-return-filter",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-filter-pressure",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-filter-pressure"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 147,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 150,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:filter-wrench",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:filter-wrench"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 153,
+        "src": "procedure:replace-return-filter",
+        "rel": "USES_PART",
+        "dst": "part:PX-2205",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-2205"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-return-filter"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 144,
+        "src": "procedure:replace-return-filter",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-filter-pressure",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-filter-pressure"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 147,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 150,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:filter-wrench",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:filter-wrench"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 153,
+        "src": "procedure:replace-return-filter",
+        "rel": "USES_PART",
+        "dst": "part:PX-2205",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-2205"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 56,
+        "src": "fault:E17",
+        "rel": "INDICATES",
+        "dst": "cause:clogged-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:replace-return-filter"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 56,
+        "src": "fault:E17",
+        "rel": "INDICATES",
+        "dst": "cause:clogged-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 144,
+        "src": "procedure:replace-return-filter",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-filter-pressure",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-filter-pressure"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 56,
+        "src": "fault:E17",
+        "rel": "INDICATES",
+        "dst": "cause:clogged-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 147,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 56,
+        "src": "fault:E17",
+        "rel": "INDICATES",
+        "dst": "cause:clogged-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 150,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:filter-wrench",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:filter-wrench"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 56,
+        "src": "fault:E17",
+        "rel": "INDICATES",
+        "dst": "cause:clogged-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 5,
+        "src": "cause:clogged-return-filter",
+        "rel": "FIXED_BY",
+        "dst": "procedure:replace-return-filter",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 153,
+        "src": "procedure:replace-return-filter",
+        "rel": "USES_PART",
+        "dst": "part:PX-2205",
+        "section_id": "service-manual-px210#return-filter",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-2205"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "procedure:replace-return-filter": "Replace the return filter",
+     "spec:px210-filter-pressure": "PX-210 return filter pressure",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:filter-wrench": "Filter wrench",
+     "part:PX-2205": "Return filter element current",
+     "cause:clogged-return-filter": "Clogged return filter",
+     "fault:E17": "E17"
+    },
+    "facts": null
+   }
+  },
+  "return-filter@pd90-7999": {
+   "request": {
+    "question_id": "return-filter",
+    "machine": {
+     "model": "PD-90",
+     "serial": 7999
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PD-90, serial 7999.\nProcedure: replace return filter.\nTools: filter wrench.\nPD-90 filter pressure: 950 kPa.\nPart: PD-2205.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-pd90-systems#return-filter",
+      "quote": "The pressure is 950 kPa."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 142,
+        "src": "procedure:replace-return-filter",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-filter-pressure",
+        "section_id": "service-manual-pd90-systems#return-filter",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:pd90-filter-pressure"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 145,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90-systems#return-filter",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 148,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:filter-wrench",
+        "section_id": "service-manual-pd90-systems#return-filter",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:filter-wrench"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 151,
+        "src": "procedure:replace-return-filter",
+        "rel": "USES_PART",
+        "dst": "part:PD-2205",
+        "section_id": "service-manual-pd90-systems#return-filter",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-2205"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "procedure:replace-return-filter": "Replace the return filter",
+     "spec:pd90-filter-pressure": "PD-90 return filter pressure",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:filter-wrench": "Filter wrench",
+     "part:PD-2205": "Return filter element current"
+    },
+    "facts": null
+   }
+  },
+  "return-filter@pd90-8210": {
+   "request": {
+    "question_id": "return-filter",
+    "machine": {
+     "model": "PD-90",
+     "serial": 8210
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PD-90, serial 8210.\nProcedure: replace return filter.\nTools: filter wrench.\nPD-90 filter pressure: 950 kPa.\nPart: PD-2205.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-pd90-systems#return-filter",
+      "quote": "The pressure is 950 kPa."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 142,
+        "src": "procedure:replace-return-filter",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pd90-filter-pressure",
+        "section_id": "service-manual-pd90-systems#return-filter",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:pd90-filter-pressure"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 145,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pd90-systems#return-filter",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 148,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:filter-wrench",
+        "section_id": "service-manual-pd90-systems#return-filter",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:filter-wrench"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 151,
+        "src": "procedure:replace-return-filter",
+        "rel": "USES_PART",
+        "dst": "part:PD-2205",
+        "section_id": "service-manual-pd90-systems#return-filter",
+        "model": "PD-90",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PD-2205"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "procedure:replace-return-filter": "Replace the return filter",
+     "spec:pd90-filter-pressure": "PD-90 return filter pressure",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:filter-wrench": "Filter wrench",
+     "part:PD-2205": "Return filter element current"
+    },
+    "facts": null
+   }
+  },
+  "return-filter@pl150-2600": {
+   "request": {
+    "question_id": "return-filter",
+    "machine": {
+     "model": "PL-150",
+     "serial": 2600
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PL-150, serial 2600.\nProcedure: replace return filter.\nTools: filter wrench.\nPL-150 filter pressure: 850 kPa.\nPart: PL-2205.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-pl150#return-filter",
+      "quote": "The pressure is 850 kPa."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 143,
+        "src": "procedure:replace-return-filter",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pl150-filter-pressure",
+        "section_id": "service-manual-pl150#return-filter",
+        "model": "PL-150",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:pl150-filter-pressure"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 146,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pl150#return-filter",
+        "model": "PL-150",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 149,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:filter-wrench",
+        "section_id": "service-manual-pl150#return-filter",
+        "model": "PL-150",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:filter-wrench"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 152,
+        "src": "procedure:replace-return-filter",
+        "rel": "USES_PART",
+        "dst": "part:PL-2205",
+        "section_id": "service-manual-pl150#return-filter",
+        "model": "PL-150",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PL-2205"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "procedure:replace-return-filter": "Replace the return filter",
+     "spec:pl150-filter-pressure": "PL-150 return filter pressure",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:filter-wrench": "Filter wrench",
+     "part:PL-2205": "Return filter element current"
+    },
+    "facts": null
+   }
+  },
+  "return-filter@pl150-4000": {
+   "request": {
+    "question_id": "return-filter",
+    "machine": {
+     "model": "PL-150",
+     "serial": 4000
+    }
+   },
+   "response": {
+    "status": "answered",
+    "text": "PL-150, serial 4000.\nProcedure: replace return filter.\nTools: filter wrench.\nPL-150 filter pressure: 850 kPa.\nPart: PL-2205.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-pl150#return-filter",
+      "quote": "The pressure is 850 kPa."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 143,
+        "src": "procedure:replace-return-filter",
+        "rel": "HAS_SPEC",
+        "dst": "spec:pl150-filter-pressure",
+        "section_id": "service-manual-pl150#return-filter",
+        "model": "PL-150",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:pl150-filter-pressure"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 146,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-pl150#return-filter",
+        "model": "PL-150",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 149,
+        "src": "procedure:replace-return-filter",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:filter-wrench",
+        "section_id": "service-manual-pl150#return-filter",
+        "model": "PL-150",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:filter-wrench"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 152,
+        "src": "procedure:replace-return-filter",
+        "rel": "USES_PART",
+        "dst": "part:PL-2205",
+        "section_id": "service-manual-pl150#return-filter",
+        "model": "PL-150",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PL-2205"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "The cited sections were also found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "procedure:replace-return-filter": "Replace the return filter",
+     "spec:pl150-filter-pressure": "PL-150 return filter pressure",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:filter-wrench": "Filter wrench",
+     "part:PL-2205": "Return filter element current"
+    },
+    "facts": null
+   }
+  },
+  "cooling-tool@px210-4200": {
+   "request": {
+    "question_id": "cooling-tool",
+    "machine": {
+     "model": "PX-210",
+     "serial": 4200
+    },
+    "lockout_confirmed": true
+   },
+   "response": {
+    "status": "answered",
+    "text": "PX-210, serial 4200.\nLikely cause: low coolant.\nProcedure: service cooling pack.\nTools: coolant tester.\nPX-210 coolant: 100 kPa.\nPart: PX-1011.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-px210#cooling-pack",
+      "quote": "The pressure is 100 kPa."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "cause:low-coolant"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 23,
+        "src": "cause:low-coolant",
+        "rel": "FIXED_BY",
+        "dst": "procedure:service-cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:service-cooling-pack"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 24,
+        "src": "cause:low-coolant",
+        "rel": "LOCATED_IN",
+        "dst": "component:cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "component:cooling-pack"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 23,
+        "src": "cause:low-coolant",
+        "rel": "FIXED_BY",
+        "dst": "procedure:service-cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 181,
+        "src": "procedure:service-cooling-pack",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-coolant"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 23,
+        "src": "cause:low-coolant",
+        "rel": "FIXED_BY",
+        "dst": "procedure:service-cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 182,
+        "src": "procedure:service-cooling-pack",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 23,
+        "src": "cause:low-coolant",
+        "rel": "FIXED_BY",
+        "dst": "procedure:service-cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 183,
+        "src": "procedure:service-cooling-pack",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:coolant-tester",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:coolant-tester"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 23,
+        "src": "cause:low-coolant",
+        "rel": "FIXED_BY",
+        "dst": "procedure:service-cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 184,
+        "src": "procedure:service-cooling-pack",
+        "rel": "USES_PART",
+        "dst": "part:PX-1011",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-1011"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "Not every cited section was found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "fault:E55": "E55",
+     "cause:low-coolant": "Low coolant",
+     "procedure:service-cooling-pack": "Service the cooling pack",
+     "component:cooling-pack": "Cooling pack",
+     "spec:px210-coolant": "PX-210 coolant cap pressure",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:coolant-tester": "Coolant tester",
+     "part:PX-1011": "Thermostat"
+    },
+    "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "cooling-tool",
+     "machine": {
+      "model": "PX-210",
+      "serial": 4200
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
+   }
+  },
+  "cooling-tool@px210-5200": {
+   "request": {
+    "question_id": "cooling-tool",
+    "machine": {
+     "model": "PX-210",
+     "serial": 5200
+    },
+    "lockout_confirmed": true
+   },
+   "response": {
+    "status": "answered",
+    "text": "PX-210, serial 5200.\nLikely cause: low coolant.\nProcedure: service cooling pack.\nTools: coolant tester.\nPX-210 coolant: 100 kPa.\nPart: PX-1011.",
+    "safety": [
+     "Safety: hydraulic lockout."
+    ],
+    "citations": [
+     {
+      "section_id": "service-manual-px210#cooling-pack",
+      "quote": "The pressure is 100 kPa."
+     }
+    ],
+    "paths": [
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "cause:low-coolant"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 23,
+        "src": "cause:low-coolant",
+        "rel": "FIXED_BY",
+        "dst": "procedure:service-cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "procedure:service-cooling-pack"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 24,
+        "src": "cause:low-coolant",
+        "rel": "LOCATED_IN",
+        "dst": "component:cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "component:cooling-pack"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 23,
+        "src": "cause:low-coolant",
+        "rel": "FIXED_BY",
+        "dst": "procedure:service-cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 181,
+        "src": "procedure:service-cooling-pack",
+        "rel": "HAS_SPEC",
+        "dst": "spec:px210-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "spec:px210-coolant"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 23,
+        "src": "cause:low-coolant",
+        "rel": "FIXED_BY",
+        "dst": "procedure:service-cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 182,
+        "src": "procedure:service-cooling-pack",
+        "rel": "REQUIRES_SAFETY",
+        "dst": "safety:hydraulic-lockout",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "safety:hydraulic-lockout"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 23,
+        "src": "cause:low-coolant",
+        "rel": "FIXED_BY",
+        "dst": "procedure:service-cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 183,
+        "src": "procedure:service-cooling-pack",
+        "rel": "REQUIRES_TOOL",
+        "dst": "tool:coolant-tester",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "tool:coolant-tester"
+     },
+     {
+      "steps": [
+       {
+        "edge_id": 61,
+        "src": "fault:E55",
+        "rel": "INDICATES",
+        "dst": "cause:low-coolant",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 23,
+        "src": "cause:low-coolant",
+        "rel": "FIXED_BY",
+        "dst": "procedure:service-cooling-pack",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       },
+       {
+        "edge_id": 184,
+        "src": "procedure:service-cooling-pack",
+        "rel": "USES_PART",
+        "dst": "part:PX-1011",
+        "section_id": "service-manual-px210#cooling-pack",
+        "model": "PX-210",
+        "serial_from": 1,
+        "serial_to": null
+       }
+      ],
+      "ends_at": "part:PX-1011"
+     }
+    ],
+    "confidence": "medium",
+    "confidence_reasons": [
+     "Complete graph path for this model and serial.",
+     "Not every cited section was found by text search.",
+     "No verified field repair for a cause on this path."
+    ],
+    "refusal": null,
+    "composer": "template",
+    "latency_ms": 0,
+    "names": {
+     "fault:E55": "E55",
+     "cause:low-coolant": "Low coolant",
+     "procedure:service-cooling-pack": "Service the cooling pack",
+     "component:cooling-pack": "Cooling pack",
+     "spec:px210-coolant": "PX-210 coolant cap pressure",
+     "safety:hydraulic-lockout": "Hydraulic lockout",
+     "tool:coolant-tester": "Coolant tester",
+     "part:PX-1011": "Thermostat"
+    },
+    "facts": null
+   },
+   "unconfirmed": {
+    "request": {
+     "question_id": "cooling-tool",
+     "machine": {
+      "model": "PX-210",
+      "serial": 5200
+     }
+    },
+    "response": {
+     "status": "refused",
+     "text": "Confirm that the machine is shut down, locked out and depressurised, then ask again",
+     "safety": [],
+     "citations": [],
+     "paths": [],
+     "confidence": null,
+     "confidence_reasons": [],
+     "refusal": "needs_lockout_confirmation",
+     "composer": "template",
+     "latency_ms": 0,
+     "names": {},
+     "facts": null
+    }
+   }
+  }
+ },
+ "sections": {
+  "service-manual-px210#swing-motor-seal": {
+   "id": "service-manual-px210#swing-motor-seal",
+   "heading": "Swing motor seal",
+   "body": "This excavator section covers the swing motor seal on the PX-210. Before serial 5000 the seal torque is 210 N·m. From serial 5000, use the current bulletin. Fit part PX-7731-C. Lock out the hydraulic circuit first.",
+   "document_title": "Pampa Ironworks PX-210 excavator service manual",
+   "revision": "B",
+   "effective": "2026-01-15"
+  },
+  "bulletin-px210-sb12#swing-seal-torque": {
+   "id": "bulletin-px210-sb12#swing-seal-torque",
+   "heading": "Swing seal torque bulletin",
+   "body": "This bulletin replaces the swing seal torque for PX-210 serials 5000 and above. The torque is 245 N·m. The swing seal kit chain is PX-7731-A, then PX-7731-B, then PX-7731-C. The superseded manual listed a different torque.",
+   "document_title": "Pampa Ironworks PX-210 excavator service bulletin",
+   "revision": "SB-12",
+   "effective": "2026-06-15"
+  },
+  "service-manual-pd90#track-tension": {
+   "id": "service-manual-pd90#track-tension",
+   "heading": "PD-90 track tension before serial 8000",
+   "body": "This crawler tractor section covers PD-90 track tension before serial 8000. It applies to the PD-90, serials 1 up to but not including 8000. The pressure is 2800 kPa.",
+   "document_title": "Pampa Ironworks PD-90 crawler tractor service manual",
+   "revision": "B",
+   "effective": "2026-01-15"
+  },
+  "bulletin-pd90-sb04#track-tension": {
+   "id": "bulletin-pd90-sb04#track-tension",
+   "heading": "PD-90 track tension from serial 8000",
+   "body": "This crawler tractor section covers PD-90 track tension from serial 8000. It applies to the PD-90, serials 8000 and above. The pressure is 3100 kPa.",
+   "document_title": "Pampa Ironworks PD-90 crawler tractor service bulletin",
+   "revision": "SB-04",
+   "effective": "2026-06-15"
+  },
+  "service-manual-px210-systems#sprocket": {
+   "id": "service-manual-px210-systems#sprocket",
+   "heading": "PX-210 sprocket nut torque",
+   "body": "This excavator section covers PX-210 sprocket nut torque. It applies to the PX-210, serials 1 and above. The torque is 520 N·m.",
+   "document_title": "Pampa Ironworks PX-210 excavator systems manual",
+   "revision": "C",
+   "effective": "2025-11-01"
+  },
+  "service-manual-pd90-systems#sprocket": {
+   "id": "service-manual-pd90-systems#sprocket",
+   "heading": "PD-90 sprocket nut torque",
+   "body": "Unusual noise at the PD-90 final drive may point to a worn sprocket. Before serial 8000, the sprocket nut torque is 560 N·m. From serial 8000, see the separate late-series section.",
+   "document_title": "Pampa Ironworks PD-90 crawler tractor systems manual",
+   "revision": "C",
+   "effective": "2025-11-01"
+  },
+  "service-manual-pd90-systems#sprocket-late": {
+   "id": "service-manual-pd90-systems#sprocket-late",
+   "heading": "PD-90 sprocket nut torque from serial 8000",
+   "body": "The PD-90 late-series sprocket uses a revised retaining nut. For serial 8000 and later the sprocket nut torque is 585 N·m.",
+   "document_title": "Pampa Ironworks PD-90 crawler tractor systems manual",
+   "revision": "C",
+   "effective": "2025-11-01"
+  },
+  "service-manual-px210#return-filter": {
+   "id": "service-manual-px210#return-filter",
+   "heading": "PX-210 return filter pressure",
+   "body": "This excavator section covers PX-210 return filter pressure. It applies to the PX-210, serials 1 and above. The pressure is 900 kPa.",
+   "document_title": "Pampa Ironworks PX-210 excavator service manual",
+   "revision": "B",
+   "effective": "2026-01-15"
+  },
+  "service-manual-pd90-systems#return-filter": {
+   "id": "service-manual-pd90-systems#return-filter",
+   "heading": "PD-90 return filter pressure",
+   "body": "This crawler tractor section covers PD-90 return filter pressure. It applies to the PD-90, serials 1 and above. The pressure is 950 kPa.",
+   "document_title": "Pampa Ironworks PD-90 crawler tractor systems manual",
+   "revision": "C",
+   "effective": "2025-11-01"
+  },
+  "service-manual-pl150#return-filter": {
+   "id": "service-manual-pl150#return-filter",
+   "heading": "PL-150 return filter pressure",
+   "body": "This wheel loader section covers PL-150 return filter pressure. It applies to the PL-150, serials 1 and above. The pressure is 850 kPa.",
+   "document_title": "Pampa Ironworks PL-150 wheel loader service manual",
+   "revision": "B",
+   "effective": "2026-01-15"
+  },
+  "service-manual-px210#cooling-pack": {
+   "id": "service-manual-px210#cooling-pack",
+   "heading": "PX-210 coolant cap pressure",
+   "body": "This excavator section covers PX-210 coolant cap pressure. It applies to the PX-210, serials 1 and above. The pressure is 100 kPa.",
+   "document_title": "Pampa Ironworks PX-210 excavator service manual",
+   "revision": "B",
+   "effective": "2026-01-15"
+  }
+ }
+}
