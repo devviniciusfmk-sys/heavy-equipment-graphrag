@@ -528,3 +528,10 @@ figure{width:min(30%,340px)}
 #result .path ol .edge{white-space:nowrap}
 @media(max-width:600px){#result .safety{font-size:.82rem}.safety .signal{padding:0 4px;margin-right:6px;letter-spacing:.02em}.safety .translation{font-size:.78rem}}
 .case p a{display:inline;min-height:0;padding:0}
+
+.hint.actions{justify-content:space-between}
+.hint.actions a{min-height:44px}
+@media(max-width:480px){
+ .hint.actions{margin-top:2px}
+ .hint.actions a{flex:0 0 96px;justify-content:center;text-align:center;font-size:.8rem}
+}

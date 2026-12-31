@@ -36,9 +36,29 @@ def test_page_links_to_the_author_and_the_code_at_both_ends(client: TestClient, 
 def test_pages_link_to_each_other_and_say_the_data_is_fictional(name: str) -> None:
     page = (ROOT / "web" / name).read_text("utf-8")
     nav = page.split('<nav class="index"')[1].split("</nav>")[0]
-    assert re.findall(r'data-page="([^"]+)"', nav) == ["./", *PAGES]
+    assert re.findall(r'data-page="([^"]+)"', nav) == ["./", *PAGES, "real-sources.html"]
     assert re.findall(r'href="([^"]+)" data-page="[^"]+" aria-current="page"', nav) == [name]
     assert "fictional" in page and re.search("fictíci[oa]s", page)
+
+
+@pytest.mark.parametrize("name", ("index.html", *PAGES))
+def test_real_sources_menu_link(client: TestClient, name: str) -> None:
+    page = (ROOT / "web" / name).read_text("utf-8")
+    nav = page.split('<nav class="index"')[1].split("</nav>")[0]
+    assert (
+        '<a href="real-sources.html" data-page="real-sources.html" '
+        'data-pt="Fontes reais">Real sources</a>'
+    ) in nav
+    assert client.get("/real-sources.html").status_code == 200
+
+
+def test_real_sources_link_by_the_question() -> None:
+    page = (ROOT / "web" / "index.html").read_text("utf-8")
+    top = page.split('id="question"')[1].split('<div class="worksheet">')[0]
+    assert (
+        '<a href="real-sources.html" data-page="real-sources.html" '
+        'data-pt="Pergunte às fontes reais">Ask the real sources</a>'
+    ) in top
 
 
 def test_no_score_is_typed_into_the_page() -> None:
