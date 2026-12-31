@@ -5,6 +5,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1] / "web"
 PAGES = ("index.html", "how.html", "evaluation.html", "real-sources.html", "machine3d/")
 CHROME = os.environ.get("CHROME_PATH")
@@ -44,7 +46,7 @@ def wait_copy(page: Any, portuguese: bool) -> None:
 
 
 def test_page_language() -> None:
-    from playwright.sync_api import sync_playwright
+    sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
 
     server = serve()
     base = f"http://127.0.0.1:{server.server_address[1]}/"
