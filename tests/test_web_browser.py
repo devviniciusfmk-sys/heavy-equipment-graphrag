@@ -126,8 +126,8 @@ def test_typed_question_is_not_sent_and_shows_no_value(
     settled(page)
     shown = page.inner_text("#result")
     expected = (
-        "Só as perguntas prontas são respondidas"
-        if lang else "Only the preset questions are answered"
+        "Aqui, só as perguntas prontas são respondidas."
+        if lang else "Only the preset questions are answered here."
     )
     assert expected in shown
     assert "N·m" not in shown and "kPa" not in shown

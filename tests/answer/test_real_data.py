@@ -67,9 +67,12 @@ def test_real_noise_procedure_does_not_reach_the_answer(path: Path) -> None:
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
 def test_real_warning_needs_the_edge_section_and_a_matching_name(path: Path) -> None:
     case, request, evidence = load(path)
-    if case["expect"] != "answered":
-        pytest.skip("this case is the planted conflict; it refuses before any warning")
     composer = TemplateComposer()
+    if case["expect"] == "conflicting_sources":
+        refusal = composer.compose(request, evidence)
+        assert refusal.refusal == "conflicting_sources"
+        assert refusal.safety == []
+        assert WARNING not in refusal.text
     # The edge's section is missing from Evidence: no warning, so no answer.
     cut = evidence.model_copy(
         update={

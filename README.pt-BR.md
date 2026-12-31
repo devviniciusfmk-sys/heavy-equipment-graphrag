@@ -101,7 +101,7 @@ O [protocolo de avaliação](docs/EVALS.md) explica a nota, as rodadas anteriore
 | Jeito de perguntar | Perguntas curtas e diretas funcionam melhor. Palavras desconhecidas levam ao passo de confirmação. | Pedir a série que falta em vez de recusar. |
 | Busca vetorial | Implementada no PostgreSQL. A contribuição não foi medida. | Mesmos casos, com e sem vetores. |
 | Entrada | Só texto estruturado. Sem fotos, vídeos ou páginas escaneadas. | Tabelas de manuais escaneados. |
-| Demo no ar | Só perguntas prontas. | Perguntas livres. |
+| Demo no ar | Máquina fictícia: só perguntas prontas. Página Fontes reais: perguntas livres, com limite por dia. | — |
 
 O sistema não verifica a máquina. Ele só registra o que a pessoa declara e não substitui o bloqueio e etiquetagem nem o manual de serviço.
 
