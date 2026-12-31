@@ -6,7 +6,11 @@
 
 **[Demo no ar](https://ambern.dev/graphrag/?lang=pt)** · **[Máquina em 3D](https://ambern.dev/graphrag/machine3d/?lang=pt)** · [Arquitetura](docs/ARCHITECTURE.md) · [Avaliação](docs/EVALS.md) · [English](README.md)
 
-[![Escavadeira PX-210 em 3D com dez peças numeradas. A vedação do motor de giro está selecionada e o painel mostra 210 N·m, o aviso de segurança e o trecho do manual.](docs/captures/machine-3d.png)](https://ambern.dev/graphrag/machine3d/?lang=pt)
+Feito por Vinicius Fernandes. Seu manual muda por modelo e série? vinicius@ambern.dev
+
+[![A apresentação 3D da página inicial, em sete etapas. Um código de falha leva à seção do manual para a série 4200 e ao seu torque. A mesma pergunta para a série 5200 chega a um boletim de serviço que troca o valor por 245 N·m. Um pedido para pular uma etapa de segurança é recusado, e um reparo revisado vira um cartão para treinar a equipe.](docs/captures/home-3d-pt.gif)](https://ambern.dev/graphrag/?lang=pt)
+
+*A apresentação 3D da página inicial, gravada de uma cópia local do site. A máquina, os manuais e os valores são fictícios.*
 
 Manual de serviço muda conforme o número de série. Um boletim troca o valor do torque, e a página antiga continua na pasta. A busca por palavra acha as duas e não sabe qual vale. Fiz este projeto para responder pela máquina que está na sua frente e citar a página.
 
@@ -33,7 +37,22 @@ Em português: para a falha E42, qual é o torque da vedação do motor de giro?
 | 4200 | 210 N·m | [Manual de serviço, revisão B](data/manuals/px210/service-b.md) |
 | 5200 | 245 N·m | [Boletim de serviço](data/manuals/px210/bulletin.md) |
 
-![Página da demo com a resposta para a falha E42 na série 4200, o trecho da fonte e o caminho no grafo.](docs/captures/web-demo.png)
+A apresentação da página inicial mostra esse par nas cenas 4 e 5. A seção [as páginas](#as-páginas) traz as imagens.
+
+## As páginas
+
+- **Início.** Uma apresentação 3D com uma falha, dois números de série e dois valores de torque, e depois a PX-210 fictícia com as perguntas prontas.
+- **Fontes reais.** Uma pergunta livre, respondida só com as fichas revisadas do M9, a norma 30 CFR 56.14105 e sete casos da MSHA. Toda resposta leva ao original, e há limite por dia.
+- **Máquina em 3D, Avaliação e Como funciona.** A máquina com as dez peças, as notas da seção seguinte e o caminho da resposta.
+
+| | Computador | Celular |
+|---|---|---|
+| **Início** | ![Página inicial no computador. A apresentação mostra a série 5200, o boletim de serviço SB-12 e 245 N·m para a vedação do motor de giro, com o aviso de bloqueio hidráulico.](docs/captures/home-desktop-pt.png) | ![Página inicial no celular, com a mesma cena da apresentação acima do texto e a barra de etapas.](docs/captures/home-mobile-pt.png) |
+| **Fontes reais** | ![Página Fontes reais no computador. Mostra a caixa de pergunta, as três fontes de onde a página responde e perguntas sugeridas.](docs/captures/real-sources-desktop-pt.png) | ![Página Fontes reais no celular, com a caixa de pergunta acima das perguntas sugeridas.](docs/captures/real-sources-mobile-pt.png) |
+
+[![Escavadeira PX-210 em 3D com dez peças numeradas. A vedação do motor de giro está selecionada e o painel mostra 210 N·m, o aviso de segurança e o trecho do manual.](docs/captures/machine-3d.png)](https://ambern.dev/graphrag/machine3d/?lang=pt)
+
+*Capturas de uma cópia local do site. A página Fontes reais aparece antes de qualquer pergunta ser enviada.* [Detalhes das capturas](docs/captures/README.md)
 
 ## Como funciona
 
