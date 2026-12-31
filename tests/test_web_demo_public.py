@@ -129,7 +129,7 @@ def test_every_page_works_under_a_prefix(proxied: str) -> None:
         browser = playwright.chromium.launch(
             args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
         )
-        # A Brazilian browser with no ?lang= still gets English.
+        # A Brazilian browser with no ?lang= follows the browser language.
         page = browser.new_page(locale="pt-BR")
         requests: list[str] = []
         failed: list[str] = []
@@ -138,10 +138,11 @@ def test_every_page_works_under_a_prefix(proxied: str) -> None:
         for path in ("", "how.html", "evaluation.html", "machine3d/"):
             page.goto(proxied + path)
             page.wait_for_load_state("networkidle")
-            assert page.get_attribute("html", "lang") == "en"
+            assert page.get_attribute("html", "lang") == "pt-BR"
+            assert page.locator('meta[name="google"][content="notranslate"]').count() == 1
         page.goto(proxied)
         page.wait_for_selector("#result article .source")
-        assert page.text_content(".tag.mode") == "Live"
+        assert page.text_content(".tag.mode") == "Ao vivo"
         page.click("a.machine3d")
         page.wait_for_selector("#stage[data-ready]")
         page.click('#parts [data-key="slew-bearing"]')
