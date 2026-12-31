@@ -1,4 +1,4 @@
-"""Read-only web demo: the site and POST /v1/ask over the in-memory corpus."""
+"""Read-only web demo: the site, presets and a separate real-source worker."""
 
 import json
 import logging
@@ -21,6 +21,7 @@ from equip.integration import CorpusAsker
 from equip.retrieval import MemoryRetriever
 from equip.schemas import Answer, AskRequest
 from webdemo.limit import RateLimit
+from webdemo.real import real_question
 
 ROOT = Path(__file__).resolve().parents[1]
 # Fixed on the server. The request cannot widen it, and internal notes never enter memory.
@@ -192,6 +193,8 @@ def create_demo_app(data_dir: Path = ROOT / "data", rate_limit: int | None = Non
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"api": "ok", "store": "memory"}
+
+    app.add_api_route("/v1/real", real_question, methods=["POST", "GET", "HEAD"])
 
     @app.post("/v1/ask")
     def ask(query: DemoRequest) -> DemoAnswer:
