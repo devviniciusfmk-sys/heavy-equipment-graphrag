@@ -52,9 +52,10 @@ def test_no_score_is_typed_into_the_page() -> None:
 def test_code_links_point_to_files_in_the_repository(name: str) -> None:
     page = (ROOT / "web" / name).read_text("utf-8")
     paths = re.findall(r"heavy-equipment-graphrag/blob/main/([^\"#]+)", page)
-    # How it works explains the steps without linking to files.
     if name == "how.html":
         assert paths == []
+        assert "newer version" not in page and "versão mais nova" not in page
+        assert "confirm the lockout first" in page and "confirme o bloqueio" in page
         return
     assert paths
     for path in paths:

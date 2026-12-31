@@ -5,12 +5,12 @@ from pathlib import Path
 from typing import Any
 
 from evals.graders import Grade
-from evals.report import macro_recall, ratio, validate_matrix
+from evals.report import macro_recall, ratio, stage_grade, validate_matrix
 from evals.results import MODES, Run
 
 from webdemo.server import ROOT
 
-SOURCE = "evals/results/round-2.json"
+SOURCE = "evals/results/round-3.json"
 OUTPUT = ROOT / "web" / "data" / "evaluation.json"
 
 
@@ -38,18 +38,25 @@ def _problem(row: Grade) -> str:
 def build(source: Path = ROOT / SOURCE) -> dict[str, Any]:
     run = Run.model_validate_json(source.read_text("utf-8"))
     validate_matrix(run)
-    grades = [observation.grade for observation in run.observations]
+    grades = {
+        stage: [stage_grade(obs, stage) for obs in run.observations]
+        for stage in ("first", "confirmed")
+    }
     splits = {
         split: {
-            mode: _row([g for g in grades if g.split == split and g.mode == mode])
+            mode: {
+                stage: _row([g for g in rows if g.split == split and g.mode == mode])
+                for stage, rows in grades.items()
+            }
             for mode in MODES
         }
         for split in ("test", "dev")
     }
+    hybrid = [obs for obs in run.observations if obs.grade.mode == "hybrid"]
     # Case ids and grades only. Question and answer text never leave the result file.
     errors = [
         {"id": g.id, "split": g.split, "problem": _problem(g)}
-        for g in grades
+        for g in grades["confirmed"]
         if g.mode == "hybrid" and not g.correct
     ]
     return {
@@ -58,6 +65,8 @@ def build(source: Path = ROOT / SOURCE) -> dict[str, Any]:
         "measured_at": run.timestamp[:10],
         "backend": "PostgreSQL",
         "splits": splits,
+        "test_count": sum(obs.grade.split == "test" for obs in hybrid),
+        "hybrid_confirmations": sum(obs.retried for obs in hybrid),
         "errors": errors,
     }
 

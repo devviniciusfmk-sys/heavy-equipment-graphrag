@@ -169,9 +169,22 @@ def test_page_links_to_the_author_and_the_code_at_both_ends(client: TestClient) 
 def test_evaluation_data_comes_from_the_official_result() -> None:
     data = saved("evaluation.json")
     assert data == build()
-    report = (ROOT / "evals/results/round-2.md").read_text("utf-8")
+    assert data["source"] == "evals/results/round-3.json"
+
+
+def test_evaluation_matches_the_official_report() -> None:
+    report = (ROOT / "evals/results/round-3.md").read_text("utf-8")
+    data = saved("evaluation.json")
     assert data["commit"] in report
-    for split in data["splits"].values():
-        for mode, row in split.items():
-            line = " | ".join(row.values())
-            assert f"| {mode.title()} | {line} |" in report
+    after = report.split("## Answer after confirmation by split", 1)[1].split("## Both stages")[0]
+    for split, modes in data["splits"].items():
+        summary = report.split(f"(`{split}`)", 1)[1].split("##", 1)[0]
+        for mode, row in modes.items():
+            line = " | ".join(row["first"].values())
+            assert f"| {mode.title()} | {line} |" in summary
+            # The second split table reports outcome, strict correctness and forbidden values.
+            confirmed = row["confirmed"]
+            assert re.search(
+                rf"^\| {split} \| {mode} \| [^|]+ \| {confirmed['correct']} "
+                rf"\| {confirmed['wrong_value']} \|$", after, re.MULTILINE,
+            )

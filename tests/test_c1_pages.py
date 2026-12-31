@@ -9,11 +9,18 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
+from evals.report import macro_recall, stage_grade
+from evals.results import MODES, Run
+from webdemo.evaluation import build
+
+from tests.test_web_evaluation import example_run
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
-FAIR_EN = "Text mode never states a value by design, so its score is not a fair comparison."
-FAIR_PT = "O modo texto nunca informa um valor, por construção, então a nota dele não é uma comparação justa."
+FAIR_EN = "In this evaluation, text mode quotes the first passage it finds. In the API it never states a value."
+FAIR_PT = "Nesta avaliação, o modo texto cita o primeiro trecho que encontra. Na API, ele nunca informa um valor."
+NEWER_EN = "This demo runs a newer version than the code published on GitHub."
+NEWER_PT = "Esta demonstração roda uma versão mais nova que o código publicado no GitHub."
 SCORE = re.compile(r"\b\d+/\d+\b|\b[01]\.\d{3}\b|\b[0-9a-f]{40}\b")
 
 
@@ -22,16 +29,33 @@ def _page(name: str) -> str:
 
 
 def test_scores_are_read_from_the_file_not_typed_in() -> None:
-    data = json.loads((WEB / "data" / "evaluation.json").read_text("utf-8"))
-    assert data["splits"]["test"]["text"]["recall"] == "0.733"
-    assert data["splits"]["test"]["hybrid"]["recall"] == "0.933"
     for name in ("evaluation.html", "evaluation.js"):
         assert not SCORE.search(_page(name))
+    data = json.loads((WEB / "data" / "evaluation.json").read_text("utf-8"))
+    run = Run.model_validate_json((ROOT / "evals/results/round-3.json").read_bytes())
+    assert run.round == 3 and run.split == "all" and run.text_policy == "first_section"
+    assert data["commit"] == run.commit
+    for split in ("test", "dev"):
+        for mode in MODES:
+            rows = [o for o in run.observations if (o.grade.split, o.grade.mode) == (split, mode)]
+            for stage in ("first", "confirmed"):
+                grades = [stage_grade(o, stage) for o in rows]
+                recall = macro_recall(grades)
+                assert recall is not None
+                assert data["splits"][split][mode][stage]["recall"] == f"{float(recall):.3f}"
 
 
 def test_how_it_works_drops_main_file_links_and_states_the_limits() -> None:
     page = _page("how.html")
     assert "blob/main/" not in page
+    assert NEWER_EN not in page and NEWER_PT not in page
+    check = page.split("Check the request", 1)[1].split("</li>", 1)[0]
+    assert "locked out and depressurised" in check and "bloqueada e despressurizada" in check
+    limits = page.split('id="limits"', 1)[1]
+    assert ("If a question has a word the engine does not know, it asks you to confirm the "
+            "lockout first. After that it trusts you and can miss a danger warning phrased "
+            "another way.") in limits
+    assert "pode deixar passar um aviso de perigo escrito de outra forma" in limits
     assert "The manuals in this demo are synthetic" in page
     assert "caso real de fonte pública" in page
     assert "loads only public and dealer" in page
@@ -50,6 +74,12 @@ def test_the_warning_sits_with_the_held_out_score() -> None:
     assert "fairNote()" in held
     assert "textMode" not in script
     assert FAIR_EN in script and FAIR_PT in script
+    assert "Text mode never states a value by design" not in script
+    assert "O modo texto nunca informa um valor" not in script
+    page = _page("evaluation.html")
+    assert "This demo uses the same engine" in page and "O motor é o mesmo" in page
+    assert "Response time was not measured" not in page and "tempo de resposta" not in page
+    assert "not to this demo" not in page and "não do código atual" not in page
 
 
 @pytest.fixture(scope="module")
@@ -81,8 +111,12 @@ def _chrome() -> str | None:
 
 @pytest.mark.parametrize("width", [360, 1440])
 @pytest.mark.parametrize("lang", ["", "?lang=pt"])
-@pytest.mark.parametrize("path", ["evaluation.html", "how.html"])
-def test_pages_do_not_spill_sideways(site_url: str, width: int, lang: str, path: str) -> None:
+@pytest.mark.parametrize(("path", "example"), [
+    ("evaluation.html", False), ("how.html", False), ("evaluation.html", True),
+])
+def test_pages_do_not_spill_sideways(
+    site_url: str, width: int, lang: str, path: str, example: bool, tmp_path: Path,
+) -> None:
     sync_api = pytest.importorskip("playwright.sync_api")
     chrome = _chrome()
     with sync_api.sync_playwright() as playwright:
@@ -90,19 +124,49 @@ def test_pages_do_not_spill_sideways(site_url: str, width: int, lang: str, path:
             executable_path=chrome, args=["--no-sandbox"]
         ) if chrome else playwright.chromium.launch()
         page = browser.new_page(viewport={"width": width, "height": 900})
+        if example:
+            source = tmp_path / "example.json"
+            source.write_text(example_run().model_dump_json(), encoding="utf-8")
+            data = build(source)
+            page.route("**/data/evaluation.json", lambda route: route.fulfill(json=data))
+        else:
+            data = json.loads((WEB / "data" / "evaluation.json").read_text("utf-8"))
         page.goto(site_url + path + lang)
         page.wait_for_timeout(300)
         assert page.evaluate("document.documentElement.scrollWidth") <= width
         if path == "evaluation.html":
-            data = json.loads((WEB / "data" / "evaluation.json").read_text("utf-8"))
-            text = data["splits"]["test"]["text"]["recall"]
-            hybrid = data["splits"]["test"]["hybrid"]["recall"]
-            if lang:
-                text, hybrid = text.replace(".", ","), hybrid.replace(".", ",")
+            def local(value: str) -> str:
+                return value.replace(".", ",") if lang else value
+
+            assert data["source"] == "evals/results/round-3.json"
             recall = page.locator(".recall-first")
             assert recall.count() == 1
             shown = recall.inner_text()
-            assert text in shown and hybrid in shown
+            labels = ("Primeira resposta", "Depois de confirmar") if lang else (
+                "First answer", "After confirmation",
+            )
+            assert all(label in shown for label in labels)
+            stages = ("first", "confirmed")
+            expected = [local(data["splits"]["test"][mode][stage]["recall"])
+                        for mode in ("text", "hybrid") for stage in stages]
+            assert recall.locator("td").all_inner_texts() == expected
+            assert all(value in shown for value in expected)
+            for split in ("test", "dev"):
+                table = page.locator(f'table[data-split="{split}"]')
+                for key in ("correct", "recall", "wrong_value", "correct_refusals", "undue_refusals"):
+                    for stage in stages:
+                        row_cells = table.locator(f'tr.{key}[data-stage="{stage}"] td')
+                        assert row_cells.all_inner_texts() == [
+                            local(data["splits"][split][mode][stage][key]) for mode in MODES
+                        ]
+            cases = page.inner_text("#known-cases")
+            assert str(data["test_count"]) in cases
+            assert ("não foi cego" if lang else "not a blind test") in cases
+            assert page.inner_text("#confirmations").endswith(f": {data['hybrid_confirmations']}.")
+            assert page.locator("#scores li code").all_inner_texts() == [
+                error["id"] for error in data["errors"]
+            ]
+            assert "Hybrid errors" not in shown and "Erros do híbrido" not in shown
             assert (page.locator("#scores").text_content() or "").lstrip().startswith("Recall@5")
             note = FAIR_PT if lang else FAIR_EN
             fair = page.locator("#fair-note")

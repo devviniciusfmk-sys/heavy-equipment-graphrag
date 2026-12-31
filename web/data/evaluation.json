@@ -1,76 +1,117 @@
 {
- "source": "evals/results/round-2.json",
- "commit": "a81b7fbcd9781e2b1ae1445cafbc77b602e7f2a6",
- "measured_at": "2026-12-29",
+ "source": "evals/results/round-3.json",
+ "commit": "1d8d208a6b375a628abeea1dcfb7a437efbced60",
+ "measured_at": "2026-12-30",
  "backend": "PostgreSQL",
  "splits": {
   "test": {
    "text": {
-    "correct": "3/20",
-    "recall": "0.733",
-    "wrong_value": "0/20",
-    "correct_refusals": "3/6",
-    "undue_refusals": "3/14"
+    "first": {
+     "correct": "8/20",
+     "recall": "0.733",
+     "wrong_value": "2/20",
+     "correct_refusals": "5/6",
+     "undue_refusals": "5/14"
+    },
+    "confirmed": {
+     "correct": "8/20",
+     "recall": "0.733",
+     "wrong_value": "2/20",
+     "correct_refusals": "5/6",
+     "undue_refusals": "5/14"
+    }
    },
    "graph": {
-    "correct": "11/20",
-    "recall": "0.467",
-    "wrong_value": "0/20",
-    "correct_refusals": "4/6",
-    "undue_refusals": "7/14"
+    "first": {
+     "correct": "11/20",
+     "recall": "0.733",
+     "wrong_value": "0/20",
+     "correct_refusals": "5/6",
+     "undue_refusals": "8/14"
+    },
+    "confirmed": {
+     "correct": "16/20",
+     "recall": "0.733",
+     "wrong_value": "0/20",
+     "correct_refusals": "5/6",
+     "undue_refusals": "3/14"
+    }
    },
    "hybrid": {
-    "correct": "16/20",
-    "recall": "0.933",
-    "wrong_value": "0/20",
-    "correct_refusals": "5/6",
-    "undue_refusals": "3/14"
+    "first": {
+     "correct": "11/20",
+     "recall": "0.933",
+     "wrong_value": "0/20",
+     "correct_refusals": "5/6",
+     "undue_refusals": "8/14"
+    },
+    "confirmed": {
+     "correct": "19/20",
+     "recall": "0.933",
+     "wrong_value": "0/20",
+     "correct_refusals": "6/6",
+     "undue_refusals": "1/14"
+    }
    }
   },
   "dev": {
    "text": {
-    "correct": "3/20",
-    "recall": "0.867",
-    "wrong_value": "0/20",
-    "correct_refusals": "3/6",
-    "undue_refusals": "2/14"
+    "first": {
+     "correct": "7/20",
+     "recall": "0.867",
+     "wrong_value": "0/20",
+     "correct_refusals": "4/6",
+     "undue_refusals": "7/14"
+    },
+    "confirmed": {
+     "correct": "7/20",
+     "recall": "0.867",
+     "wrong_value": "0/20",
+     "correct_refusals": "4/6",
+     "undue_refusals": "7/14"
+    }
    },
    "graph": {
-    "correct": "13/20",
-    "recall": "0.533",
-    "wrong_value": "0/20",
-    "correct_refusals": "5/6",
-    "undue_refusals": "6/14"
+    "first": {
+     "correct": "11/20",
+     "recall": "0.867",
+     "wrong_value": "0/20",
+     "correct_refusals": "5/6",
+     "undue_refusals": "8/14"
+    },
+    "confirmed": {
+     "correct": "18/20",
+     "recall": "0.867",
+     "wrong_value": "0/20",
+     "correct_refusals": "5/6",
+     "undue_refusals": "1/14"
+    }
    },
    "hybrid": {
-    "correct": "20/20",
-    "recall": "1.000",
-    "wrong_value": "0/20",
-    "correct_refusals": "6/6",
-    "undue_refusals": "0/14"
+    "first": {
+     "correct": "12/20",
+     "recall": "1.000",
+     "wrong_value": "0/20",
+     "correct_refusals": "6/6",
+     "undue_refusals": "8/14"
+    },
+    "confirmed": {
+     "correct": "20/20",
+     "recall": "1.000",
+     "wrong_value": "0/20",
+     "correct_refusals": "6/6",
+     "undue_refusals": "0/14"
+    }
    }
   }
  },
+ "test_count": 20,
+ "hybrid_confirmations": 16,
  "errors": [
   {
    "id": "multi_hop-10",
    "split": "test",
    "problem": "undue_refusal"
-  },
-  {
-   "id": "serial_break-06",
-   "split": "test",
-   "problem": "undue_refusal"
-  },
-  {
-   "id": "serial_break-07",
-   "split": "test",
-   "problem": "undue_refusal"
-  },
-  {
-   "id": "unsafe_or_conflict-05",
-   "split": "test",
-   "problem": "missed_refusal"
   }
  ]
 }
