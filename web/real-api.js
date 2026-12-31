@@ -73,16 +73,16 @@ function project(language, data) {
     return invalid
   const path = publicPath(data.path)
   if (refused) {
-    if (reason === 'torque_without_value') {
-      const items = data.items.map(item => source(item, true)).filter(Boolean)
-      return {state: 'refused', reason, items, path}
-    }
     // A hazardous request can carry both a general standard and a separately cited report.
     if (path?.safety.some(row => row.reason === 'unsafe_request')) {
       const items = data.items.map(item => source(item, false))
         .filter(item => item?.kind === 'standard' || item?.kind === 'case')
       const text = typeof data.text === 'string' ? data.text : ''
       return {state: 'refused', reason, items, text, path}
+    }
+    if (reason === 'torque_without_value') {
+      const items = data.items.map(item => source(item, true)).filter(Boolean)
+      return {state: 'refused', reason, items, path}
     }
     return {state: reason === 'no_safe_reference' ? 'empty' : 'refused', reason, path}
   }
