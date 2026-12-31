@@ -9,6 +9,8 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.requests import ClientDisconnect
 
+from webdemo.worker import CLIENT_HEADER
+
 _ENDPOINT = "http://127.0.0.1:41761/v1/real"
 _NO_STORE = {"Cache-Control": "no-store"}
 _JSON = re.compile(r'application/json(?:\s*;\s*charset\s*=\s*(?:"utf-8"|utf-8))?', re.IGNORECASE)
@@ -33,7 +35,7 @@ async def real_question(request: Request) -> JSONResponse:
         return _reject(503, "source_unavailable")
     try:
         peer = ipaddress.ip_address(request.client.host)
-        headers = {"Content-Type": "application/json", "X-M061-Client-IP": str(peer)}
+        headers = {"Content-Type": "application/json", CLIENT_HEADER: str(peer)}
         async with asyncio.timeout(3):
             body = bytearray()
             async for part in request.stream():

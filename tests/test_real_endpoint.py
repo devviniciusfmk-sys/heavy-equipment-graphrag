@@ -6,6 +6,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from webdemo.server import app
+from webdemo.worker import CLIENT_HEADER
 
 CLIENT = TestClient(app, client=("192.0.2.6", 1234))
 URL = "/v1/real"
@@ -31,7 +32,7 @@ def test_only_pass_the_body_and_actual_peer(
             content=BODY,
             headers={
                 "Content-Type": "application/json",
-                "X-M061-Client-IP": "192.0.2.99",
+                CLIENT_HEADER: "192.0.2.99",
                 "X-Forwarded-For": "192.0.2.98",
                 "Cookie": "id=2",
             },
@@ -39,7 +40,7 @@ def test_only_pass_the_body_and_actual_peer(
     assert calls == [
         (
             "http://127.0.0.1:41761/v1/real",
-            {"Content-Type": "application/json", "X-M061-Client-IP": "192.0.2.6"},
+            {"Content-Type": "application/json", CLIENT_HEADER: "192.0.2.6"},
             BODY,
         )
     ]
@@ -88,3 +89,11 @@ def test_fail_closed_without_a_retry(monkeypatch: pytest.MonkeyPatch, failure: s
     assert response.status_code == 503
     assert response.json() == {"status": "rejected", "reason": "source_unavailable"}
     assert "location" not in response.headers
+
+
+def test_worker_rejects_the_site_checkout() -> None:
+    from webdemo.server import ROOT
+    from webdemo.worker import worker_command
+
+    with pytest.raises(ValueError, match="worker"):
+        worker_command(ROOT, "start")
