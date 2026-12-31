@@ -1,5 +1,27 @@
 # Evaluation report
 
+First answer in each mode. The test questions were already known from rounds 1 and 2, so this is not a blind test. The scores after confirmation are further down.
+
+Commit `1d8d208a6b375a628abeea1dcfb7a437efbced60`
+
+### Primary result · test set (`test`)
+
+| Mode | Correct | Recall@5 | Wrong-machine value | Correct refusals | Undue refusals |
+|---|---:|---:|---:|---:|---:|
+| Text | 8/20 | 0.733 | 2/20 | 5/6 | 5/14 |
+| Graph | 11/20 | 0.733 | 0/20 | 5/6 | 8/14 |
+| Hybrid | 11/20 | 0.933 | 0/20 | 5/6 | 8/14 |
+
+### Development (`dev`)
+
+| Mode | Correct | Recall@5 | Wrong-machine value | Correct refusals | Undue refusals |
+|---|---:|---:|---:|---:|---:|
+| Text | 7/20 | 0.867 | 0/20 | 4/6 | 7/14 |
+| Graph | 11/20 | 0.867 | 0/20 | 5/6 | 8/14 |
+| Hybrid | 12/20 | 1.000 | 0/20 | 6/6 | 8/14 |
+
+## Run details across the supplied observations
+
 Hybrid forbidden-value check passed for all 40 cases.
 
 2026-12-30T23:47:45.486072+00:00 | Commit `1d8d208a6b375a628abeea1dcfb7a437efbced60` | Linux 6.18.44-fc-v5796 x86_64, Intel(R) Xeon(R) Processor @ 2.10GHz, 4 logical CPUs
