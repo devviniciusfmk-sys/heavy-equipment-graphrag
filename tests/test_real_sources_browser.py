@@ -32,6 +32,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -671,8 +672,16 @@ def test_all_cases_stay_behind_show_all(browser: Any, url: str) -> None:
     page.close()
 
 
-def item_label(item: dict[str, Any]) -> str:
-    label = item.get("title") or item.get("date") or item.get("citation")
+def item_label(item: dict[str, Any], lang: str = "en") -> str:
+    if item.get("date"):
+        day = date.fromisoformat(item["date"])
+        if lang == "pt":
+            return day.strftime("%d/%m/%Y")
+        months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        month = months[day.month - 1]
+        return f"{month} {day.day}, {day.year}"
+    label = item.get("title") or item.get("citation")
     assert isinstance(label, str) and label
     return label
 
@@ -743,7 +752,7 @@ def test_long_list_opens_and_closes_from_the_keyboard(
     ask(page, "real", question, payload)
     items = payload["items"]
     assert isinstance(items, list)
-    labels = [item_label(item) for item in items]
+    labels = [item_label(item, lang) for item in items]
     assert len(labels) == count
     assert_visible_labels(page, labels[:3])
     assert labels[3] not in "\n".join(visible_item_text(page))
@@ -919,22 +928,25 @@ def test_unsafe_real_keeps_the_cited_source_and_hides_a_procedure(
     shown = result.inner_text()
     assert "no_safe_reference" not in shown
     assert page.locator("#source-result h2").inner_text().strip()
-    assert payload["text"] in shown
+    report = payload["items"][1]
+    label = item_label(report, lang)
+    warning = payload["text"].replace(report["date"], label)
+    assert warning in shown
     assert result.locator("article.item").count() == 2
     titles = result.locator("article.item h3").all_inner_texts()
     assert titles[0] == payload["items"][0]["citation"]
-    assert payload["items"][1]["date"] in titles[1]
+    assert label in titles[1]
     assert payload["items"][1]["cited_rule"] not in titles[1]
     assert payload["items"][1]["cited_rule"] in result.locator("article.item").nth(1).inner_text()
     panel = result.locator(".state").bounding_box()
     assert result.locator(".trail").bounding_box()["y"] >= panel["y"] + panel["height"] - 1
     assert "CITES" not in shown
     edge = page.locator("[data-step=graph]")
-    assert payload["items"][1]["date"] in edge.inner_text()
+    assert label in edge.inner_text()
     assert payload["items"][1]["cited_rule"] in edge.inner_text()
     assert payload["items"][0]["citation"] in shown
     banner = page.locator("[data-safety-notice]")
-    assert payload["text"] in banner.inner_text()
+    assert warning in banner.inner_text()
     assert "unsafe_request" not in shown and "source_selection" not in shown
     assert banner.evaluate(
         "el => el.getBoundingClientRect().bottom <= document.querySelector('.state').getBoundingClientRect().top"
@@ -1711,4 +1723,25 @@ def test_other_rejections_remain_errors(
     ask(page, "real", "M9 track adjuster cylinder", error, status=status)
     assert page.locator("#source-result").get_attribute("data-state") == "error"
     assert "manual text" not in result_text(page)
+    page.close()
+
+
+@pytest.mark.parametrize("width", [360, 1440])
+@pytest.mark.parametrize(
+    ("lang", "title"), [("pt", "Acidente em 13/11/2010"), ("en", "Incident on Nov 13, 2010")]
+)
+def test_local_incident_date_in_card_graph_and_report(
+    browser: Any, url: str, lang: str, title: str, width: int
+) -> None:
+    page = open_source(browser, url, lang, width)
+    data = response_copy(contract_case("incident"))
+    data["language"] = lang
+    ask(page, "real", "MSHA", data)
+    box = page.locator("#source-result")
+    assert box.locator("article.item h3").inner_text() == title
+    assert "2010-11-13" not in box.inner_text()
+    label = item_label(data["items"][0], lang)
+    assert label in box.locator("[data-step=graph]").inner_text()
+    assert label in box.locator("[data-step=source]").first.inner_text()
+    assert box.locator("article.item a").first.get_attribute("href") == data["items"][0]["link"]
     page.close()

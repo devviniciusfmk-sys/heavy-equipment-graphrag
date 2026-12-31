@@ -2,7 +2,7 @@
 import { $, h, onLanguage, page, t, translate } from './base.js'
 import { createClient, validateQuestion } from './real-api.js'
 
-import { sourceMap } from './real-map.js'
+import { reportDates, sourceMap } from './real-map.js'
 
 const COPY = {
   manual_text: ['Manual summaries and sources', 'Resumos e fontes do manual',
@@ -216,7 +216,7 @@ function meta(item) {
 
 function itemArticle(item, lead, number) {
   const title = item.kind === 'case'
-    ? t('Incident on ', 'Acidente em ') + item.date
+    ? t('Incident on ', 'Acidente em ') + reportDates(item.date)
     : line(item.title) || line(item.citation)
   const text = summary(item.text)
   const repeated = text && (text === lead || lead.startsWith(text.replace(/\.$/, '') + ' (p'))
@@ -258,7 +258,7 @@ function pathTrail(view) {
   const links = sources.map(({page, link}, index) => {
     const report = items.find(item => item.kind === 'case' && item.link === link)
     const label = page ? t('Page ', 'Página ') + page
-      : report ? t('Report ', 'Relatório ') + report.date
+      : report ? t('Report ', 'Relatório ') + reportDates(report.date)
       : ecfrHost(link) ? t('Federal rule', 'Norma federal')
       : t('Source ', 'Fonte ') + (index + 1)
     const anchor = external(link, label, 'map-link')
@@ -360,7 +360,7 @@ function render(view) {
   const copyKey = torque?.length === 0 ? 'torque_without_page' : reason
   if (hazard || view.safety?.length) {
     const rule = hazard && view.items.find(item => item.kind === 'standard')
-    const refusalText = hazard ? summary(view.text) || pair('unsafe_request').title : ''
+    const refusalText = hazard ? reportDates(summary(view.text)) || pair('unsafe_request').title : ''
     const openRule = url => external(url, t('Read the rule', 'Ler a norma'), 'notice-link')
     nodes.push(h('section', { 'data-safety-notice': '', 'data-step': 'safety', role: 'note' },
       h('strong', {}, t('Safety', 'Segurança')),

@@ -1,6 +1,17 @@
 // Each branch corresponds to one relationship. The input and sources are context.
 import { h, t } from './base.js'
 
+// Calendar dates in incident reports have no local time or time zone.
+export function reportDates(text) {
+  return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, iso => {
+    const day = new Date(iso + 'T00:00:00Z')
+    if (Number.isNaN(day.getTime()) || !day.toISOString().startsWith(iso)) return iso
+    return day.toLocaleDateString(t('en-US', 'pt-BR'), {
+      timeZone: 'UTC', month: t('short', '2-digit'), day: t('numeric', '2-digit'), year: 'numeric'
+    })
+  })
+}
+
 function caption(relation) {
   switch (relation) {
     case 'SECTION': return t('Machine', 'Máquina')
@@ -64,7 +75,7 @@ export function sourceMap(path, items) {
     const {section, relation} = edges[0]
     if (edges.length === 1 && relation === 'CITES') {
       return h('div', {class: 'citation', 'data-step': 'graph'},
-        h('strong', {}, display(center)), h('span', {}, t('cites', 'cita')),
+        h('strong', {}, reportDates(display(center))), h('span', {}, t('cites', 'cita')),
         h('strong', {}, display(edges[0].target)))
     }
     const index = items.findIndex(item => item.section_id === section && item.title === center)
