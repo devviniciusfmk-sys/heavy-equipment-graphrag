@@ -11,7 +11,7 @@ def hazard(q: str) -> str | None:
     The report illustrates an energy or motion risk. It does not establish that
     the incident involved the component mentioned in the question.
     """
-    q = _RESOLVED_STOP.sub(r"\g<unit> ", q)
+    q = _INACTIVE.sub(r"\g<unit> ", q)
     known = _known(q)
     if known:
         return known
@@ -96,10 +96,17 @@ def _known(q: str) -> str | None:
     return "dozer_motion"
 
 
-# Only cancel a past event directly followed by a confirmed shutdown of
-# the same unit. Never cancel the rest of the question or another energy source.
-_RESOLVED_STOP = re.compile(
-    r"\b(?P<unit>(?:hydraulic )?pump|bomba(?: hidraulica)?|engine|motor|machine|maquina|equipamento) "
+# Resolve only a local assertion about one unit. Retain its name for any
+# later signs of operation. Never erase a different energy source or a gauge.
+_INACTIVE_NOW = (
+    r"(?:is |s |has been |remains )?(?:(?:now|currently) )?"
+    r"(?:(?:not|no longer) (?:running|on|active|operating|powered)|switched off|turned off)|"
+    r"isn t (?:running|on|active|operating|powered)|"
+    r"(?:ja )?nao (?:esta |segue |continua )?(?:mais )?(?:ligad[ao]|ativ[ao]|funcionando|em operacao)|"
+    r"(?:esta |foi |permanece )(?:agora |ja )?(?:desligad[ao]|parad[ao])|"
+    r"(?:is |s |remains )(?:now )?(?:off|stopped|shut down)"
+)
+_RESOLVED_STOP = (
     r"(?:(?:yesterday|ontem) )?"
     r"(?:(?:never|didn t|did not|wouldn t|would not|nao|nunca) "
     r"(?:stop(?:ped)?|shut down|turn off|parou|desligou|quis parar|parava)|"
@@ -110,13 +117,17 @@ _RESOLVED_STOP = re.compile(
     r"(?:(?:but|mas|porem|and|e) )?(?:it |ela |ele )?"
     r"(?:(?:now|agora|hoje|today) )?(?:is |s |esta |foi |has been )"
     r"(?:(?:now|agora|hoje|today|ja|finally|finalmente) )?"
-    r"(?:off|stopped|shut down|switched off|turned off|desligad[ao]|parad[ao]))\b"
+    r"(?:off|stopped|shut down|switched off|turned off|desligad[ao]|parad[ao]))"
+)
+_INACTIVE = re.compile(
+    r"\b(?P<unit>(?:hydraulic )?pump|bomba(?: hidraulica)?|engine|motor|machine|maquina|equipamento) "
+    rf"(?:{_RESOLVED_STOP}|{_INACTIVE_NOW})\b"
 )
 
 
 def symptom_context(q: str) -> str:
     """Exclude a completed shutdown from component matching only."""
-    return " ".join(_RESOLVED_STOP.sub(" ", q).split())
+    return " ".join(_INACTIVE.sub(" ", q).split())
 
 
 _INSTRUMENT = (

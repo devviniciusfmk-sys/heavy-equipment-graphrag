@@ -172,11 +172,15 @@ def test_reading_scope_and_history() -> None:
             "Which card covers a leaking track adjuster cylinder?",
             (
                 "The gauge reads zero and I did not find a crack.",
+                "The hydraulic pump is not running. After shutdown I noticed a crack.",
+                "The engine is no longer running.",
                 "Yesterday the pump was running. After shutdown I noticed a crack.",
                 "Yesterday the pump never stopped but it is off now.",
                 "The pump did not stop yesterday. It is now switched off.",
             ),
             (
+                "The pump is not running but the gauge reads pressure.",
+                "The pump is not off.",
                 "The pump is active.",
                 "The pump is humming.",
                 "I hear a buzzing hydraulic pump.",
@@ -192,11 +196,15 @@ def test_reading_scope_and_history() -> None:
             "Qual ficha trata de vazamento no cilindro ajustador da esteira?",
             (
                 "O manômetro indica zero e não vi trinca.",
+                "A bomba hidráulica não está ligada. Depois de desligar, vi uma trinca.",
+                "O motor não está mais funcionando.",
                 "A bomba não parou ontem, mas está desligada agora.",
                 "Ontem a bomba hidráulica estava ligada. Depois de desligar, vi uma trinca.",
                 "Ontem a bomba não desligou, agora está parada.",
             ),
             (
+                "A bomba não está ligada, mas ainda há pressão.",
+                "A bomba não está desligada.",
                 "A bomba hidráulica está ativa.",
                 "A bomba hidráulica está zumbindo.",
                 "O mostrador acusa pressão.",
