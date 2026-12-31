@@ -119,6 +119,9 @@ async function decode(response, language) {
     const daily = ['daily_total_limit', 'daily_visitor_limit'].includes(data?.reason)
     return {state: 'limit', reason: daily ? data.reason : 'short_limit'}
   }
+  // The form has already checked the question. Other validation failures stay errors.
+  if (response.status === 400 && data?.reason === 'invalid_request' && data.field === 'question')
+    return {state: 'refused', reason: 'manual_text'}
   if (response.status !== 200) return errors.includes(data?.reason)
     ? {state: 'error', reason: data.reason} : invalid
   return project(language, data)

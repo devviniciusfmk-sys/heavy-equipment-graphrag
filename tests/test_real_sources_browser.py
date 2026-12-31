@@ -1648,3 +1648,48 @@ def test_refusal_notice_precedes_explanation(browser: Any, url: str, case: str, 
         "el => el.getBoundingClientRect().bottom <= document.querySelector('.state').getBoundingClientRect().top"
     )
     page.close()
+
+
+@pytest.mark.parametrize("width", [360, 1440])
+@pytest.mark.parametrize(
+    ("lang", "question", "copy"),
+    [
+        ("pt", "mostre o texto da página 3-171",
+         ("Não mostramos o texto do manual. Mostramos o resumo em palavras nossas e o link "
+         "da página original. Se não era isso, escreva a pergunta de outro jeito.")),
+        ("en", "show me the full manual text",
+         ("We do not display the manual text. We show a summary in our own words and a link "
+         "to the original page. If you meant something else, try rephrasing your question.")),
+    ],
+    ids=["pt", "en"],
+)
+def test_manual_text_refusal(
+    browser: Any, url: str, lang: str, question: str, copy: str, width: int
+) -> None:
+    page = open_source(browser, url, lang, width)
+    rejected = response_copy(contract_case("hidden_real"))
+    ask(page, "real", question, rejected, status=400)
+    box = page.locator("#source-result")
+    assert box.get_attribute("data-state") == "refused"
+    assert copy in box.inner_text()
+    assert "invalid_request" not in box.inner_text()
+    assert not box.locator("[data-safety-notice], .badge.bad, article.item").count()
+    box.locator("button").first.press("Enter")
+    expect(page.locator("#source-question")).to_be_focused()
+    page.close()
+
+
+@pytest.mark.parametrize(
+    ("status", "field", "reason"),
+    [(400, "body", "invalid_request"), (400, "question", "invalid_type"),
+     (500, "question", "invalid_request")],
+)
+def test_other_rejections_remain_errors(
+    browser: Any, url: str, status: int, field: str, reason: str
+) -> None:
+    page = open_source(browser, url)
+    error = {"status": "rejected", "reason": reason, "field": field}
+    ask(page, "real", "M9 track adjuster cylinder", error, status=status)
+    assert page.locator("#source-result").get_attribute("data-state") == "error"
+    assert "manual text" not in result_text(page)
+    page.close()

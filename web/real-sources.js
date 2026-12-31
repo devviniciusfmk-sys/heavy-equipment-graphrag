@@ -5,6 +5,9 @@ import { createClient, validateQuestion } from './real-api.js'
 import { sourceMap } from './real-map.js'
 
 const COPY = {
+  manual_text: ['Manual summaries and sources', 'Resumos e fontes do manual',
+    'We do not display the manual text. We show a summary in our own words and a link to the original page. If you meant something else, try rephrasing your question.',
+    'Não mostramos o texto do manual. Mostramos o resumo em palavras nossas e o link da página original. Se não era isso, escreva a pergunta de outro jeito.'],
   no_safe_reference: ['No approved source answers this', 'Nenhuma fonte aprovada responde isso',
     'Try a specific component and symptom, a rule or a dated MSHA case.',
     'Informe um componente e um sintoma, uma norma ou a data de um caso da MSHA.'],
