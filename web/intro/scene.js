@@ -78,7 +78,7 @@ function materials(name,node){
       opacity:.15,depthWrite:false,side:T.FrontSide})
     o.material=normal
     o.userData.original=normal.color.clone()
-    pieces.push({o,normal,ghost,inside,drive,amber:src.name.startsWith('amber.')})
+    pieces.push({o,normal,ghost,inside,drive,paint,amber:src.name.startsWith('amber.')})
   })
 }
 export async function initialize(stage, data, context) {
@@ -142,7 +142,7 @@ function position(n,t){
   upper.position.y=n===6?.026*Math.sin(t*pi*28)*(1-.8*span(t,.64,1)):0
   upper.position.x=n===6?.018*Math.sin(t*pi*22):0
   const fault=n===1?span(t,.12,.32)*(.85+.15*Math.cos(t*pi*8)):opening
-  for(const {o,normal,ghost,inside,drive,amber} of pieces){
+  for(const {o,normal,ghost,inside,drive,paint,amber} of pieces){
     o.visible=true;o.material=normal
     normal.color.copy(o.userData.original)
     // A refusal must not identify a part, even through the GLB's amber boom decal.
