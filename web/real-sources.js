@@ -2,6 +2,8 @@
 import { $, h, onLanguage, page, t, translate } from './base.js'
 import { createClient, validateQuestion } from './real-api.js'
 
+import { sourceMap } from './real-map.js'
+
 const COPY = {
   no_safe_reference: ['No approved source answers this', 'Nenhuma fonte aprovada responde isso',
     'Try a specific component and symptom, a rule or a dated MSHA case.',
@@ -205,14 +207,14 @@ function meta(item) {
   return bits.length ? h('p', { class: 'itemmeta' }, bits) : null
 }
 
-function itemArticle(item, lead) {
+function itemArticle(item, lead, number) {
   const title = line(item.title) || line(item.citation) || line(item.cited_rule)
   const text = summary(item.text)
   const repeated = text && (text === lead || lead.startsWith(text.replace(/\.$/, '') + ' (p'))
   const kind = item.kind === 'standard'
     ? t('Rule', 'Norma')
     : item.kind === 'case' ? t('MSHA case', 'Caso da MSHA') : t('M9 card', 'Ficha do M9')
-  const detail = line(item.section_id)
+  const index = item.kind === 'card' && number ? ' ' + number : ''
   const standardLabel = ecfrHost(item.link)
     ? t('Open the rule (eCFR)', 'Abrir a norma (eCFR)')
     : t('Open the original', 'Abrir o original')
@@ -223,8 +225,9 @@ function itemArticle(item, lead) {
       : t('Open the original page', 'Abrir a página original'), 'orig'),
     external(item.scope_link, t('Open the scope', 'Abrir a abrangência'), 'orig'))
   return h('article', { class: 'item' },
-    h('p', { class: 'kind' }, h('span', {}, kind), detail ? h('span', { class: 'tag rule' }, detail) : null),
-    title ? h('p', { class: 'itemtitle' }, title) : null,
+    h('p', { class: 'kind' }, kind + index),
+    title ? h('h3', { class: 'itemtitle' }, title) : null,
+    lead ? h('p', { class: 'lead' }, lead) : null,
     !repeated && text ? h('p', { class: 'itemtext' }, text) : null,
     meta(item),
     links)
@@ -237,63 +240,27 @@ function localQuestion() {
     asked)
 }
 
-function step(kind, label, title, detail) {
-  return h('li', { 'data-step': kind },
-    h('span', { class: 'sl' }, label),
-    h('span', { class: 'st' }, title, detail ? h('small', {}, detail) : null))
-}
-
-function pathPage(value) {
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) return String(value)
-  return line(value)
-}
-
-function graphStep(edge) {
-  if (!edge || typeof edge !== 'object') return null
-  const source = line(edge.source)
-  const relation = line(edge.relation)
-  const target = line(edge.target)
-  const section = line(edge.section)
-  if (!source || !relation || !target || !section) return null
-  return h('li', { 'data-step': 'graph' },
-    h('span', { class: 'sl' }, t('Link', 'Ligação')),
-    h('span', { class: 'st' }, source, '\n', relation, '\n', target, '\n', section))
-}
-
-function pathTrail(path) {
-  if (!path || typeof path !== 'object' || Array.isArray(path)) return null
-  const steps = []
-  const machine = path.machine
-  if (machine && typeof machine === 'object') {
-    const model = line(machine.model)
-    const serial = Number.isInteger(machine.serial) && machine.serial > 0 ? String(machine.serial) : ''
-    if (model || serial) steps.push(step('machine', t('Machine', 'Máquina'), [model, serial].filter(Boolean).join(' · ')))
-  }
-  for (const row of Array.isArray(path.sections) ? path.sections : []) {
-    if (!row || typeof row !== 'object') continue
-    const id = line(row.id)
-    const title = line(row.title)
-    if (id || title) steps.push(step('sections', t('Section', 'Seção'), [id, title].filter(Boolean).join(' · ')))
-  }
-  for (const edge of Array.isArray(path.edges) ? path.edges : []) {
-    const row = graphStep(edge)
-    if (row) steps.push(row)
-  }
-  for (const src of Array.isArray(path.sources) ? path.sources : []) {
-    if (!src || typeof src !== 'object') continue
-    const page = pathPage(src.page)
-    const href = httpsHref(src.link)
-    if (!page && !href) continue
-    const row = step('source', t('Source', 'Fonte'), page ? t('Page ', 'Página ') + page : t('Source', 'Fonte'))
-    if (href) row.querySelector('.st').append(external(href, t('Open the page', 'Abrir a página'), 'orig'))
-    steps.push(row)
-  }
-  if (!steps.length) return null
-  const count = steps.length === 1 ? t('1 step', '1 passo') : t(steps.length + ' steps', steps.length + ' passos')
-  return h('aside', { class: 'trail' },
-    h('h3', {}, t('Path of the answer', 'Caminho da resposta') + ' · ' + count),
-    h('ol', { class: 'tsteps' }, steps),
-    h('p', { class: 'note' }, t('Only a step the API returned is shown.', 'Só aparece o passo que a API devolveu.')))
+function pathTrail(view) {
+  const {path, items} = view
+  if (!path) return null
+  const diagrams = sourceMap(path, items)
+  const sources = path.sources.filter(src => !view.safety.some(rule => rule.url === src.link))
+  if (!diagrams.length && !sources.length) return null
+  const links = sources.map(({page, link}, index) => {
+    const report = items.find(item => item.kind === 'case' && item.link === link)
+    const label = page ? t('Page ', 'Página ') + page
+      : report ? t('Report ', 'Relatório ') + report.date
+      : ecfrHost(link) ? t('Federal rule', 'Norma federal')
+      : t('Source ', 'Fonte ') + (index + 1)
+    const anchor = external(link, label, 'map-link')
+    anchor.dataset.step = 'source'
+    return anchor
+  })
+  return h('aside', {class: 'trail'},
+    diagrams.length ? localQuestion() : null,
+    ...diagrams,
+    links.length ? h('div', {class: 'map-end'},
+      h('h3', {}, t('Original sources', 'Fontes originais')), links) : null)
 }
 
 function related(item) {
@@ -332,7 +299,8 @@ function loadingView() {
 }
 
 function answerItems(items, lead = '') {
-  const articles = items.map(item => itemArticle(item, lead))
+  const articles = items.map((item, i) => itemArticle(item,
+    i === 0 ? lead : '', items.length > 1 ? i + 1 : 0))
   if (articles.length <= 3) return articles
   const extra = h('div', { id: 'source-items', hidden: '' }, articles.slice(3))
   const label = t('Show all', 'Ver tudo') + ' (' + articles.length + ')'
@@ -358,8 +326,7 @@ function answerView(view) {
   return h('div', { class: 'resgrid' },
     h('section', { class: 'items' },
       h('h2', {}, t('Answer', 'Resposta')),
-      localQuestion(),
-      lead ? h('p', { class: 'lead' }, lead) : null,
+      view.path?.edges.length ? null : localQuestion(),
       answerItems(items, lead)))
 }
 
@@ -403,7 +370,7 @@ function render(view) {
     const info = pair('unsafe_request')
     label = info.title
     nodes.push(panel('warn', BLOCK, label, '', info.body,
-      h('div', {}, localQuestion(), answerItems(view.items)), [editButton(t('Edit the question', 'Editar a pergunta'))]))
+      h('div', {}, view.path?.edges.length ? null : localQuestion(), answerItems(view.items)), [editButton(t('Edit the question', 'Editar a pergunta'))]))
   } else if (reason === 'torque_without_value') {
     const items = (Array.isArray(view.items) ? view.items : []).filter(item => item && typeof item === 'object')
     const withPage = items.filter(item => line(item.page) || httpsHref(item.link))
@@ -411,7 +378,7 @@ function render(view) {
     label = info.title
     nodes.push(panel('warn', BLOCK, info.title,
       t('Reason: the sources have no torque value', 'Motivo: as fontes não têm valor de torque'),
-      info.body, h('div', {}, localQuestion(), withPage.map(related)),
+      info.body, h('div', {}, view.path?.edges.length ? null : localQuestion(), withPage.map(related)),
       withPage.length ? [] : [editButton(t('Add more detail', 'Acrescentar mais detalhes'))]))
   } else {
     const key = COPY[reason] ? reason : state === 'offline' ? 'network_error' : 'send_failed'
@@ -427,7 +394,7 @@ function render(view) {
     const outside = state === 'empty' || state === 'refused' ? localQuestion() : null
     nodes.push(panel(kind, mark, info.title, '', refusal ? '' : info.body, outside, actions))
   }
-  if (withPath) nodes.push(pathTrail(view?.path))
+  if (withPath) nodes.push(pathTrail(view))
   box.setAttribute('aria-label', label)
   box.replaceChildren(...nodes.filter(Boolean))
   $('source-submit').setAttribute('aria-disabled', String(state === 'loading' || $('source-field').classList.contains('over')))

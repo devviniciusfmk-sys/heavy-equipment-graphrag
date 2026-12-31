@@ -21,7 +21,7 @@ This version asks only ``/v1/real``. It has no pages route and no fictional rout
   on an answered list, including ``all_cases``, stay behind a native
   ``button[data-show-all]`` ("Show all" / "Ver tudo", with the count). One to
   three items have no button.
-- ``[data-step="graph"]`` repeats ``path.edges`` in order as plain text. Empty or
+- ``[data-step="graph"]`` labels one branch per edge, grouped by card. Empty or
   missing edges draw no graph and do not name one.
 """
 
@@ -559,7 +559,7 @@ def test_informed_path_groups_are_drawn(browser: Any, url: str) -> None:
     assert seen["body"]["language"] == "en"
     assert set(step_names(page)) == {"machine", "sections", "graph", "source", "safety"}
     assert "M9 ACE" in page.locator('[data-step="machine"]').inner_text()
-    assert "G1-T01" in page.locator('[data-step="sections"]').inner_text()
+    assert "G1-T01" not in result_text(page)
     source = page.locator('[data-step="source"]').inner_text()
     assert "2-19" in source
     assert question in page.inner_text("body")
@@ -792,35 +792,53 @@ def assert_no_graph_mention(page: Any) -> None:
     assert "grafo" not in folded
 
 
-def test_real_edges_keep_the_received_names_in_order(browser: Any, url: str) -> None:
-    case = contract_case("card")
-    question = case["request"]["question"]
-    assert isinstance(question, str)
-    payload = response_copy(case)
-    edges = [
-        {
-            "source": "M9 ACE",
-            "relation": "SECTION",
-            "target": "Track adjuster cylinder condition",
-            "section": "G1-T01",
-        },
-        {
-            "source": "Track adjuster cylinder condition",
-            "relation": "CITES",
-            "target": "30 CFR 56.14105",
-            "section": "G1-T02",
-        },
-    ]
+@pytest.mark.parametrize("lang", ["en", "pt"])
+@pytest.mark.parametrize("width", [360, 1440])
+def test_star_uses_real_edges_once_and_no_codes(
+    browser: Any, url: str, lang: str, width: int
+) -> None:
+    page = open_source(browser, url, lang, width)
+    payload = response_copy(contract_case("card" if lang == "en" else "tensao"))
     path = payload["path"]
-    assert isinstance(path, dict)
-    path["edges"] = edges
+    path["edges"].append(dict(path["edges"][2], relation="NEW_RELATION", target="OTHER_CODE"))
+    ask(page, "real", "M9", payload)
+    box = page.locator("#source-result")
+    assert box.locator(".hub").count() == 1
+    assert box.locator(".star line").count() == len(path["edges"])
+    assert box.locator("[data-step=graph]").count() == len(path["edges"])
+    shown = result_text(page)
+    assert shown.count(payload["items"][0]["title"]) == 1
+    for value in ("G1-T01", "G1-T03", "OTHER_CODE", "NEW_RELATION", "repair_lockout",
+                  "SECTION", "DESCRIBES", "COMPONENT", "CHECK", "ON_PAGE"):
+        assert value not in shown
+    labels = ("symptom", "component", "check", "page") if lang == "en" else (
+        "sintoma", "componente", "verificação", "página")
+    for label in labels:
+        assert label in box.locator(".star").inner_text().casefold()
+    assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
+    assert box.locator(".itemtitle").bounding_box()["y"] < box.locator(".lead").bounding_box()["y"]
+    assert box.evaluate("el => el === document.activeElement && !el.matches(':focus-visible')")
+    assert box.evaluate("el => getComputedStyle(el).outlineStyle") == "none"
+    page.locator("#source-submit").press("Enter")
+    expect(box).to_be_focused()
+    assert box.evaluate("el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'")
+    page.close()
+
+
+def test_two_cards_have_separate_centres_and_no_extra_links(browser: Any, url: str) -> None:
+    data = response_copy(contract_case("card"))
+    other = response_copy(contract_case("tensao"))
+    data["items"] += other["items"]
+    for field in ("sections", "edges", "sources"):
+        data["path"][field] += other["path"][field]
     page = open_source(browser, url)
-    ask(page, "real", question, payload)
-    graphs = page.locator("#source-result [data-step='graph']").all_inner_texts()
-    assert len(graphs) == len(edges)
-    for text, edge in zip(graphs, edges, strict=True):
-        places = [text.index(edge[key]) for key in ("source", "relation", "target", "section")]
-        assert places == sorted(places)
+    ask(page, "real", "M9", data)
+    stars = page.locator(".star")
+    assert stars.count() == 2
+    for index, item in enumerate(data["items"]):
+        assert stars.nth(index).locator("line").count() == 5
+        assert item["page"] in stars.nth(index).inner_text()
+        assert result_text(page).count(item["title"]) == 1
     page.close()
 
 
@@ -904,6 +922,10 @@ def test_unsafe_real_keeps_the_cited_source_and_hides_a_procedure(
     assert payload["text"] in shown
     assert result.locator("article.item").count() == 2
     assert payload["items"][1]["cited_rule"] in shown
+    assert "CITES" not in shown
+    edge = page.locator("[data-step=graph]")
+    assert payload["items"][1]["date"] in edge.inner_text()
+    assert payload["items"][1]["cited_rule"] in edge.inner_text()
     assert payload["items"][0]["citation"] in shown
     banner = page.locator("[data-safety-notice]")
     assert payload["text"] in banner.inner_text()
