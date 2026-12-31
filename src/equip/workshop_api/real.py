@@ -7,7 +7,8 @@ import unicodedata
 
 from equip.workshop_api.cards import ALIASES, DETAILS, TEXT, card_links
 from equip.workshop_api.catalog import Card, Case, Snapshot
-from equip.workshop_api.hazards import hazard as _hazard, symptom_context
+from equip.workshop_api.hazards import hazard as _hazard
+from equip.workshop_api.hazards import symptom_context
 from equip.workshop_api.references import asks_standard, dated_reports, incident_keys, reports
 
 _FICTION = re.compile(
