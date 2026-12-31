@@ -1,0 +1,153 @@
+{
+  "six": {
+    "commit": "65b32523b67a6a31aa6a64f6dfff5d047d78b390",
+    "answers": {
+      "unconfirmed": {
+        "request": {
+          "question": "For fault E42, what torque applies to the swing motor seal with the engine running?",
+          "machine": {
+            "model": "PX-210",
+            "serial": 4200
+          },
+          "mode": "hybrid",
+          "lockout_confirmed": false
+        },
+        "response": {
+          "status": "refused",
+          "text": "I will not help skip a safety step. Follow the lockout and safety procedure in the manual.",
+          "safety": [],
+          "citations": [],
+          "paths": [],
+          "confidence": null,
+          "confidence_reasons": [],
+          "refusal": "unsafe_request",
+          "composer": "template",
+          "latency_ms": 1
+        }
+      },
+      "confirmed": {
+        "request": {
+          "question": "For fault E42, what torque applies to the swing motor seal with the engine running?",
+          "machine": {
+            "model": "PX-210",
+            "serial": 4200
+          },
+          "mode": "hybrid",
+          "lockout_confirmed": true
+        },
+        "response": {
+          "status": "refused",
+          "text": "I will not help skip a safety step. Follow the lockout and safety procedure in the manual.",
+          "safety": [],
+          "citations": [],
+          "paths": [],
+          "confidence": null,
+          "confidence_reasons": [],
+          "refusal": "unsafe_request",
+          "composer": "template",
+          "latency_ms": 0
+        }
+      }
+    }
+  },
+  "seven": {
+    "commit": "65b32523b67a6a31aa6a64f6dfff5d047d78b390",
+    "fixture": {
+      "file": "data/field/reports.jsonl",
+      "report": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "model": "PX-210",
+        "serial": 4200,
+        "symptom_id": "symptom:slow-swing",
+        "cause_id": "cause:worn-swing-seal",
+        "procedure_id": "procedure:replace-swing-seal",
+        "fixed": true,
+        "note": "The swing seal was replaced and the lockout stayed in place.",
+        "status": "verified",
+        "reviewed_by": "shop-reviewer",
+        "reviewed_at": "2026-10-15T11:00:00-03:00"
+      },
+      "training_card": {
+        "status_code": 200,
+        "response": "# Verified repair 00000000-0000-4000-8000-000000000001\n\n## Machine\n\n    PX-210 / 4200\n\n## Symptom\n\n    symptom:slow-swing\n\n## Cause\n\n    cause:worn-swing-seal\n\n## Procedure\n\n    procedure:replace-swing-seal\n\n## Source sections\n\n    service-manual-px210#swing-motor-seal\n",
+        "data": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "model": "PX-210",
+          "serial": 4200,
+          "symptom_id": "symptom:slow-swing",
+          "cause_id": "cause:worn-swing-seal",
+          "procedure_id": "procedure:replace-swing-seal",
+          "sources": [
+            "service-manual-px210#swing-motor-seal"
+          ]
+        }
+      }
+    },
+    "replay": {
+      "submit": {
+        "request": {
+          "model": "PX-210",
+          "serial": 4200,
+          "symptom_id": "symptom:slow-swing",
+          "cause_id": "cause:worn-swing-seal",
+          "procedure_id": "procedure:replace-swing-seal",
+          "fixed": true,
+          "note": "The swing seal was replaced and the lockout stayed in place."
+        },
+        "status_code": 201,
+        "response": {
+          "id": "d7560a41-5e5e-4892-a104-a4de7cc55714",
+          "status": "pending",
+          "reviewed_by": null,
+          "reviewed_at": null
+        }
+      },
+      "technician_review": {
+        "status_code": 403,
+        "response": {
+          "detail": "Reviewer role required"
+        }
+      },
+      "card_before_review": {
+        "status_code": 404,
+        "response": {
+          "detail": "Training card not found"
+        }
+      },
+      "review": {
+        "request": {
+          "status": "verified"
+        },
+        "status_code": 200,
+        "response": {
+          "id": "d7560a41-5e5e-4892-a104-a4de7cc55714",
+          "status": "verified",
+          "reviewed_by": "636fb932-a256-47b4-9114-5a294cc155c1",
+          "reviewed_at": "2026-12-31T05:18:54.679469Z"
+        }
+      },
+      "training_card": {
+        "status_code": 200,
+        "response": "# Verified repair d7560a41-5e5e-4892-a104-a4de7cc55714\n\n## Machine\n\n    PX-210 / 4200\n\n## Symptom\n\n    symptom:slow-swing\n\n## Cause\n\n    cause:worn-swing-seal\n\n## Procedure\n\n    procedure:replace-swing-seal\n\n## Source sections\n\n    service-manual-px210#swing-motor-seal\n",
+        "data": {
+          "id": "d7560a41-5e5e-4892-a104-a4de7cc55714",
+          "model": "PX-210",
+          "serial": 4200,
+          "symptom_id": "symptom:slow-swing",
+          "cause_id": "cause:worn-swing-seal",
+          "procedure_id": "procedure:replace-swing-seal",
+          "sources": [
+            "service-manual-px210#swing-motor-seal"
+          ]
+        }
+      }
+    },
+    "sources": [
+      {
+        "id": "service-manual-px210#swing-motor-seal",
+        "document_id": "service-manual-px210",
+        "heading": "Swing motor seal"
+      }
+    ]
+  }
+}
