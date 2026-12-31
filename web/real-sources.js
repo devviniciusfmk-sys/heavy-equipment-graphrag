@@ -382,6 +382,11 @@ function render(view) {
   box.setAttribute('role', state === 'loading' || state === 'answered' ? 'status' : alerting ? 'alert' : 'region')
   box.setAttribute('aria-busy', String(state === 'loading'))
   const nodes = [strip()]
+  if (view.safety?.length) {
+    nodes.push(h('section', { 'data-safety-notice': '', role: 'note' },
+      h('strong', {}, t('Safety', 'Segurança')),
+      view.safety.map(text => h('p', {}, text))))
+  }
   const withPath = state === 'answered' || state === 'empty' || state === 'refused'
   let label = t('Result', 'Resultado')
   if (state === 'idle') nodes.push(idleView())

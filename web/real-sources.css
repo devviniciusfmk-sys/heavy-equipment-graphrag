@@ -207,3 +207,10 @@ body.realpage .tag{margin-left:0;white-space:nowrap}
  .realpage .index{margin-bottom:12px}
  .rq .count{font-size:.7rem}
 }
+
+[data-safety-notice]{
+ grid-column:1/-1;padding:14px 18px;color:var(--warn-ink);background:var(--warn-bg);
+ border-left:5px solid var(--warn-line);border-bottom:1px solid var(--warn-line);
+ overflow-wrap:anywhere;line-height:1.45
+}
+[data-safety-notice] strong{display:block;margin-bottom:4px}

@@ -51,8 +51,7 @@ function publicPath(path) {
     .filter(row => row && [row.source, row.relation, row.target, row.section].every(present))
     .map(({source, relation, target, section}) => ({source, relation, target, section}))
   const safety = list(path.safety)
-    .filter(row => ['no_torque_value', 'source_selection'].includes(row?.rule) &&
-      (refusals.includes(row.reason) || row.reason === 'unsafe_request'))
+    .filter(row => present(row?.rule) && present(row.reason))
     .map(({rule, reason}) => ({rule, reason}))
   const sources = []
   for (const row of list(path.sources)) {
@@ -72,6 +71,11 @@ function project(language, data) {
   if (data.origin !== 'real' || data.language !== language || !Array.isArray(data.items))
     return invalid
   const path = publicPath(data.path)
+  const safety = data.items.some(item => item?.kind === 'card')
+    ? list(path?.safety)
+      .filter(row => !['source_selection', 'no_torque_value'].includes(row.rule))
+      .map(({rule, reason}) => rule + ' · ' + reason)
+    : []
   if (refused) {
     // A hazardous request can carry both a general standard and a separately cited report.
     if (path?.safety.some(row => row.reason === 'unsafe_request')) {
@@ -82,13 +86,13 @@ function project(language, data) {
     }
     if (reason === 'torque_without_value') {
       const items = data.items.map(item => source(item, true)).filter(Boolean)
-      return {state: 'refused', reason, items, path}
+      return {state: 'refused', reason, items, path, safety}
     }
     return {state: reason === 'no_safe_reference' ? 'empty' : 'refused', reason, path}
   }
   const items = data.items.map(item => source(item, false))
   if (items.some(item => !item) || typeof data.text !== 'string') return invalid
-  return items.length ? {state: 'answered', text: data.text, items, path}
+  return items.length ? {state: 'answered', text: data.text, items, path, safety}
     : {state: 'empty', reason: 'no_safe_reference', path}
 }
 

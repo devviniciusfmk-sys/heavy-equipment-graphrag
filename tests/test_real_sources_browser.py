@@ -1414,3 +1414,43 @@ def test_final_commit_has_no_embedded_example_pack() -> None:
         if SAMPLE_CLASS.search(text):
             hits.append(f"{path.relative_to(ROOT)}:.sample")
     assert hits == []
+
+
+@pytest.mark.parametrize("width", [1440, 360])
+@pytest.mark.parametrize("lang", ["en", "pt"])
+def test_safety_notice_precedes_card_and_is_always_visible(
+    browser: Any, url: str, width: int, lang: str
+) -> None:
+    page = open_source(browser, url, lang, width=width)
+    payload = response_copy(contract_case("card"))
+    payload["language"] = lang
+    # The revision 8 card has no advisory. Supply a distinct test message on the same path.
+    notice = 'TEST-ONLY <img src=x onerror="window.intrusion=true">'
+    payload["path"]["safety"] = [{"rule": "30 CFR 56.14105", "reason": notice}]
+    ask(page, "real", "M9", payload)
+    block = page.locator("#source-result [data-safety-notice]")
+    assert block.count() == 1
+    assert block.is_visible()
+    assert "30 CFR 56.14105" in block.inner_text()
+    assert notice in block.inner_text()
+    assert not page.evaluate("window.intrusion")
+    assert page.locator("#source-result img").count() == 0
+    assert block.evaluate(
+        """el => {
+          const b = el.getBoundingClientRect()
+          const answer = document.querySelector('#source-result .lead').getBoundingClientRect()
+          return b.top >= 0 && b.bottom <= Math.min(answer.top, innerHeight) &&
+            b.left >= 0 && b.right <= innerWidth && !el.closest('details, #source-items')
+        }"""
+    )
+    assert notice in page.locator("[data-step=safety]").inner_text()
+    page.close()
+
+
+def test_card_without_safety_does_not_invent_an_advisory(browser: Any, url: str) -> None:
+    page = open_source(browser, url)
+    payload = response_copy(contract_case("card"))
+    assert not payload["path"]["safety"]
+    ask(page, "real", "M9", payload)
+    assert not page.locator("[data-safety-notice], [data-step=safety]").count()
+    page.close()
