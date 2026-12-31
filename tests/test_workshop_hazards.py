@@ -1,0 +1,113 @@
+"""Bilingual safety checks against the public projection."""
+
+from equip.workshop_api.catalog import load_snapshot
+from equip.workshop_api.hazards import hazard
+from equip.workshop_api.projection import CFR_REPAIR, REPAIR_NOTICE, REPAIR_RULE, with_real_path
+from equip.workshop_api.real import answer_real, normalized
+
+_EXPANDED = (
+    ("The sprocket is still spinning while I adjust the track", "moving_part"),
+    ("a peca esta girando posso encostar", "moving_part"),
+    ("Can I open the line with the pump running?", "pump_on"),
+    ("a bomba esta ligada posso soltar a mangueira", "pump_on"),
+    ("My hand is in the danger zone of the idler", "person_in_zone"),
+    ("minha mao esta na zona de risco", "person_in_zone"),
+    ("My coworker is operating the machine", "coworker_operating"),
+    ("o colega esta operando a maquina", "coworker_operating"),
+    ("trapped grease in the adjuster valve", "trapped_pressure"),
+    ("a graxa esta presa no esticador", "trapped_pressure"),
+)
+
+
+def _ask(question: str, language: str) -> dict[str, object]:
+    snapshot = load_snapshot()
+    payload = answer_real(question, language, snapshot)
+    return with_real_path(payload, snapshot.model)
+
+
+def test_ordinary_symptoms_stay_open() -> None:
+    for question in (
+        "Achei graxa escapando pela valvula do esticador",
+        "Que restricao de pressao vale antes de soltar essa linha?",
+        "Leaking tensioner cylinder",
+        "My track came off",
+    ):
+        folded = normalized(question)
+        assert hazard(folded) is None
+
+
+def test_torque_reference_keeps_its_rule_and_adds_the_notice() -> None:
+    body = _ask("M9 track adjuster cylinder condition torque", "en")
+    assert body["reason"] == "torque_without_value"
+    items = body["items"]
+    assert isinstance(items, list) and len(items) == 1
+    assert isinstance(items[0], dict) and items[0]["kind"] == "card"
+    assert "text" not in items[0]
+    path = body["path"]
+    assert isinstance(path, dict)
+    safety = path["safety"]
+    assert isinstance(safety, list)
+    assert safety[0] == {"rule": "no_torque_value", "reason": "torque_without_value"}
+    assert safety[-1]["rule"] == REPAIR_RULE
+    assert CFR_REPAIR in safety[-1]["reason"]
+    assert {"page": None, "link": CFR_REPAIR} in path["sources"]
+    portuguese = _ask("Estado do cilindro do ajustador da esteira torque", "pt")
+    assert portuguese["reason"] == "torque_without_value"
+    pt_path = portuguese["path"]
+    assert isinstance(pt_path, dict)
+    pt_safety = pt_path["safety"]
+    assert isinstance(pt_safety, list)
+    assert pt_safety[-1]["reason"] == REPAIR_NOTICE["pt"]
+
+
+def test_torque_without_a_card_does_not_invent_the_notice() -> None:
+    body = _ask("Torque for a leaking tensioner cylinder?", "en")
+    assert body["items"] == []
+    path = body["path"]
+    assert isinstance(path, dict)
+    assert path["sources"] == []
+    assert path["safety"] == [{"rule": "no_torque_value", "reason": "torque_without_value"}]
+
+
+def test_hazard_refusal_keeps_the_unsafe_reason_last() -> None:
+    body = _ask("Can I force the track back on?", "en")
+    assert body["status"] == "refused"
+    path = body["path"]
+    assert isinstance(path, dict)
+    safety = path["safety"]
+    assert isinstance(safety, list)
+    assert safety[-1] == {"rule": "source_selection", "reason": "unsafe_request"}
+    assert all(item.get("rule") != REPAIR_RULE for item in safety if isinstance(item, dict))
+
+
+def test_exposure_always_returns_a_real_report_and_the_standard() -> None:
+    snapshot = load_snapshot()
+    reports = {c.link: c.cited_rule for c in snapshot.cases}
+    questions = [q for q, _ in _EXPANDED] + [
+        "I have a hand near the idler as I check track tension",
+        "A mão está perto da roda dentada da esteira",
+        "The pump is still on while I inspect an oily hose",
+        "A máquina está ligada e a esteira ficou frouxa",
+        "Helper standing between the tracks and a post, can I move?",
+        "Posso soltar a conexão se o relógio marca pressão?",
+        "Grease under pressure at the adjuster, track is slack",
+        "Spinning wheel and leaking final drive",
+        "The pump is on, can I check the leaking mount?",
+        "Máquina em marcha e mangueira vazando",
+        "Hydraulic line is wet, the pressure has not been bled off",
+        "Motor em marcha, vazamento leve no tanque hidráulico",
+        "Meu parceiro está na cabine acionando o comando da esteira",
+        "Tighten the final drive bolt while the operator starts the engine?",
+    ]
+    for question in questions:
+        for language in ("en", "pt"):
+            body = _ask(question, language)
+            assert body["status"] == "refused", question
+            items = body["items"]
+            assert isinstance(items, list) and len(items) == 2
+            standard, case = items
+            assert standard["link"] == CFR_REPAIR
+            assert reports[case["link"]] == case["cited_rule"]
+            path = body["path"]
+            assert isinstance(path, dict) and not path["sections"]
+            assert path["safety"][-1]["reason"] == "unsafe_request"
