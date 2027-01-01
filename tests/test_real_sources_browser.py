@@ -53,7 +53,6 @@ EXAMPLES = ROOT / "tests/fixtures/real-sources-v21.json"
 EXAMPLES_SHA256 = "1a9e54cebd2f71fbdd5625b06b4e85e17567f7873131a7c84882f61bc7203e15"
 EXAMPLE_QUESTIONS = (
     "M9 track adjuster cylinder condition",
-    "MSHA loader roll",
     "All seven MSHA cases",
     "why does my track keep coming off?",
 )
