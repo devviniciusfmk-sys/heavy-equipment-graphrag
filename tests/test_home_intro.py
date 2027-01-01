@@ -373,7 +373,7 @@ def test_home_markup_keeps_the_intro_contract() -> None:
     title = headings[0]
     assert inside(film, title) and flat.index(title) < flat.index(video)
     assert title["text"].strip() == (
-        "The right torque for this serial number, with the page that proves it."
+        "The right torque for this serial number, with the source that proves it."
     )
     scene_title = by_id(roots, "intro-scene-title")
     assert inside(intro, scene_title) and scene_title["tag"] == "h2"
