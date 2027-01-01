@@ -107,6 +107,8 @@ def confirm_if_gated(page: Any, question_id: str) -> None:
 
 def open_page(browser: Any, url: str, size: tuple[int, int] = (1440, 960)) -> tuple[Any, list[Any]]:
     page = browser.new_page(viewport={"width": size[0], "height": size[1]})
+    # The film keeps its connection open, so "networkidle" would never come.
+    page.route("**/*.mp4", lambda route: route.abort())
     sent: list[Any] = []
     page.on("request", lambda r: sent.append(r.post_data_json) if r.method == "POST" else None)
     page.goto(url)
@@ -235,8 +237,8 @@ def test_home_links_to_the_seven_steps_in_the_same_language(browser: Any, url: s
     assert links and all(("?lang=pt" in href) == bool(lang) for href in links)
     page.click('nav.index a[data-page="how.html"]')
     assert page.url == url + "how.html" + lang
-    titles = page.locator(".pipeline li h2").all_text_contents()
-    assert titles == (
+    # Waits for the translation, which runs after the page opens.
+    sync_api.expect(page.locator(".pipeline li h2")).to_have_text(
         ["Pergunta", "Busca", "Conferir o pedido", "Foco", "Conferir as fontes", "Montagem", "Conferência"]
         if lang else
         ["Question", "Search", "Check the request", "Focus", "Check the sources", "Draft", "Verification"]
@@ -482,8 +484,10 @@ def test_the_3d_machine_is_reachable_and_keeps_the_language(
     browser: Any, url: str, size: tuple[int, int], lang: str
 ) -> None:
     page, _ = open_page(browser, url + lang, size)
-    box = page.locator("a.machine3d").bounding_box()
-    assert box["height"] >= 44 and box["y"] + box["height"] <= size[1]
+    # The film opens the page, so the menu is what keeps the 3D machine on the first screen.
+    menu = page.locator('nav.index a[data-page="machine3d/"]').bounding_box()
+    assert menu["height"] >= 44 and menu["y"] + menu["height"] <= size[1]
+    assert page.locator("a.machine3d").bounding_box()["height"] >= 44
     page.click("a.machine3d")
     page.wait_for_selector("#parts [data-key]", state="attached")
     assert page.url.endswith("machine3d/" + lang)
@@ -961,3 +965,96 @@ def test_changing_serial_and_language_keeps_keyboard_focus(browser: Any, url: st
     sync_api.expect(page.locator("#status")).to_contain_text("Confirme o bloqueio")
     assert not declared(sent)
     page.close()
+
+
+@pytest.mark.parametrize(("width", "height"), ((1366, 768), (1920, 1080), (390, 844)))
+def test_only_one_home_animation_at_a_time(browser: Any, url: str, width: int, height: int) -> None:
+    mobile = width < 820
+    page = browser.new_page(
+        viewport={"width": width, "height": height},
+        reduced_motion="no-preference",
+        is_mobile=mobile,
+        has_touch=mobile,
+    )
+    try:
+        page.add_init_script("""
+            window.overlaps = []
+            requestAnimationFrame(function sample() {
+              const video = document.querySelector('#film-video')
+              const scene = document.querySelector('#intro-play')
+              if (video && !video.paused && scene?.ariaPressed === 'true')
+                window.overlaps.push(video.currentTime)
+              requestAnimationFrame(sample)
+            })
+        """)
+        page.goto(url + "?lang=en")
+        page.wait_for_function("document.querySelector('video').currentTime > 0")
+        # On a phone the presentation loads lazily. Keep part of the film in view.
+        top = 200 if mobile else 0
+        page.evaluate("y => scrollTo(0, y)", top)
+        page.wait_for_selector("#intro[data-ready=true][data-mode=webgl]")
+        play = page.locator("#intro-play")
+        stage = page.locator("#intro-stage-toggle")
+        video = page.locator("video")
+        film = page.locator("#film-toggle")
+
+        def playback(film_playing: bool, scene_playing: bool) -> None:
+            page.wait_for_function(
+                """([film, scene]) => !document.querySelector('video').paused === film
+                   && document.querySelector('#intro-play').ariaPressed === String(scene)""",
+                arg=[film_playing, scene_playing],
+            )
+            assert page.evaluate("window.overlaps") == []
+
+        playback(True, False)
+        sync_api.expect(stage).to_be_in_viewport()
+        assert play.inner_text() == "Play"
+        start = video.evaluate("v => v.currentTime")
+        page.wait_for_function("t => document.querySelector('video').currentTime > t + 2", arg=start)
+        assert page.locator("#intro").get_attribute("data-scene") == "1"
+        assert not page.locator("#intro-sheet").is_visible()
+        page.locator("#intro").evaluate("el => el.scrollIntoView()")
+        playback(False, True)
+        # The first timed cue actually advances after the film leaves the viewport.
+        page.wait_for_selector("#intro-sheet", state="visible")
+        page.evaluate("y => scrollTo(0, y)", top)
+        playback(True, False)
+
+        # Activate controls without scrolling them into view and accidentally pausing the film.
+        film.evaluate("button => button.click()")
+        playback(False, True)
+        page.locator("#intro").evaluate("el => el.scrollIntoView()")
+        page.evaluate("y => scrollTo(0, y)", top)
+        sync_api.expect(video).to_be_in_viewport()
+        playback(False, True)
+        film.evaluate("button => button.click()")
+        playback(True, False)
+        if mobile:
+            stage.tap()
+        else:
+            stage.click()
+        playback(False, True)
+        film.evaluate("button => button.click()")
+        playback(True, False)
+        page.locator("[data-jump='3']").evaluate("button => button.click()")
+        playback(False, True)
+        assert page.locator("#intro").get_attribute("data-scene") == "3"
+
+        play.evaluate("button => button.click()")
+        playback(False, False)
+        film.evaluate("button => button.click()")
+        playback(True, False)
+        page.locator("#intro").evaluate("el => el.scrollIntoView()")
+        playback(False, False)
+        page.evaluate("y => scrollTo(0, y)", top)
+        playback(True, False)
+        page.locator("#intro-stage").evaluate("el => el.click()")
+        playback(False, True)
+        page.locator("#film-sound").click()
+        playback(True, False)
+        assert not video.evaluate("v => v.muted")
+        video.evaluate("v => { v.currentTime = v.duration - 0.3 }")
+        page.wait_for_function("document.querySelector('video').ended")
+        playback(False, True)
+    finally:
+        page.close()

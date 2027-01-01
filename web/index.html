@@ -7,6 +7,17 @@
 <meta name="color-scheme" content="light">
 <meta name="description" content="Ask a service manual question and follow the graph path to the source.">
 <title>GraphRAG, a demo by Ambern</title>
+<link rel="canonical" href="https://ambern.dev/graphrag/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta property="og:title" content="The right torque for this serial number, with the page that proves it.">
+<meta property="og:description" content="See how GraphRAG uses a serial number to choose between a service manual and a bulletin, then shows the source.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ambern.dev/graphrag/">
+<meta property="og:image" content="https://ambern.dev/graphrag/link-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A PX-210 excavator with fault E42. The right torque for this serial number, with the page that proves it. Fictional data.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="intro/intro.css">
 <script type="importmap">{"imports":{"three":"./machine3d/vendor/build/three.module.js"}}</script>
@@ -57,7 +68,8 @@
       <a class="machine3d" data-page="machine3d/" href="machine3d/" data-pt="Abrir a máquina 3D">Open the 3D machine</a>
     </div>
     <div class="intro-scene">
-      <div id="intro-stage" aria-hidden="true">
+      <div id="intro-stage">
+        <button type="button" id="intro-stage-toggle" aria-controls="intro-panel" hidden></button>
         <img src="intro/stills/1.webp" width="1200" height="900" fetchpriority="high" alt="">
       </div>
       <div id="intro-panel">

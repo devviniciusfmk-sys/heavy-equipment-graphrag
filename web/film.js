@@ -21,16 +21,34 @@ video.addEventListener("play", label);
 video.addEventListener("pause", label);
 new MutationObserver(label).observe(document.documentElement, { attributeFilter: ["lang"] });
 label();
-toggle.addEventListener("click", () => {
-  stopped = !video.paused;
-  if (stopped) video.pause(); else { load(); video.play().catch(() => {}); }
-});
+
+const film = {
+  get playing() { return !video.paused; },
+  // Only a pause caused by scrolling may be undone by scrolling back.
+  stop() {
+    stopped = true;
+    video.pause();
+  }
+};
+for (const event of ["play", "pause", "ended"]) {
+  video.addEventListener(event, () => film.onChange?.());
+}
+
+function playFilm() {
+  load();
+  stopped = false;
+  video.play().catch(() => film.onChange?.());
+  // Stop the scene in this frame, before the asynchronous play event.
+  film.onChange?.();
+}
+
+toggle.addEventListener("click", () => video.paused ? playFilm() : film.stop());
 
 if (!calm) {
-  new IntersectionObserver(([entry]) => {
-    if (!video.muted || stopped) return;
-    if (entry.isIntersecting) { load(); video.play().catch(() => {}); } else video.pause();
-  }, { threshold: 0.4 }).observe(video);
+  new IntersectionObserver(entries => {
+    if (!entries.at(-1).isIntersecting) video.pause();
+    else if (!stopped && !video.controls && !video.ended) playFilm();
+  }).observe(video);
 }
 
 sound.addEventListener("click", () => {
@@ -38,7 +56,7 @@ sound.addEventListener("click", () => {
   video.muted = false;
   video.controls = true;
   video.currentTime = 0;
-  video.play();
+  playFilm();
   sound.hidden = true;
   toggle.hidden = true;
   video.focus();
@@ -49,6 +67,6 @@ const intro = document.querySelector("#intro");
 const wait = new IntersectionObserver(([entry]) => {
   if (!entry.isIntersecting) return;
   wait.disconnect();
-  import("./intro/intro.js");
-}, { rootMargin: small ? "0px 0px -35% 0px" : "0px" });
-wait.observe(intro);
+  import("./intro/intro.js").then(({ startIntro }) => startIntro(intro, film));
+});
+wait.observe(small ? intro.querySelector("#intro-stage") : intro);

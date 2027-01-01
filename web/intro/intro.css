@@ -12,6 +12,9 @@
 #intro .intro-scene{display:grid;grid-template-columns:minmax(0,1fr) clamp(388px,40%,476px);border-block:1px solid var(--line)}
 #intro-stage{isolation:isolate;position:relative;min-width:0;min-height:clamp(450px,36vw,530px);background:radial-gradient(ellipse at 48% 38%,#465052,#2b3335 63%,#202628)}
 #intro-stage img,#intro-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
+#intro-stage-toggle{position:absolute;z-index:1;top:10px;right:10px;width:44px;height:44px;border-radius:50%;background:rgb(7 9 10/.8)}
+#intro-stage-toggle::before{content:"";margin-left:4px;border:8px solid transparent;border-left:13px solid var(--accent);border-right:0}
+#intro-stage-toggle[aria-pressed=true]::before{margin:0;width:4px;height:14px;border:solid white;border-width:0 4px}
 #intro-panel{align-self:center;min-width:0;padding:18px 0 18px clamp(24px,3vw,42px)}
 #intro .intro-labels{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;font:600 13px/1.25 var(--mono);text-transform:uppercase;letter-spacing:.035em}
 #intro-overline{display:flex;gap:10px;align-items:center;color:var(--muted)}
