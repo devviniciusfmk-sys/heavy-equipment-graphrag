@@ -1,5 +1,13 @@
 # Heavy Equipment GraphRAG
 
+[![One machine, two documents, two torque values. Short silent clip of the film: the manual says 210 N·m, the bulletin says 245 N·m, and the serial number decides.](docs/captures/film-en.gif)](https://ambern.dev/graphrag/#film)
+
+**[Watch the 1:42 film with sound](https://ambern.dev/graphrag/#film)**
+
+One machine, two documents, two torque values. Which one is right? The film shows how the system reads a manual, loads the data into PostgreSQL, rejects a value that does not match the bulletin text, and uses the serial number to find the right answer, with its source.
+
+*The film uses a fictional machine and data. The live demo also answers questions from real public sources: a U.S. Army manual, a federal safety rule and seven accident cases. AI-generated narration. Reading PDFs and photos is a prototype, not part of the live demo.*
+
 **The right torque for this serial number, with the source that proves it.**
 
 [![ci](https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/actions/workflows/ci.yml/badge.svg)](https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/actions/workflows/ci.yml) Python 3.13 · FastAPI · PostgreSQL + pgvector · [MIT](LICENSE)

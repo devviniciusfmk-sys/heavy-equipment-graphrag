@@ -108,6 +108,8 @@ def visit(page: Any, path: str, lang: str) -> None:
 
 
 def ready(page: Any) -> None:
+    # The presentation loads only when it comes into view, below the film.
+    page.evaluate("document.querySelector('#intro').scrollIntoView()")
     page.wait_for_selector("#intro[data-ready='true']")
 
 
@@ -136,8 +138,6 @@ def test_intro_fits_the_viewport(sync_api: Any, width: int, height: int, lang: s
         assert stage["y"] < height and stage["height"] > 40
         assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth + 1")
         if width >= 1280:
-            header = page.locator("header").bounding_box()
-            assert header is not None and header["y"] >= -1
             assert box["y"] >= -1 and box["y"] + box["height"] <= height + 1
         if width <= 400:
             question = page.locator("#question").bounding_box()
@@ -153,6 +153,40 @@ def test_intro_fits_the_viewport(sync_api: Any, width: int, height: int, lang: s
         assert page.locator("a.talk").count() == 1
         assert page.locator("#intro[data-mode='still']").count() == 1
         assert page.locator("#intro-stage canvas").count() == 0
+    finally:
+        close_browser(playwright)
+
+
+@pytest.mark.parametrize(("width", "height"), VIEWPORTS)
+@pytest.mark.parametrize("lang", ["en", "pt"])
+def test_film_opens_the_page(sync_api: Any, width: int, height: int, lang: str) -> None:
+    playwright, page = open_browser(sync_api, width, height, reduced_motion="reduce")
+    try:
+        visit(page, "/", lang)
+        video = page.locator("#film-video").bounding_box()
+        header = page.locator("header").bounding_box()
+        assert video is not None and header is not None and header["y"] >= -1
+        assert video["y"] >= 0 and video["y"] + video["height"] <= height
+        assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth + 1")
+        # Reduced motion: nothing is downloaded before the reader asks for the film.
+        assert page.evaluate("() => document.querySelector('#film-video').currentSrc") == ""
+        toggle = page.locator("#film-toggle")
+        assert toggle.get_attribute("aria-label") == (
+            "Tocar o filme sem som" if lang == "pt" else "Play the film without sound"
+        )
+        button = page.locator("#film-sound")
+        assert button.inner_text() == (
+            "Ver do início com som" if lang == "pt" else "Watch from the start with sound"
+        )
+        button.click()
+        size = "480p" if width <= 820 else "720p"
+        page.wait_for_function(
+            "(size) => document.querySelector('#film-video').src.endsWith(`film-en-${size}.mp4`)",
+            arg=size,
+        )
+        assert page.evaluate("() => !document.querySelector('#film-video').muted")
+        # The player's own controls take over once the sound is on.
+        assert not toggle.is_visible()
     finally:
         close_browser(playwright)
 

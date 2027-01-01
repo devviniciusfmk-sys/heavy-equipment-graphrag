@@ -20,4 +20,8 @@ The presentation frames come from the page's own scene function, so each frame i
 
 To record again, install Playwright with Chromium and ffmpeg, then run `python docs/captures/capture.py web docs/captures` from the repository root. The script prints the commit, the browser version and a SHA-256 for each file.
 
+## Film
+
+[film-en.gif](film-en.gif) is a short silent clip of the 1:42 film that opens the home page. The film uses a fictional machine and data, and its narration is AI-generated. The full film is in the `web` folder in two sizes, 720p and 480p, and a phone loads only the smaller one.
+
 [Recording guide](../DEMO.md)
