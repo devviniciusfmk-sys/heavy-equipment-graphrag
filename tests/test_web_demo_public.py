@@ -131,6 +131,8 @@ def test_every_page_works_under_a_prefix(proxied: str) -> None:
         )
         # A Brazilian browser with no ?lang= follows the browser language.
         page = browser.new_page(locale="pt-BR")
+        # The film keeps its connection open, so "networkidle" would never come.
+        page.route("**/*.mp4", lambda route: route.abort())
         requests: list[str] = []
         failed: list[str] = []
         page.on("request", lambda r: requests.append(r.url))

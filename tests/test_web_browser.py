@@ -107,6 +107,8 @@ def confirm_if_gated(page: Any, question_id: str) -> None:
 
 def open_page(browser: Any, url: str, size: tuple[int, int] = (1440, 960)) -> tuple[Any, list[Any]]:
     page = browser.new_page(viewport={"width": size[0], "height": size[1]})
+    # The film keeps its connection open, so "networkidle" would never come.
+    page.route("**/*.mp4", lambda route: route.abort())
     sent: list[Any] = []
     page.on("request", lambda r: sent.append(r.post_data_json) if r.method == "POST" else None)
     page.goto(url)
@@ -235,8 +237,8 @@ def test_home_links_to_the_seven_steps_in_the_same_language(browser: Any, url: s
     assert links and all(("?lang=pt" in href) == bool(lang) for href in links)
     page.click('nav.index a[data-page="how.html"]')
     assert page.url == url + "how.html" + lang
-    titles = page.locator(".pipeline li h2").all_text_contents()
-    assert titles == (
+    # Waits for the translation, which runs after the page opens.
+    sync_api.expect(page.locator(".pipeline li h2")).to_have_text(
         ["Pergunta", "Busca", "Conferir o pedido", "Foco", "Conferir as fontes", "Montagem", "Conferência"]
         if lang else
         ["Question", "Search", "Check the request", "Focus", "Check the sources", "Draft", "Verification"]
@@ -482,8 +484,10 @@ def test_the_3d_machine_is_reachable_and_keeps_the_language(
     browser: Any, url: str, size: tuple[int, int], lang: str
 ) -> None:
     page, _ = open_page(browser, url + lang, size)
-    box = page.locator("a.machine3d").bounding_box()
-    assert box["height"] >= 44 and box["y"] + box["height"] <= size[1]
+    # The film opens the page, so the menu is what keeps the 3D machine on the first screen.
+    menu = page.locator('nav.index a[data-page="machine3d/"]').bounding_box()
+    assert menu["height"] >= 44 and menu["y"] + menu["height"] <= size[1]
+    assert page.locator("a.machine3d").bounding_box()["height"] >= 44
     page.click("a.machine3d")
     page.wait_for_selector("#parts [data-key]", state="attached")
     assert page.url.endswith("machine3d/" + lang)
