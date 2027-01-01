@@ -10,7 +10,7 @@ a{color:inherit;text-underline-offset:4px}
 button:hover,a:hover,summary:hover{text-decoration:underline;text-underline-offset:4px}
 button{justify-content:center;min-height:44px}
 :focus-visible,#result:focus-visible{outline:3px solid #0868de;outline-offset:2px;box-shadow:0 0 0 3px white}
-.skip{position:fixed;left:16px;top:-120px;color:white;background:#141f24;padding:14px;z-index:9}
+.skip{position:fixed;left:16px;top:-120px;color:white;background:#141f24;padding:14px;z-index:1001}
 .skip:focus{top:12px}
 .icon{width:19px;height:19px;flex:none}
 .wrap{margin:auto;width:min(var(--width),100% - 96px)}

@@ -29,7 +29,7 @@ def test_page_and_every_local_file_it_points_to_are_served(client: TestClient, n
 @pytest.mark.parametrize("name", SITE)
 def test_site_menu_and_current_page(client: TestClient, name: str) -> None:
     html = (ROOT / "web" / name).read_text("utf-8")
-    assert html.count("<nav ") == 1
+    assert html.count("<nav ") == 3
     nav = html.split("<header>")[1].split("</header>")[0].split("<nav ")[1].split("</nav>")[0]
     assert 'aria-label="Pages"' in nav
     links = re.findall(r'<a href="([^"]+)"([^>]*)>([^<]+)</a>', nav)
@@ -44,6 +44,29 @@ def test_site_menu_and_current_page(client: TestClient, name: str) -> None:
         target = urljoin("/graphrag/" + name, href)
         assert target == "/graphrag/" + dest.removesuffix("index.html")
         assert client.get(target.removeprefix("/graphrag")).status_code == 200
+
+
+@pytest.mark.parametrize("name", SITE)
+def test_ambern_navigation_and_next_project(client: TestClient, name: str) -> None:
+    html = (ROOT / "web" / name).read_text("utf-8")
+    body = re.split(r"<body[^>]*>", html, maxsplit=1)[1].strip()
+    assert body.startswith('<ambern-nav><template shadowrootmode="open">')
+    assert body.count("<ambern-nav>") == body.count("<ambern-next>") == 1
+    assert body.split("<footer", 1)[0].rstrip().endswith("</template></ambern-next>")
+    top = body.split("</ambern-nav>", 1)[0]
+    bottom = body.split("<ambern-next>", 1)[1].split("</ambern-next>", 1)[0]
+    assert '<details data-current>' in top
+    assert top.count('aria-current="page"') == 1
+    assert 'href="https://ambern.dev/graphrag/" aria-current="page"' in top
+    assert 'href="https://ambern.dev/revision-impact/"><span>Next project</span>' in bottom
+    assert 'href="https://ambern.dev/projects/">All projects</a>' in bottom
+    for link in re.findall(r'<a [^>]*href="([^"]+)"', top + bottom):
+        assert link.startswith("https://ambern.dev/")
+    prefix = "../" if name.startswith("machine3d/") else ""
+    for asset in ("font.css", "bar.css", "logo.svg", "bar.js", "geist.woff2"):
+        if asset != "geist.woff2":
+            assert f'="{prefix}ambern-bar/{asset}"' in html
+        assert client.get(f"/ambern-bar/{asset}").status_code == 200
 
 
 @pytest.mark.parametrize("name", SITE)

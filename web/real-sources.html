@@ -21,8 +21,33 @@
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="real-sources.css">
+<link rel="stylesheet" href="ambern-bar/font.css">
+<script type="module" src="ambern-bar/bar.js"></script>
 </head>
 <body class="realpage">
+<ambern-nav><template shadowrootmode="open"><link rel="stylesheet" href="ambern-bar/bar.css">
+<nav class="ambnav" aria-label="Ambern site">
+  <div class="ambnav-in">
+    <a class="ambnav-logo" href="https://ambern.dev/"><img src="ambern-bar/logo.svg" alt="Ambern, home" width="140" height="34"></a>
+    <a href="https://ambern.dev/">Home</a>
+    <details data-current>
+      <summary><span class="ambnav-d">Projects</span><span class="ambnav-p">Menu</span></summary>
+      <div class="ambnav-list">
+        <a href="https://ambern.dev/graphrag/" aria-current="page">Heavy Equipment GraphRAG<small>Answers from manuals, with the source</small></a>
+        <a href="https://ambern.dev/revision-impact/">Revision Impact<small>What a new drawing does to a bid</small></a>
+        <a class="ambnav-all" href="https://ambern.dev/projects/">All projects</a>
+        <a class="ambnav-m" href="https://ambern.dev/">Home</a>
+        <a class="ambnav-m" href="https://ambern.dev/#capabilities">Capabilities</a>
+        <a class="ambnav-m" href="https://ambern.dev/#founders">Founders</a>
+        <a class="ambnav-m" href="https://ambern.dev/#contact">Let's talk</a>
+      </div>
+    </details>
+    <a href="https://ambern.dev/#capabilities">Capabilities</a>
+    <a href="https://ambern.dev/#founders">Founders</a>
+    <a class="ambnav-talk" href="https://ambern.dev/#contact">Let's talk</a>
+  </div>
+</nav>
+</template></ambern-nav>
 <a class="skip" href="#source-result">Skip to result</a>
 <header>
   <div class="wrap" id="nav">
@@ -90,6 +115,14 @@
     <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo">Talk to Ambern</a>
   </aside>
 </main>
+<ambern-next><template shadowrootmode="open"><link rel="stylesheet" href="ambern-bar/bar.css">
+<nav class="ambnext" aria-label="More projects">
+  <div class="ambnext-in">
+    <a class="ambnext-go" href="https://ambern.dev/revision-impact/"><span>Next project</span><strong>Revision Impact</strong></a>
+    <a class="ambnext-all" href="https://ambern.dev/projects/">All projects</a>
+  </div>
+</nav>
+</template></ambern-next>
 <footer class="wrap" id="foot">
   <span>Demo only. PX-210 and Pampa Ironworks are fictional. Do not use on real equipment.</span>
   <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag">Code on GitHub</a>

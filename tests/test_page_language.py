@@ -59,6 +59,8 @@ def test_page_language() -> None:
                     assert href and href.split("?")[0] == "mailto:vinicius@ambern.dev"
                     assert not page.locator('a[href*="lang="]').count()
                     assert page.evaluate("localStorage.getItem('lang')") == "pt"
+                    assert page.locator("ambern-nav .ambnav-logo img").is_visible()
+                    assert page.locator("ambern-next .ambnext-go").is_visible()
                     assert not errors, (path, errors)
             browser.close()
     finally:

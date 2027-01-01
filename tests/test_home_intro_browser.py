@@ -110,6 +110,28 @@ def sheet(page: Any, number: int) -> str:
     return str(page.locator("#intro-sheet").inner_text())
 
 
+@pytest.mark.parametrize(("width", "height"), [(390, 844), (1440, 900)])
+def test_ambern_project_menu(sync_api: Any, width: int, height: int) -> None:
+    playwright, page = open_browser(sync_api, width, height, reduced_motion="reduce")
+    try:
+        visit(page, "/")
+        button = page.locator("ambern-nav summary")
+        assert button.inner_text().strip() == ("Menu" if width == 390 else "Projects")
+        button.press("Enter")
+        current = page.locator('ambern-nav details[data-current] a[aria-current="page"]')
+        sync_api.expect(current).to_be_in_viewport(ratio=1)
+        current.focus()
+        page.keyboard.press("Escape")
+        sync_api.expect(button).to_be_focused()
+        assert not current.is_visible()
+        button.click()
+        sync_api.expect(current).to_be_visible()
+        page.mouse.click(4, 70)
+        assert not current.is_visible()
+    finally:
+        close_browser(playwright)
+
+
 @pytest.mark.parametrize(("width", "height"), VIEWPORTS)
 def test_intro_fits_the_viewport(sync_api: Any, width: int, height: int) -> None:
     playwright, page = open_browser(sync_api, width, height, reduced_motion="reduce")
