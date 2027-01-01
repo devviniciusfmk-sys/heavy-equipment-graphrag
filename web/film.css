@@ -6,3 +6,7 @@
 #film h2{font-family:inherit;text-transform:none;font-weight:720;font-size:clamp(1.35rem,2.1vw,1.95rem);line-height:1.15;letter-spacing:-.03em;margin:0 0 14px}
 #film p{margin:0 0 14px}.film-note{font-size:.9rem;opacity:.8}
 @media(max-width:820px){#film{grid-template-columns:1fr;gap:16px;margin:10px 0 32px}}
+#film-toggle{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgb(7 9 10/.72);cursor:pointer}#film-toggle[hidden]{display:none}
+#film-toggle::before{content:"";width:12px;height:14px;border:solid #fff;border-width:0 4px;box-sizing:border-box}
+#film-toggle[data-state=paused]::before{width:0;height:0;margin-left:4px;border-width:8px 0 8px 13px;border-color:transparent transparent transparent #fff}
+#film-toggle:focus-visible{outline:3px solid #ffbf3c;outline-offset:-3px}

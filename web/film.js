@@ -6,9 +6,29 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || navigator
 // The source is set here so a phone never downloads the large file.
 const load = () => { if (!video.src) video.src = small ? "film-en-480p.mp4" : "film-en-720p.mp4"; };
 
+// Autoplay lasts longer than five seconds, so the reader needs a way to stop it (WCAG 2.2.2).
+const toggle = document.createElement("button");
+toggle.type = "button";
+toggle.id = "film-toggle";
+video.after(toggle);
+let stopped = calm;
+const label = () => {
+  const pt = document.documentElement.lang.startsWith("pt");
+  toggle.dataset.state = video.paused ? "paused" : "playing";
+  toggle.ariaLabel = video.paused ? (pt ? "Tocar o filme sem som" : "Play the film without sound") : (pt ? "Pausar o filme" : "Pause the film");
+};
+video.addEventListener("play", label);
+video.addEventListener("pause", label);
+new MutationObserver(label).observe(document.documentElement, { attributeFilter: ["lang"] });
+label();
+toggle.addEventListener("click", () => {
+  stopped = !video.paused;
+  if (stopped) video.pause(); else { load(); video.play().catch(() => {}); }
+});
+
 if (!calm) {
   new IntersectionObserver(([entry]) => {
-    if (!video.muted) return;
+    if (!video.muted || stopped) return;
     if (entry.isIntersecting) { load(); video.play().catch(() => {}); } else video.pause();
   }, { threshold: 0.4 }).observe(video);
 }
@@ -20,6 +40,7 @@ sound.addEventListener("click", () => {
   video.currentTime = 0;
   video.play();
   sound.hidden = true;
+  toggle.hidden = true;
   video.focus();
 });
 

@@ -170,6 +170,10 @@ def test_film_opens_the_page(sync_api: Any, width: int, height: int, lang: str) 
         assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth + 1")
         # Reduced motion: nothing is downloaded before the reader asks for the film.
         assert page.evaluate("() => document.querySelector('#film-video').currentSrc") == ""
+        toggle = page.locator("#film-toggle")
+        assert toggle.get_attribute("aria-label") == (
+            "Tocar o filme sem som" if lang == "pt" else "Play the film without sound"
+        )
         button = page.locator("#film-sound")
         assert button.inner_text() == (
             "Ver do início com som" if lang == "pt" else "Watch from the start with sound"
@@ -181,6 +185,8 @@ def test_film_opens_the_page(sync_api: Any, width: int, height: int, lang: str) 
             arg=size,
         )
         assert page.evaluate("() => !document.querySelector('#film-video').muted")
+        # The player's own controls take over once the sound is on.
+        assert not toggle.is_visible()
     finally:
         close_browser(playwright)
 
