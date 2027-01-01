@@ -85,13 +85,11 @@ export function createPanel(root, data) {
     if ([1, 2, 3, 7].includes(scene)) model.textContent += ' / ' + serial(answer)
     question.hidden = scene !== 1
     sheet.replaceChildren()
-    sheet.style.visibility = 'visible'
     if (scene === 1) {
       overline.textContent = t('Slow swing, fault ', 'Giro lento, falha ') + first.names[0]
       caption.textContent = t('A technician asks. The system finds the answer in the manual and shows the source.',
         'O técnico pergunta. O sistema acha a resposta no manual e mostra a fonte.')
-      result(sheet, first)
-      if (!phase) sheet.style.visibility = 'hidden'
+      if (phase) result(sheet, first)
     } else if (scene === 2) {
       overline.textContent = t('Following the fault', 'Rastreando a falha')
       caption.textContent = t('The search links the fault to its cause, repair and torque.',

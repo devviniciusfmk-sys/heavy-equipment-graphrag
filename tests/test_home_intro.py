@@ -372,6 +372,25 @@ def test_home_markup_keeps_the_intro_contract() -> None:
         assert inside(intro, by_id(roots, identifier))
     headings = [node for node in walk(roots) if node["tag"] == "h1"]
     assert len(headings) == 1 and headings[0] is by_id(roots, "intro-title")
+    title = headings[0]
+    assert inside(film, title) and flat.index(title) < flat.index(video)
+    assert title["text"].strip() == (
+        "The right torque for this serial number, with the page that proves it."
+    )
+    assert title["attrs"]["data-pt"] == "O torque certo para esta série, com a página que comprova."
+    scene_title = by_id(roots, "intro-scene-title")
+    assert inside(intro, scene_title) and scene_title["tag"] == "h2"
+    for control in ("film-try", "film-sound"):
+        assert inside(film, by_id(roots, control))
+    operation = by_id(roots, "operation")
+    assert main["children"][main["children"].index(query) + 1] is operation
+    assert "For your operation" in gathered(operation) and "Para a sua operação" in gathered(operation)
+    examples = [
+        node["attrs"]["data-example"]
+        for node in walk(operation["children"])
+        if node["tag"] == "button" and "data-example" in node["attrs"]
+    ]
+    assert examples == ["slow-swing", "return-filter", "swing-seal"]
     talks = [node for node in walk(roots) if node["tag"] == "a" and has_class(node, "talk")]
     assert len(talks) == 1 and not inside(intro, talks[0])
     assert "mailto:vinicius@ambern.dev" in talks[0]["attrs"].get("href", "")

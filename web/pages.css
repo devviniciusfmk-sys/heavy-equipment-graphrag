@@ -16,19 +16,40 @@ dd{margin:2px 0 0}
 .sheet ul li{margin:7px 0}
 .sheet p{margin-top:12px}
 
-/* The flow of a question, drawn from top to bottom. */
-.pipeline{flex-direction:column;align-items:stretch;counter-reset:step;margin:24px 0 32px;max-width:760px}
-.pipeline li,.pipeline li+li{display:block;flex:none;position:relative;counter-increment:step;background:white;border:1.5px solid var(--ink);box-shadow:0 2px 0 var(--ink);padding:14px 16px}
-.pipeline li+li{margin-top:34px}
-.pipeline li+li::before,.pipeline li+li::after{content:"";position:absolute;left:28px}
-.pipeline li+li::before{top:-33px;height:28px;width:1.5px;margin-left:-.75px;background:var(--ink)}
-.pipeline li+li::after{top:-9px;margin-left:-5px;border:5px solid transparent;border-top:7px solid var(--ink);border-bottom:0}
-.pipeline h2{font-size:.85rem}
-.pipeline h2::before{content:counter(step,decimal-leading-zero);background:var(--accent);padding:2px 5px}
-.pipeline p{margin-top:8px}
-.pipeline a{display:inline-flex;min-height:44px}
-.pipeline li:last-child{border-left:6px solid var(--accent)}
+/* The architecture covers loading and storage. The steps follow one question. */
+.architecture{display:grid;grid-template-columns:minmax(18rem,36%) 1fr;align-items:start;gap:clamp(24px,4vw,64px);margin:28px 0 40px}
+.architecture figure{margin:0;background:var(--ink);color:white;border-top:4px solid var(--accent)}
+.architecture svg{display:block;width:100%;max-width:25rem;margin:auto}
+.flow-symbols{color:var(--accent)}
+.flow-path{color:#a6b4b6}
+.flow-labels{fill:currentColor;font-size:18px;font-weight:700;letter-spacing:-.025em}
+.flow-labels text:nth-child(even){fill:#d5dddd;font-size:14px;font-weight:400;letter-spacing:0}
+.architecture figcaption{border-top:1px solid #647173;padding:16px 24px;font-size:.925rem}
+.pipeline{display:grid;counter-reset:step;margin:0;border-top:2px solid var(--ink)}
+.pipeline li{display:block;position:relative;counter-increment:step;border-bottom:1px solid var(--line);padding:14px 0 14px 48px}
+.pipeline h2{font-size:.875rem}
+.pipeline h2::before{position:absolute;left:0;content:counter(step,decimal-leading-zero);background:var(--accent);padding:3px 6px}
+.pipeline p{margin-top:5px}
+#limits a{display:inline;font-size:inherit}
+@media(max-width:840px){
+ .architecture{grid-template-columns:1fr}
+ .architecture figure{width:min(100%,25rem);margin:auto}
+}
 
+#overview section{margin:24px 0;background:var(--ink);color:white;padding:clamp(16px,3vw,32px)}
+#overview h2{color:var(--accent);font-size:.9rem}
+#overview dl{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0;gap:18px}
+#overview dl>div{display:flex;flex-direction:column;gap:6px}
+#overview dt{margin:0;font-weight:500}
+#overview dd{order:-1;margin:0;font-size:clamp(2.5rem,4vw,3.5rem);font-weight:700;letter-spacing:-.045em;line-height:1.1;font-variant-numeric:tabular-nums}
+#known-cases{border-top:1px solid #647173;padding-top:16px}
+@media(max-width:680px){
+ #overview dl{grid-template-columns:1fr}
+ #overview dl>div{display:grid;grid-template-columns:minmax(5.65rem,max-content) minmax(0,1fr);gap:16px;align-items:center}
+ #overview dd{font-size:2rem}
+ #overview dt{font-size:.938rem}
+}
 @media(forced-colors:active){
- .pipeline li+li::before{background:CanvasText}
+ .flow-labels text{fill:CanvasText}
+ .flow-symbols,.flow-path{color:CanvasText}
 }

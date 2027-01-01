@@ -45,45 +45,90 @@
 
 <main class="wrap" id="result" tabindex="-1">
   <h1 data-pt="Como funciona">How it works</h1>
-  <p data-pt="Uma pergunta percorre sete passos. Não há LLM: a resposta é montada com texto fixo a partir das fontes.">A question goes through seven steps. There is no LLM: a fixed template builds the answer from the sources.</p>
+  <p data-pt="O número de série determina se vale o manual ou o boletim que o substitui. Veja como o sistema escolhe a fonte e confere a resposta.">The serial number determines whether the manual or a later bulletin applies. Follow the steps that select the source and check the answer.</p>
   <p class="alert" data-pt="Os dados de máquina são fictícios. Não usar em máquina de verdade.">The machine data is fictional. Do not use it on real equipment.</p>
 
-  <ol class="pipeline">
-    <li>
-      <h2 data-pt="Pergunta">Question</h2>
-      <p data-pt="Texto, modelo e número de série da máquina.">Text, machine model and serial number.</p>
-    </li>
-    <li>
-      <h2 data-pt="Busca">Search</h2>
-      <p data-pt="Só entram seções vigentes, com acesso liberado, que valem para aquele modelo e série. A busca usa palavras-chave e as ligações do grafo.">Only current sections that the caller may read and that apply to that model and serial. Search uses keywords and graph links.</p>
-    </li>
-    <li>
-      <h2 data-pt="Conferir o pedido">Check the request</h2>
-      <p data-pt="Recusa o que é inseguro ou fora do assunto, modelo ausente, desconhecido ou diferente do selecionado, e pergunta que cita outra série. Olha também o que a busca achou: recusa quando a pergunta cita um código que não está ali.">It refuses unsafe or out-of-scope requests, a missing, unknown or different machine model, and a question that names another serial. It also looks at what the search found: it refuses a question that cites a code that is not there.</p>
-      <p data-pt="Se não reconhecer uma palavra, o motor pede que você confirme que a máquina está desligada, bloqueada e despressurizada. A confirmação vale só para essa pergunta.">If it does not recognize a word, the engine asks you to confirm that the machine is shut down, locked out and depressurised. Confirmation applies only to that question.</p>
-    </li>
-    <li>
-      <h2 data-pt="Foco">Focus</h2>
-      <p data-pt="Dos caminhos encontrados, ficam os do reparo perguntado.">Of the paths found, it keeps the ones for the repair you asked about.</p>
-    </li>
-    <li>
-      <h2 data-pt="Conferir as fontes">Check the sources</h2>
-      <p data-pt="Recusa quando falta a série necessária, quando não há fonte ou quando as fontes se contradizem.">It refuses when a needed serial is missing, when there is no source, or when sources conflict.</p>
-    </li>
-    <li>
-      <h2 data-pt="Montagem">Draft</h2>
-      <p data-pt="Um modelo de texto fixo monta a resposta só com o que foi recuperado.">A fixed template writes the answer from the retrieved evidence only.</p>
-    </li>
-    <li>
-      <h2 data-pt="Conferência">Verification</h2>
-      <p data-pt="Citações, valores, unidades, caminho e avisos de segurança são conferidos. Se algo falha, a resposta vira recusa.">Quotes, values, units, path and safety notices are checked. If a check fails, you get a refusal instead.</p>
-    </li>
-  </ol>
+  <div class="architecture">
+    <figure>
+      <svg viewBox="0 0 320 454" role="img" aria-labelledby="flow-title flow-description">
+        <title id="flow-title" data-pt="Arquitetura do projeto">Project architecture</title>
+        <desc id="flow-description" data-pt="A carga transforma documentos em seções e ligações no PostgreSQL. A busca usa texto e grafo. A verificação libera uma resposta com fonte ou uma recusa com motivo.">Ingestion turns documents into sections and links in PostgreSQL. Search uses text and graph links. Verification returns a cited answer or a reason for refusal.</desc>
+        <defs>
+          <g id="connector" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M0 0v22m-4-4 4 4 4-4"/>
+          </g>
+        </defs>
+        <g class="flow-path">
+          <use href="#connector" x="44" y="62"/>
+          <use href="#connector" x="44" y="136"/>
+          <use href="#connector" x="44" y="210"/>
+          <use href="#connector" x="44" y="284"/>
+          <use href="#connector" x="44" y="358"/>
+        </g>
+        <g class="flow-symbols" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+          <path d="M34 26h14l6 6v20H34zM48 26v7h6M38 39h12m-12 6h9"/>
+          <path d="M44 100v17m-7-7 7 7 7-7m-20 7v8h26v-8"/>
+          <ellipse cx="44" cy="178" rx="13" ry="5"/>
+          <path d="M31 178v18a13 5 0 0 0 26 0v-18m-26 9a13 5 0 0 0 26 0"/>
+          <circle cx="41" cy="258" r="10"/>
+          <path d="m48 265 9 9"/>
+          <path d="m44 320 12 5v9q0 9-12 15-12-6-12-15v-9zM38 334l4 4 8-9"/>
+          <path d="M30 397h28v21H42l-8 6v-6h-4zM36 404h16m-16 6h10"/>
+        </g>
+        <g class="flow-labels" transform="translate(78 0)">
+          <text y="36" data-pt="Documentos">Documents</text>
+          <text y="56" data-pt="Manuais e boletins">Manuals and bulletins</text>
+          <text y="110" data-pt="Carga">Ingestion</text>
+          <text y="130" data-pt="Seções, valores e relações">Sections, values and links</text>
+          <text y="184" data-pt="PostgreSQL e grafo">PostgreSQL and graph</text>
+          <text y="204" data-pt="Modelo, série e revisão">Model, serial and revision</text>
+          <text y="258" data-pt="Busca">Search</text>
+          <text y="278" data-pt="Texto e caminhos do grafo">Text and graph paths</text>
+          <text y="332" data-pt="Verificação">Verification</text>
+          <text y="352" data-pt="Valores, unidades e avisos">Values, units and warnings</text>
+          <text y="406" data-pt="Resposta">Answer</text>
+          <text y="426" data-pt="Fonte ou motivo da recusa">Citation or refusal reason</text>
+        </g>
+      </svg>
+      <figcaption data-pt="A avaliação usa PostgreSQL. A demo consulta os dados em memória.">The evaluation uses PostgreSQL. The demo searches in memory.</figcaption>
+    </figure>
+    <ol class="pipeline">
+      <li>
+        <h2 data-pt="Pergunta">Question</h2>
+        <p data-pt="A pergunta vem com o modelo e a série da máquina.">The question includes the machine model and serial number.</p>
+      </li>
+      <li>
+        <h2 data-pt="Busca">Search</h2>
+        <p data-pt="A busca combina texto e grafo nas seções vigentes e autorizadas para essa máquina.">Search combines text and graph links in current sections the reader can access for this machine.</p>
+      </li>
+      <li>
+        <h2 data-pt="Conferir o pedido">Check the request</h2>
+        <p data-pt="Se não reconhecer uma palavra, o motor pede confirmação de que a máquina está desligada, bloqueada e despressurizada.">An unfamiliar word triggers a request to confirm that the machine is shut down, locked out and depressurised.</p>
+      </li>
+      <li>
+        <h2 data-pt="Foco">Focus</h2>
+        <p data-pt="Só ficam os caminhos ligados ao reparo em questão.">Only paths related to the requested repair remain.</p>
+      </li>
+      <li>
+        <h2 data-pt="Conferir as fontes">Check the sources</h2>
+        <p data-pt="Se faltar a série necessária ou uma fonte, ou se as fontes divergirem, o motor recusa e explica por quê.">A missing serial when required, missing evidence or conflicting sources lead to a refusal with a reason.</p>
+      </li>
+      <li>
+        <h2 data-pt="Montagem">Draft</h2>
+        <p data-pt="Um texto fixo recebe os dados das fontes, sem LLM.">A fixed template fills in facts from the sources without an LLM.</p>
+      </li>
+      <li>
+        <h2 data-pt="Conferência">Verification</h2>
+        <p data-pt="O motor confere citações, valores, unidades, caminhos e avisos. Se algo falhar, recusa a resposta.">The engine checks quotes, values, units, paths and warnings. A failed check blocks the answer.</p>
+      </li>
+    </ol>
+  </div>
 
   <section class="sheet" id="limits" aria-labelledby="limits-title">
     <h2 id="limits-title" data-pt="Limites">Limits</h2>
     <ul>
-      <li data-pt="Os manuais desta demonstração são sintéticos: a Pampa Ironworks e suas máquinas são fictícias. À parte, a página inicial cita um caso real de fonte pública.">The manuals in this demo are synthetic: Pampa Ironworks and its machines are fictional. Separately, the home page cites a real case from a public source.</li>
+      <li data-pt="Os manuais das máquinas da Pampa Ironworks são sintéticos. A empresa e as máquinas são fictícias.">The manuals in this demo are synthetic. Pampa Ironworks and its machines are fictional.</li>
+      <li><a href="real-sources.html" data-page="real-sources.html" data-pt="Veja um caso real de fonte pública em Fontes reais.">See a case from a public manual on the Real sources page.</a></li>
       <li data-pt="Não usar em máquina de verdade.">Do not use it on real equipment.</li>
       <li data-pt="Não há LLM. As respostas saem de um modelo de texto fixo.">There is no LLM. Answers come from a fixed text template.</li>
       <li data-pt="A contribuição da busca por vetores ainda não foi medida.">The contribution of vector search has not been measured.</li>
@@ -99,8 +144,8 @@
   </section>
 
   <aside class="invite" aria-labelledby="invite-text">
-    <p id="invite-text" data-pt="Seus manuais, boletins e catálogos de peças podem funcionar assim.">Your manuals, bulletins and parts lists could work like this.</p>
-    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="https://ambern.dev/pt/ia-com-seus-documentos-rag/" data-pt="Falar com a Ambern">Talk to Ambern</a>
+    <p id="invite-text" data-pt="Envie um manual que você possa compartilhar e dez perguntas da sua equipe para vinicius@ambern.dev.">Send one manual you can share and ten questions from your team to vinicius@ambern.dev.</p>
+    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="mailto:vinicius@ambern.dev?subject=Demonstra%C3%A7%C3%A3o%20com%20manual" data-pt="Falar com a Ambern">Talk to Ambern</a>
   </aside>
 </main>
 

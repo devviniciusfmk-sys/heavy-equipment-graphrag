@@ -131,15 +131,17 @@ def test_every_page_works_under_a_prefix(proxied: str) -> None:
         )
         # A Brazilian browser with no ?lang= follows the browser language.
         page = browser.new_page(locale="pt-BR")
-        # The film keeps its connection open, so "networkidle" would never come.
-        page.route("**/*.mp4", lambda route: route.abort())
         requests: list[str] = []
         failed: list[str] = []
         page.on("request", lambda r: requests.append(r.url))
         page.on("response", lambda r: failed.append(f"{r.status} {r.url}") if r.status >= 400 else None)
         for path in ("", "how.html", "evaluation.html", "machine3d/"):
             page.goto(proxied + path)
-            page.wait_for_load_state("networkidle")
+            if path:
+                page.wait_for_load_state("networkidle")
+            else:
+                # The film can keep streaming after the first answer is ready.
+                page.wait_for_selector("#result article .source")
             assert page.get_attribute("html", "lang") == "pt-BR"
             assert page.locator('meta[name="google"][content="notranslate"]').count() == 1
         page.goto(proxied)

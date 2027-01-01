@@ -493,7 +493,30 @@ function requiresLockout() {
   return state.gate || (preset && LOCKOUT_PAIRS.has(pairKey(preset.id, versionById(state.version))))
 }
 
+// Each operation starts a new lookup on the serial shown, using the usual safety checks.
+function bindExamples() {
+  for (const button of $('operation').querySelectorAll('[data-example]')) {
+    const question = catalog.questions.find(q => q.id === button.dataset.example)
+    if (!question) continue
+    const version = versionById(question.version)
+    if (!version || !fits(question, version)) continue
+    button.append(
+      h('span', { class: 'example-serial', 'data-pt': `${version.model} · série ${version.serial}` },
+        `${version.model} · serial ${version.serial}`),
+      h('span', { class: 'example-question', 'data-pt': question.pt }, question.en))
+    button.disabled = false
+    button.addEventListener('click', () => {
+      state.version = question.version
+      $('question').value = question[page.lang]
+      if (!wide.matches) $('presets').open = false
+      run('answer')
+      reveal()
+    })
+  }
+}
+
 function listen() {
+  bindExamples()
   $('query').addEventListener('submit', event => { event.preventDefault(); submit() })
   $('question').addEventListener('input', () => {
     if (requiresLockout()) {

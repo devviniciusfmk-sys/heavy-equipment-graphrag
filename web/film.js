@@ -62,6 +62,38 @@ sound.addEventListener("click", () => {
   video.focus();
 });
 
+document.querySelector("#film-try").addEventListener("click", () => {
+  film.stop();
+  document.querySelector("#question").focus({ preventScroll: true });
+  document.querySelector("#query").scrollIntoView({ block: "start" });
+});
+
+// Chapter selection preserves the reader's audio choice.
+const chapters = document.querySelector("#film-chapters");
+const expanded = matchMedia("(min-width: 901px)");
+const adaptChapters = () => { chapters.open = expanded.matches; };
+adaptChapters();
+expanded.addEventListener("change", adaptChapters);
+
+const cues = [...chapters.querySelectorAll("[data-start]")];
+for (const cue of cues) {
+  const start = Number(cue.dataset.start);
+  cue.dataset.clock = new Date(start * 1000).toISOString().slice(14, 19);
+  cue.setAttribute("aria-controls", video.id);
+  cue.addEventListener("click", () => {
+    load();
+    video.currentTime = start;
+    playFilm();
+    if (!expanded.matches) video.scrollIntoView({ block: "nearest" });
+  });
+}
+video.addEventListener("timeupdate", () => {
+  const current = cues.findLast(cue => Number(cue.dataset.start) <= video.currentTime);
+  if (!current || current.hasAttribute("aria-current")) return;
+  chapters.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  current.setAttribute("aria-current", "time");
+});
+
 // The 3D presentation waits until the reader gets near it. A still image holds its place.
 const intro = document.querySelector("#intro");
 const wait = new IntersectionObserver(([entry]) => {

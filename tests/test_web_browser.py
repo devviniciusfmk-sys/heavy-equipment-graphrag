@@ -65,8 +65,8 @@ def browser() -> Iterator[Any]:
 
 
 def settled(page: Any) -> None:
+    # The film can keep a media request open long after the answer is rendered.
     page.wait_for_selector('#result[aria-busy="false"]')
-    page.wait_for_load_state("networkidle")
 
 
 def assert_no_data(page: Any) -> None:
@@ -107,8 +107,6 @@ def confirm_if_gated(page: Any, question_id: str) -> None:
 
 def open_page(browser: Any, url: str, size: tuple[int, int] = (1440, 960)) -> tuple[Any, list[Any]]:
     page = browser.new_page(viewport={"width": size[0], "height": size[1]})
-    # The film keeps its connection open, so "networkidle" would never come.
-    page.route("**/*.mp4", lambda route: route.abort())
     sent: list[Any] = []
     page.on("request", lambda r: sent.append(r.post_data_json) if r.method == "POST" else None)
     page.goto(url)
@@ -237,8 +235,8 @@ def test_home_links_to_the_seven_steps_in_the_same_language(browser: Any, url: s
     assert links and all(("?lang=pt" in href) == bool(lang) for href in links)
     page.click('nav.index a[data-page="how.html"]')
     assert page.url == url + "how.html" + lang
-    # Waits for the translation, which runs after the page opens.
-    sync_api.expect(page.locator(".pipeline li h2")).to_have_text(
+    titles = page.locator(".pipeline li h2").all_text_contents()
+    assert titles == (
         ["Pergunta", "Busca", "Conferir o pedido", "Foco", "Conferir as fontes", "Montagem", "Conferência"]
         if lang else
         ["Question", "Search", "Check the request", "Focus", "Check the sources", "Draft", "Verification"]
@@ -408,7 +406,7 @@ def test_the_machine_list_is_easy_to_tap(browser: Any, url: str, width: int) -> 
 @pytest.mark.parametrize(
     ("lang", "href"),
     [("", "mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo"),
-     ("?lang=pt", "https://ambern.dev/pt/ia-com-seus-documentos-rag/")],
+     ("?lang=pt", "mailto:vinicius@ambern.dev?subject=Demonstra%C3%A7%C3%A3o%20com%20manual")],
 )
 def test_the_invitation_follows_the_language(
     browser: Any, url: str, size: tuple[int, int], lang: str, href: str
@@ -484,11 +482,16 @@ def test_the_3d_machine_is_reachable_and_keeps_the_language(
     browser: Any, url: str, size: tuple[int, int], lang: str
 ) -> None:
     page, _ = open_page(browser, url + lang, size)
-    # The film opens the page, so the menu is what keeps the 3D machine on the first screen.
-    menu = page.locator('nav.index a[data-page="machine3d/"]').bounding_box()
-    assert menu["height"] >= 44 and menu["y"] + menu["height"] <= size[1]
-    assert page.locator("a.machine3d").bounding_box()["height"] >= 44
-    page.click("a.machine3d")
+    # The header offers immediate access. The scene follows the film.
+    shortcut = page.locator('#nav a[data-page="machine3d/"]')
+    scene_link = page.locator("a.machine3d")
+    assert shortcut.get_attribute("href") == scene_link.get_attribute("href")
+    for link in (shortcut, scene_link):
+        if link is scene_link:
+            link.scroll_into_view_if_needed()
+        box = link.bounding_box()
+        assert box["height"] >= 44 and 0 <= box["y"] <= size[1] - box["height"]
+    scene_link.click()
     page.wait_for_selector("#parts [data-key]", state="attached")
     assert page.url.endswith("machine3d/" + lang)
     page.click('nav.index a[data-page="../"]')
@@ -712,7 +715,7 @@ def test_a_gated_pair_shows_nothing_until_declared_and_asked(
         assert button.casefold() == "show the answer"
     # Ticking alone sends nothing and shows nothing.
     page.check("#lockout-confirmed")
-    page.wait_for_load_state("networkidle")
+    sync_api.expect(page.locator("#show-answer")).to_be_enabled()
     assert_no_data(page)
     assert not declared(sent)
     page.click("#show-answer")
@@ -989,8 +992,10 @@ def test_only_one_home_animation_at_a_time(browser: Any, url: str, width: int, h
         """)
         page.goto(url + "?lang=en")
         page.wait_for_function("document.querySelector('video').currentTime > 0")
-        # On a phone the presentation loads lazily. Keep part of the film in view.
-        top = 200 if mobile else 0
+        # Bring the lazy 3D controls into view alongside the film, even on short screens.
+        top = page.locator("#intro-stage").evaluate(
+            "el => Math.max(0, el.getBoundingClientRect().top + scrollY + 100 - innerHeight)"
+        )
         page.evaluate("y => scrollTo(0, y)", top)
         page.wait_for_selector("#intro[data-ready=true][data-mode=webgl]")
         play = page.locator("#intro-play")
@@ -1007,7 +1012,8 @@ def test_only_one_home_animation_at_a_time(browser: Any, url: str, width: int, h
             assert page.evaluate("window.overlaps") == []
 
         playback(True, False)
-        sync_api.expect(stage).to_be_in_viewport()
+        sync_api.expect(video).to_be_in_viewport()
+        sync_api.expect(stage).to_be_in_viewport(ratio=1)
         assert play.inner_text() == "Play"
         start = video.evaluate("v => v.currentTime")
         page.wait_for_function("t => document.querySelector('video').currentTime > t + 2", arg=start)

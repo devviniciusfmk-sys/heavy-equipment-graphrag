@@ -1,4 +1,4 @@
-"""C1: Evaluation leads with Recall@5, and How it works matches the demo."""
+"""C1: Evaluation uses measured results, and How it works matches the demo."""
 
 import json
 import re
@@ -35,6 +35,7 @@ def test_scores_are_read_from_the_file_not_typed_in() -> None:
     run = Run.model_validate_json((ROOT / "evals/results/round-3.json").read_bytes())
     assert run.round == 3 and run.split == "all" and run.text_policy == "first_section"
     assert data["commit"] == run.commit
+    assert data["splits"]["test"]["hybrid"] == build()["splits"]["test"]["hybrid"]
     for split in ("test", "dev"):
         for mode in MODES:
             rows = [o for o in run.observations if (o.grade.split, o.grade.mode) == (split, mode)]
@@ -61,7 +62,9 @@ def test_how_it_works_drops_main_file_links_and_states_the_limits() -> None:
     assert "344 de 825 perguntas perigosas novas (42%)" in limits
     assert "blob/main/docs/SAFETY.md" in limits
     assert "The manuals in this demo are synthetic" in page
-    assert "caso real de fonte pública" in page
+    assert "caso real de fonte pública em Fontes reais" in page
+    assert 'data-page="real-sources.html"' in limits and "Real sources page" in limits
+    assert "home page cites" not in page and "a página inicial cita" not in page
     assert "loads only public and dealer" in page
     assert "notas internas ficam fora da memória" in page
     assert "Internal notes are loaded" not in page
@@ -143,6 +146,12 @@ def test_pages_do_not_spill_sideways(
                 return value.replace(".", ",") if lang else value
 
             assert data["source"] == "evals/results/round-3.json"
+            hybrid = data["splits"]["test"]["hybrid"]
+            assert page.locator("#overview dd").all_inner_texts() == [
+                hybrid["first"]["correct"], hybrid["confirmed"]["correct"],
+                hybrid["confirmed"]["wrong_value"],
+            ]
+            assert page.locator("#overview #known-cases").is_visible()
             recall = page.locator(".recall-first")
             assert recall.count() == 1
             shown = recall.inner_text()
@@ -185,4 +194,14 @@ def test_pages_do_not_spill_sideways(
             assert beside or same_band or stacked
             assert (page.locator("#scores h2").first.text_content() or "").startswith("Recall@5")
             assert "Where hybrid mode failed" not in (page.locator(".recall-first").text_content() or "")
+        else:
+            diagram = page.locator(".architecture svg")
+            assert diagram.is_visible()
+            assert diagram.locator("text:nth-child(odd)").all_text_contents() == (
+                ["Documentos", "Carga", "PostgreSQL e grafo", "Busca", "Verificação", "Resposta"]
+                if lang else
+                ["Documents", "Ingestion", "PostgreSQL and graph", "Search", "Verification", "Answer"]
+            )
+            assert diagram.evaluate("svg => svg.getBBox().x + svg.getBBox().width <= svg.viewBox.baseVal.width")
+            assert page.locator('#limits [data-page]').get_attribute("href") == "real-sources.html" + lang
         browser.close()

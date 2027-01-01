@@ -185,7 +185,7 @@ async function mount(root, film) {
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
   bindHint(root, bar)
   root.querySelector('.intro-controls').hidden = false
-  // Reserve the result area, without flashing the answer before playback starts.
+  // Wait for the first cue before displaying the answer.
   show(1, 0)
 
   function visibility() {

@@ -53,6 +53,9 @@ def test_site_contact_and_footer(name: str) -> None:
     page = (ROOT / "web" / name).read_text("utf-8")
     assert page.count('class="talk"') == 1
     assert 'data-pt="Falar com a Ambern">Talk to Ambern</a>' in page
+    assert "one manual you can share and ten questions from your team" in page
+    assert "um manual que você possa compartilhar e dez perguntas da sua equipe" in page
+    assert 'data-pt-href="mailto:vinicius@ambern.dev?' in page
     footer = page.split("<footer")[1].split("</footer>")[0]
     assert 'href="https://ambern.dev"' in footer
     assert f'href="{CODE}"' in footer
@@ -121,3 +124,26 @@ def test_the_content_is_a_single_main_right_after_the_header(name: str) -> None:
     page = (ROOT / "web" / name).read_text("utf-8")
     assert page.count("<main") == page.count("</main>") == 1
     assert page.split("</header>")[1].split("<main")[0].strip() == ""
+
+
+def test_data_and_access_distinguishes_project_and_demo_and_links_to_source() -> None:
+    page = (ROOT / "web/index.html").read_text("utf-8")
+    assert '<link rel="stylesheet" href="access.css">' in page
+    assert (ROOT / "web/access.css").is_file()
+    assert page.index('id="operation"') < page.index('id="data-access"') < page.index('id="invite-text"')
+    access = page.split('<section id="data-access"', 1)[1].split("</section>", 1)[0]
+    assert 'data-pt="Dados e acesso">Data and access' in access
+    rows = re.findall(r"<li>(.*?)</li>", access, re.DOTALL)
+    evidence = (
+        ("Project", "Projeto", "retrieval/postgres.py"),
+        ("Demo", "Demo", "workshop_api/gate.py"),
+        ("Demo", "Demo", "answer/template.py"),
+        ("Demo", "Demo", "workshop_api/real.py"),
+        ("Demo", "Demo", "workshop_api/limits.py"),
+    )
+    for row, (en, pt, path) in zip(rows, evidence, strict=True):
+        assert f'<span data-pt="{pt}">{en}</span>' in row
+        assert re.search(r'<p data-pt="[^"]+">[^<]+</p>', row)
+        assert f'href="{CODE}/blob/main/src/equip/{path}"' in row
+        assert (ROOT / "src/equip" / path).is_file()
+    assert "40 attempts per visitor" in rows[-1] and "40 tentativas por visitante" in rows[-1]

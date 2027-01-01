@@ -27,6 +27,20 @@ function table(split, caption) {
           Object.keys(modes).map(mode => h('td', {}, number(rows[mode][stage][key]))))))))
 }
 
+function overview() {
+  const { first, confirmed } = evaluation.splits.test.hybrid
+  const metric = (label, value) => h('div', {}, h('dt', {}, label), h('dd', {}, value))
+  return h('section', { 'aria-labelledby': 'overview-title' },
+    h('h2', { id: 'overview-title' }, t('Hybrid search on the test set', 'Busca híbrida no conjunto de teste')),
+    h('dl', {},
+      metric(t('Correct on the first answer', 'Corretas na primeira resposta'), first.correct),
+      metric(t('Correct after lockout confirmation', 'Corretas após confirmar o bloqueio'), confirmed.correct),
+      metric(t('Wrong-machine value after confirmation', 'Valor de outra máquina após confirmar'), confirmed.wrong_value)),
+    h('p', { id: 'known-cases' }, t(
+      `All ${evaluation.test_count} test questions were known from earlier rounds. This was not a blind test.`,
+      `As ${evaluation.test_count} perguntas de teste já eram conhecidas de rodadas anteriores. O teste não foi cego.`)))
+}
+
 function recallFirst() {
   const { text, hybrid } = evaluation.splits.test
   const row = (label, scores) => h('tr', {},
@@ -87,14 +101,12 @@ function draw() {
     return
   }
   const { commit, source, measured_at: date, backend } = evaluation
+  $('overview').replaceChildren(overview())
   box.replaceChildren(
     recallFirst(),
     h('div', { class: 'held-screen' },
       table('test', t('Test set', 'Conjunto de teste')),
       fairNote()),
-    h('p', { id: 'known-cases' }, t(
-      `All ${evaluation.test_count} test questions were known from earlier rounds. This was not a blind test.`,
-      `As ${evaluation.test_count} perguntas de teste já eram conhecidas de rodadas anteriores. O teste não foi cego.`)),
     h('p', {}, t('Measured at commit ', 'Medido no commit '),
       h('a', { href: `${REPO}/commit/${commit}` }, commit.slice(0, 7)),
       ` · ${date} (UTC) · ${backend} · `,

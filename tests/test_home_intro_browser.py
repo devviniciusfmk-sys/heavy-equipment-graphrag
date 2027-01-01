@@ -174,6 +174,15 @@ def test_film_opens_the_page(sync_api: Any, width: int, height: int, lang: str) 
         assert toggle.get_attribute("aria-label") == (
             "Tocar o filme sem som" if lang == "pt" else "Play the film without sound"
         )
+        heading = page.locator("h1").bounding_box()
+        assert heading and heading["y"] + heading["height"] < video["y"]
+        assert page.locator("#intro h2").evaluate(
+            "el => parseFloat(getComputedStyle(el).fontSize) < "
+            "parseFloat(getComputedStyle(document.querySelector('h1')).fontSize)"
+        )
+        page.locator("#film-try").press("Enter")
+        sync_api.expect(page.locator("#question")).to_be_focused()
+        sync_api.expect(page.locator("#question")).to_be_in_viewport()
         button = page.locator("#film-sound")
         assert button.inner_text() == (
             "Ver do início com som" if lang == "pt" else "Watch from the start with sound"
@@ -279,6 +288,7 @@ def test_menu_contact_and_notices_at_each_width(
         ready(page)
         loose = page.evaluate("""() => [...document.querySelectorAll('a')].filter(anchor => {
           if (anchor.classList.contains('skip') || anchor.classList.contains('talk')) return false
+          if (anchor.matches('.film-brand a[href="https://ambern.dev"], #data-access a')) return false
           return !anchor.closest('header, footer, nav.index, #intro, #result')
         }).map(anchor => anchor.textContent.trim())""")
         assert loose == []
@@ -304,5 +314,69 @@ def test_menu_contact_and_notices_at_each_width(
               return text.includes('This was not a blind test.') || text.includes('O teste não foi cego.')
             }""",
         )
+    finally:
+        close_browser(playwright)
+
+
+@pytest.mark.parametrize("lang", ["en", "pt"])
+@pytest.mark.parametrize(("width", "height"), ((360, 800), (390, 844)))
+def test_waiting_scene_has_no_blank_answer_space(
+    sync_api: Any, width: int, height: int, lang: str
+) -> None:
+    playwright, page = open_browser(sync_api, width, height, reduced_motion="no-preference")
+    try:
+        visit(page, "/", lang)
+        page.wait_for_function("document.querySelector('video').currentTime > 0")
+        # Keep a strip of the playing film in view so the first answer is still pending.
+        page.locator("video").evaluate("v => scrollBy(0, v.getBoundingClientRect().bottom - 24)")
+        page.wait_for_selector("#intro[data-ready=true][data-mode=webgl]")
+        assert page.locator("#intro-play").get_attribute("aria-pressed") == "false"
+        assert not page.locator("#intro-sheet").is_visible()
+        question = page.locator("#intro-question").bounding_box()
+        steps = page.locator("#intro-steps").bounding_box()
+        assert question and steps
+        gap = steps["y"] - question["y"] - question["height"]
+        assert 0 <= gap <= 16, (width, lang, gap)
+        assert steps["y"] + steps["height"] <= height
+    finally:
+        close_browser(playwright)
+
+
+@pytest.mark.parametrize(("width", "height"), ((360, 800), (1440, 900)))
+@pytest.mark.parametrize("lang", ["en", "pt"])
+def test_operation_questions_use_the_advertised_serial(
+    sync_api: Any, width: int, height: int, lang: str
+) -> None:
+    playwright, page = open_browser(sync_api, width, height, reduced_motion="reduce")
+    try:
+        visit(page, "/", lang)
+        page.wait_for_selector("#result[aria-busy=false]")
+        assert page.locator("#query + #operation h2").inner_text() == (
+            "Para a sua operação" if lang == "pt" else "For your operation"
+        )
+        assert page.locator("#operation [data-example]").count() == 3
+        examples = (
+            ("slow-swing", "px210-5200", "PX-7731-C"),
+            ("return-filter", "pl150-2600", "850 kPa"),
+            ("swing-seal", "px210-4200", "210 N·m"),
+        )
+        for slug, version, answer in examples:
+            button = page.locator(f'#operation [data-example="{slug}"]')
+            question = button.locator(".example-question").inner_text()
+            assert version.split("-")[-1] in button.locator(".example-serial").inner_text()
+            button.press("Enter")
+            page.wait_for_selector("#result[aria-busy=false]")
+            assert page.locator("#question").input_value() == question
+            assert page.locator("#machine").input_value() == version
+            if slug == "slow-swing":
+                sync_api.expect(page.locator("#lockout-confirmed")).to_be_focused()
+                assert page.locator("#show-answer").is_disabled()
+                assert answer not in page.locator("#result").inner_text()
+                page.locator("#lockout-confirmed").check()
+                page.locator("#show-answer").click()
+            page.wait_for_selector("#result .source")
+            shown = page.locator("#result .answer").inner_text().replace("\xa0", " ")
+            assert answer in shown
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     finally:
         close_browser(playwright)
