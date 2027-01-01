@@ -129,8 +129,7 @@ def test_every_page_works_under_a_prefix(proxied: str) -> None:
         browser = playwright.chromium.launch(
             args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
         )
-        # A Brazilian browser with no ?lang= follows the browser language.
-        page = browser.new_page(locale="pt-BR")
+        page = browser.new_page(locale="en-US")
         requests: list[str] = []
         failed: list[str] = []
         page.on("request", lambda r: requests.append(r.url))
@@ -142,11 +141,11 @@ def test_every_page_works_under_a_prefix(proxied: str) -> None:
             else:
                 # The film can keep streaming after the first answer is ready.
                 page.wait_for_selector("#result article .source")
-            assert page.get_attribute("html", "lang") == "pt-BR"
+            assert page.get_attribute("html", "lang") == "en"
             assert page.locator('meta[name="google"][content="notranslate"]').count() == 1
         page.goto(proxied)
         page.wait_for_selector("#result article .source")
-        assert page.text_content(".tag.mode") == "Ao vivo"
+        assert page.text_content(".tag.mode") == "Live"
         page.click("a.machine3d")
         page.wait_for_selector("#stage[data-ready]")
         page.click('#parts [data-key="slew-bearing"]')

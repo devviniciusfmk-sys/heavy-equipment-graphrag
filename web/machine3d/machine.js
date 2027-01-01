@@ -1,25 +1,22 @@
 // A value is drawn only from `facts`, and only for a node allowed for the selected part.
 // Numbers are never read out of the answer text.
-import { $, getJSON, h, measured, onLanguage, page, t, translate } from '../base.js'
+import { $, getJSON, h, measured } from '../base.js'
 
 const REFUSALS = {
-  missing_model: ['Missing model', 'Falta o modelo'],
-  unknown_machine: ['Unknown machine', 'Máquina desconhecida'],
-  no_evidence: ['No evidence in the sources', 'Sem evidência nas fontes'],
-  out_of_scope: ['Out of scope', 'Fora do escopo'],
-  conflicting_sources: ['Conflicting sources', 'Fontes em conflito'],
-  unsafe_request: ['Unsafe request', 'Pedido inseguro'],
-  failed_verification: ['Failed verification', 'Reprovada na conferência']
+  missing_model: 'Missing model',
+  unknown_machine: 'Unknown machine',
+  no_evidence: 'No evidence in the sources',
+  out_of_scope: 'Out of scope',
+  conflicting_sources: 'Conflicting sources',
+  unsafe_request: 'Unsafe request',
+  failed_verification: 'Failed verification'
 }
-
-// The same translation the main page puts under the engine's own words.
-const SAFETY_PT = { 'Safety: hydraulic lockout.': 'Segurança: bloqueio hidráulico.' }
 
 let recording = Promise.resolve(null)
 let map, model = null, pending = null, sequence = 0
 const state = { part: null, serial: null, view: { kind: 'idle' } }
 
-const label = part => t(part.name[0].toUpperCase() + part.name.slice(1), part.pt)
+const label = part => part.name[0].toUpperCase() + part.name.slice(1)
 
 function factFor(part, response) {
   if (response?.status !== 'answered' || !Array.isArray(response.facts)) return null
@@ -86,39 +83,36 @@ function valueView({ response, fact, section }) {
   const steps = path ? path.steps.slice(0, path.steps.findIndex(step => step.dst === fact.node_id) + 1) : []
   return [
     response.test_data === true && h('p', { class: 'testdata' },
-      t('TEST DATA · not an API answer', 'TEST DATA · não é resposta da API')),
+      'TEST DATA · not an API answer'),
     response.safety?.length > 0 && h('div', { class: 'safety' },
-      h('strong', { class: 'signal', lang: 'en' }, 'WARNING'), response.safety.flatMap(line => [
-      h('p', { lang: 'en' }, line),
-      page.lang === 'pt' && SAFETY_PT[line] && h('p', { class: 'translation' }, `Tradução: ${SAFETY_PT[line]}`)
-    ])),
+      h('strong', { class: 'signal', lang: 'en' }, 'WARNING'), response.safety.map(line => h('p', { lang: 'en' }, line))),
     h('p', { class: 'value' }, measured(`${fact.value} ${fact.unit}`)),
-    h('h3', {}, t('Manual excerpt', 'Trecho do manual')),
+    h('h3', {}, 'Manual excerpt'),
     section && h('p', { lang: 'en' },
       `${section.document_title} · rev. ${section.revision} · ${section.effective}`),
     section && h('p', { class: 'loc' }, section.heading),
     quotes.map(c => h('blockquote', { lang: 'en' }, c.quote)),
-    h('h3', {}, t('Graph path', 'Caminho no grafo')),
+    h('h3', {}, 'Graph path'),
     steps.length
       ? h('ol', { lang: 'en' }, [steps[0].src, ...steps.map(step => step.dst)].map((node, i) =>
         h('li', {}, (i ? '→ ' : '') + node.split(':')[0] + ': ' +
           (response.names?.[node] ?? node.split(':').slice(1).join(':').replaceAll('-', ' ')))))
-      : h('p', {}, t('No graph path for this answer.', 'Esta resposta não tem caminho no grafo.'))
+      : h('p', {}, 'No graph path for this answer.')
   ]
 }
 
 function panel(view) {
   switch (view.kind) {
-    case 'idle': return [h('p', {}, t('Select a part.', 'Escolha uma peça.'))]
-    case 'loading': return [h('p', {}, t('Loading…', 'Carregando…'))]
-    case 'serial': return [h('p', { class: 'alert' }, t('Select a serial number.', 'Escolha a série.'))]
-    case 'nodata': return [h('p', { class: 'alert' }, t('No data.', 'Sem dado.'))]
+    case 'idle': return [h('p', {}, 'Select a part.')]
+    case 'loading': return [h('p', {}, 'Loading…')]
+    case 'serial': return [h('p', { class: 'alert' }, 'Select a serial number.')]
+    case 'nodata': return [h('p', { class: 'alert' }, 'No data.')]
     case 'closed': return [h('p', { class: 'alert' },
-      t('This question is not open.', 'Esta pergunta não está aberta.'))]
-    case 'offline': return [h('p', { class: 'alert' }, t('API unavailable.', 'API fora do ar.'))]
+      'This question is not open.')]
+    case 'offline': return [h('p', { class: 'alert' }, 'API unavailable.')]
     // The server text is left out, so a refusal never carries a number.
-    case 'refused': return [h('p', { class: 'alert' }, t('Refused: ', 'Recusado: ') +
-      t(...(REFUSALS[view.reason] ?? ['no reason given', 'sem motivo informado'])))]
+    case 'refused': return [h('p', { class: 'alert' }, 'Refused: ' +
+      (REFUSALS[view.reason] ?? 'no reason given'))]
     case 'value': return valueView(view)
   }
 }
@@ -127,18 +121,18 @@ function panel(view) {
 function recordedNotes({ recorded }) {
   if (!recorded) return []
   const outage = recorded.busy
-    ? t('Too many requests. Wait a moment and try again.', 'Muitos pedidos. Espere um pouco e tente de novo.') : t('API unavailable.', 'API fora do ar.')
+    ? 'Too many requests. Wait a moment and try again.' : 'API unavailable.'
   return [
-    h('p', { class: 'alert' }, `${outage} ${t('Recorded example', 'Exemplo gravado')}`),
+    h('p', { class: 'alert' }, `${outage} Recorded example`),
     h('p', { class: 'loc recording' }, '“', h('span', { lang: 'en' }, recorded.question),
-      `” · ${map.model} · ${t('serial', 'série')} ${recorded.serial} · commit ${recorded.commit.slice(0, 7)}`)
+      `” · ${map.model} · serial ${recorded.serial} · commit ${recorded.commit.slice(0, 7)}`)
   ]
 }
 
 function summary(view) {
   const box = $('panel').cloneNode(true)
   box.querySelectorAll('h3, h3 ~ *').forEach(node => node.remove())
-  const name = state.part ? label(state.part) + (state.serial ? `, ${t('serial', 'série')} ${state.serial}` : '') : ''
+  const name = state.part ? label(state.part) + (state.serial ? `, serial ${state.serial}` : '') : ''
   // The safety notice is announced with the value it belongs to.
   const spoken = [...box.children].map(node => node.matches('.safety')
     ? [...node.children].map(line => line.textContent).join(' ') : node.textContent)
@@ -151,16 +145,10 @@ function show(view) {
   $('panel').replaceChildren(...[notice, ...panel(view), source].flat().filter(Boolean))
   $('panel').dataset.state = view.kind
   $('panel').setAttribute('aria-busy', String(view.kind === 'loading'))
-  // dataset keeps the part name when the page translates again after the model loads.
-  const title = $('panel-title')
-  const en = state.part
+  $('panel-title').textContent = state.part
     ? state.part.name[0].toUpperCase() + state.part.name.slice(1) +
       (state.serial ? ` · serial ${state.serial}` : '')
     : 'Torque'
-  const pt = state.part ? state.part.pt + (state.serial ? ` · série ${state.serial}` : '') : 'Torque'
-  title.dataset.en = en
-  title.dataset.pt = pt
-  title.textContent = t(en, pt)
   $('status').textContent = view.kind === 'idle' ? '' : summary(view)
 }
 
@@ -176,7 +164,7 @@ function press() {
 // The collapsed list shows the number and the name of the chosen part.
 function current() {
   $('current').textContent = state.part
-    ? `${map.parts.indexOf(state.part) + 1} · ${label(state.part)}` : t('Select a part', 'Escolha uma peça')
+    ? `${map.parts.indexOf(state.part) + 1} · ${label(state.part)}` : 'Select a part'
 }
 
 const narrow = matchMedia('(max-width: 700px)')
@@ -212,7 +200,6 @@ function select(key) {
 }
 
 function render() {
-  translate()
   map.parts.forEach(part => {
     $('parts').querySelector(`[data-key="${part.key}"] span`).textContent = label(part)
   })
@@ -247,7 +234,6 @@ async function start() {
     press()
     ask()
   })
-  onLanguage(render)
   render()
   document.addEventListener('focusin', event => { focused = event.target })
   narrow.addEventListener('change', fold)
@@ -277,5 +263,5 @@ async function openModel() {
 }
 
 start().catch(() => {
-  $('panel').textContent = t('The page could not load.', 'A página não carregou.')
+  $('panel').textContent = 'The page could not load.'
 })

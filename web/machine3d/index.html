@@ -5,6 +5,7 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
+<meta name="description" content="Select a part on a fictional excavator and see which service document applies to its serial number.">
 <title>PX-210 machine · Heavy Equipment GraphRAG</title>
 <link rel="canonical" href="https://ambern.dev/graphrag/machine3d/">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -26,35 +27,31 @@
 <header>
   <div class="wrap" id="nav">
     <div class="wordmark">GraphRAG</div>
-    <span class="descriptor" data-pt="Máquinas pesadas">Heavy equipment</span>
-    <nav class="index" aria-label="Pages" data-pt-label="Páginas">
-      <a href="../" data-page="../" data-pt="Demo">Demo</a>
-      <a href="../real-sources.html" data-page="../real-sources.html" data-pt="Fontes reais">Real sources</a>
-      <a href="../machine3d/" data-page="../machine3d/" aria-current="page" data-pt="Máquina 3D">3D machine</a>
-      <a href="../evaluation.html" data-page="../evaluation.html" data-pt="Avaliação">Evaluation</a>
-      <a href="../how.html" data-page="../how.html" data-pt="Como funciona">How it works</a>
-      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    <span class="descriptor">Heavy equipment</span>
+    <nav class="index" aria-label="Pages">
+      <a href="../" data-page="../">Demo</a>
+      <a href="../real-sources.html" data-page="../real-sources.html">Real sources</a>
+      <a href="../machine3d/" data-page="../machine3d/" aria-current="page">3D machine</a>
+      <a href="../evaluation.html" data-page="../evaluation.html">Evaluation</a>
+      <a href="../how.html" data-page="../how.html">How it works</a>
+      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag">Code</a>
     </nav>
-    <div class="lang">
-      <button type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
-      <button type="button" data-lang="pt" lang="pt-BR" aria-label="PT, Português" aria-pressed="false">PT</button>
-    </div>
   </div>
 </header>
 
 <main class="wrap">
-  <h1 data-pt="Torque pela peça · PX-210">Torque by part · PX-210</h1>
-  <p class="notice" data-pt="PX-210 e Pampa Ironworks são fictícios. Modelo ilustrativo, fora de escala. Torques sintéticos. Não usar em máquina de verdade.">PX-210 and Pampa Ironworks are fictional. Illustrative model, not to scale. Synthetic torques. Do not use on a real machine.</p>
+  <h1>Torque by part · PX-210</h1>
+  <p class="notice">PX-210 and Pampa Ironworks are fictional. Illustrative model, not to scale. Synthetic torques. Do not use on a real machine.</p>
   <noscript><p class="alert">This page needs JavaScript.</p></noscript>
 
   <fieldset id="serials">
-    <legend data-pt="Série da máquina">Machine serial</legend>
+    <legend>Machine serial</legend>
   </fieldset>
 
   <!-- Same order on screen and in the document: serial, parts, machine, answer. -->
   <div class="bench">
     <section class="list" aria-labelledby="parts-title">
-      <h2 id="parts-title" data-pt="Peças">Parts</h2>
+      <h2 id="parts-title">Parts</h2>
       <details id="picker">
         <summary><span id="current">Select a part</span></summary>
         <ol id="parts"></ol>
@@ -63,20 +60,20 @@
     <!-- Pointer shortcut only: the list does everything the model and its markers do. -->
     <div id="stage" aria-hidden="true" hidden></div>
     <section class="panel" aria-labelledby="panel-title">
-      <h2 id="panel-title" data-pt="Torque">Torque</h2>
+      <h2 id="panel-title">Torque</h2>
       <div id="panel"></div>
     </section>
   </div>
 
   <aside class="invite" aria-labelledby="invite-text">
-    <p id="invite-text" data-pt="Envie um manual que você possa compartilhar e dez perguntas da sua equipe para vinicius@ambern.dev.">Send one manual you can share and ten questions from your team to vinicius@ambern.dev.</p>
-    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="mailto:vinicius@ambern.dev?subject=Demonstra%C3%A7%C3%A3o%20com%20manual" data-pt="Falar com a Ambern">Talk to Ambern</a>
+    <p id="invite-text">Send one manual you can share and ten questions from your team to vinicius@ambern.dev.</p>
+    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo">Talk to Ambern</a>
   </aside>
 </main>
 <footer class="wrap" id="foot">
-  <span data-pt="Demonstração. PX-210 e Pampa Ironworks são fictícios. Não usar em máquinas reais.">Demo only. PX-210 and Pampa Ironworks are fictional. Do not use on real equipment.</span>
-  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código no GitHub">Code on GitHub</a>
-  <a href="https://ambern.dev" data-pt="Quem construiu: ambern.dev">Who built this: ambern.dev</a>
+  <span>Demo only. PX-210 and Pampa Ironworks are fictional. Do not use on real equipment.</span>
+  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag">Code on GitHub</a>
+  <a href="https://ambern.dev">Who built this: ambern.dev</a>
 </footer>
 <div id="status" role="status"></div>
 </body>

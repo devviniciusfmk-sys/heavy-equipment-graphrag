@@ -1,4 +1,4 @@
-"""Language on every page: ?lang, then the explicit choice, then the browser."""
+"""Legacy links and saved language preferences must still yield English pages."""
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -33,106 +33,34 @@ def launch(playwright: Any) -> Any:
     return playwright.chromium.launch(args=args)
 
 
-def wait_copy(page: Any, portuguese: bool) -> None:
-    page.wait_for_function(
-        """(wantPt) => {
-          const lang = document.documentElement.lang
-          const text = document.querySelector('h1')?.textContent
-          return wantPt ? lang === 'pt-BR' && text === 'Como funciona'
-                        : lang === 'en' && text === 'How it works'
-        }""",
-        arg=portuguese,
-    )
-
-
 def test_page_language() -> None:
     sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
-
     server = serve()
     base = f"http://127.0.0.1:{server.server_address[1]}/"
     try:
         with sync_playwright() as playwright:
             browser = launch(playwright)
-            for locale, query, portuguese in (
-                ("pt-BR", "", True),
-                ("pt-PT", "", True),
-                ("en-US", "", False),
-                ("de-DE", "", False),
-                ("pt-BR", "?lang=en", False),
-                ("en-US", "?lang=pt", True),
-                ("en-US", "?lang=pt-PT", True),
-                ("pt-BR", "?lang=fr", False),
-            ):
-                context = browser.new_context(locale=locale)
-                page = context.new_page()
-                page.goto(base + "how.html" + query)
-                wait_copy(page, portuguese)
-                stored = page.evaluate("() => Object.keys(localStorage)")
-                assert stored == [], (locale, query, stored)
-                context.close()
-
-            context = browser.new_context(locale="en-US")
+            context = browser.new_context(locale="pt-BR", reduced_motion="reduce")
             context.add_init_script("localStorage.setItem('lang', 'pt')")
             page = context.new_page()
-            page.goto(base + "how.html")
-            wait_copy(page, True)
-            page.goto(base + "how.html?lang=en")
-            wait_copy(page, False)
-            assert page.evaluate("() => localStorage.getItem('lang')") == "pt"
-            context.close()
-
-            context = browser.new_context(locale="fr-FR")
-            page = context.new_page()
-            page.goto(base + "how.html")
-            wait_copy(page, False)
-            page.click('[data-lang="pt"]')
-            wait_copy(page, True)
-            assert "lang=pt" in page.url
-            assert page.evaluate("() => Object.entries(localStorage)") == [["lang", "pt"]]
-            page.goto(base + "evaluation.html")
-            page.wait_for_function("() => document.documentElement.lang === 'pt-BR'")
-            context.close()
-
-            context = browser.new_context(locale="en-US")
-            page = context.new_page()
-            page.goto(base + "real-sources.html")
-            page.wait_for_selector("#source-question")
-            page.fill("#source-question", "RS-SECRET-question")
-            page.click('[data-lang="pt"]')
-            page.wait_for_function("() => document.documentElement.lang === 'pt-BR'")
-            kept = page.evaluate(
-                """() => ({
-                  local: Object.entries(localStorage),
-                  session: Object.entries(sessionStorage),
-                  cookie: document.cookie,
-                  url: location.href
-                })"""
-            )
-            assert kept["local"] == [["lang", "pt"]]
-            assert kept["session"] == []
-            assert kept["cookie"] == ""
-            assert "RS-SECRET-question" not in kept["url"]
-            assert page.input_value("#source-question") == "RS-SECRET-question"
-            context.close()
-
-            context = browser.new_context(locale="pt-BR")
-            page = context.new_page()
+            errors: list[str] = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
             for path in PAGES:
-                page.goto(base + path)
-                page.wait_for_function("() => document.documentElement.lang === 'pt-BR'")
-                meta = page.locator('meta[name="google"][content="notranslate"]')
-                assert meta.count() == 1, path
-            page.goto(base + "index.html")
-            page.wait_for_function(
-                "() => document.querySelector('.descriptor')?.textContent === 'Máquinas pesadas'"
-            )
-            context.close()
+                for query in ("", "?lang=pt"):
+                    response = page.goto(base + path + query)
+                    assert response and response.ok
+                    assert page.get_attribute("html", "lang") == "en"
+                    assert page.locator(".descriptor").text_content() == "Heavy equipment"
+                    assert page.locator("[data-lang], .lang").count() == 0
+                    assert page.locator('meta[name="google"][content="notranslate"]').count() == 1
+                    assert page.locator('meta[name="description"]').get_attribute("content")
+                    assert page.locator("a.talk").inner_text() == "Talk to Ambern"
+                    href = page.locator("a.talk").get_attribute("href")
+                    assert href and href.split("?")[0] == "mailto:vinicius@ambern.dev"
+                    assert not page.locator('a[href*="lang="]').count()
+                    assert page.evaluate("localStorage.getItem('lang')") == "pt"
+                    assert not errors, (path, errors)
             browser.close()
     finally:
         server.shutdown()
         server.server_close()
-
-
-if __name__ == "__main__":
-    test_page_language()
-    print("PASS")

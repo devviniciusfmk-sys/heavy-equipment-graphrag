@@ -23,62 +23,58 @@
 <link rel="stylesheet" href="real-sources.css">
 </head>
 <body class="realpage">
-<a class="skip" href="#source-result" data-pt="Ir ao resultado">Skip to result</a>
+<a class="skip" href="#source-result">Skip to result</a>
 <header>
   <div class="wrap" id="nav">
     <div class="wordmark">GraphRAG</div>
-    <span class="descriptor" data-pt="Máquinas pesadas">Heavy equipment</span>
-    <nav class="index" aria-label="Pages" data-pt-label="Páginas">
-      <a href="./" data-page="./" data-pt="Demo">Demo</a>
-      <a href="real-sources.html" data-page="real-sources.html" aria-current="page" data-pt="Fontes reais">Real sources</a>
-      <a href="machine3d/" data-page="machine3d/" data-pt="Máquina 3D">3D machine</a>
-      <a href="evaluation.html" data-page="evaluation.html" data-pt="Avaliação">Evaluation</a>
-      <a href="how.html" data-page="how.html" data-pt="Como funciona">How it works</a>
-      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    <span class="descriptor">Heavy equipment</span>
+    <nav class="index" aria-label="Pages">
+      <a href="./" data-page="./">Demo</a>
+      <a href="real-sources.html" data-page="real-sources.html" aria-current="page">Real sources</a>
+      <a href="machine3d/" data-page="machine3d/">3D machine</a>
+      <a href="evaluation.html" data-page="evaluation.html">Evaluation</a>
+      <a href="how.html" data-page="how.html">How it works</a>
+      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag">Code</a>
     </nav>
-    <div class="lang">
-      <button type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
-      <button type="button" data-lang="pt" lang="pt-BR" aria-label="PT, Português" aria-pressed="false">PT</button>
-    </div>
   </div>
 </header>
 <main class="wrap">
   <div class="rhead">
     <div class="intro">
-      <p class="kicker" data-pt="Fontes aprovadas">Approved sources</p>
-      <h1 data-pt="Pergunte às fontes reais.">Ask the real sources.</h1>
-      <p data-pt="Escreva uma pergunta, até 300 caracteres. A resposta vem só das fichas aprovadas do M9, em palavras nossas, da 30 CFR 56.14105 e de sete casos da MSHA. Toda resposta aponta para o original.">Type one question, up to 300 characters. The answer comes only from approved M9 cards, written in our own words, from 30 CFR 56.14105 and from seven MSHA cases. Every answer links to the original.</p>
+      <p class="kicker">Approved sources</p>
+      <h1>Ask the real sources.</h1>
+      <p>Type one question, up to 300 characters. The answer comes only from approved M9 cards, written in our own words, from 30 CFR 56.14105 and from seven MSHA cases. Every answer links to the original.</p>
     </div>
     <aside class="scope" aria-labelledby="scope-h">
-      <h2 id="scope-h" data-pt="O que esta página responde">What this page answers</h2>
+      <h2 id="scope-h">What this page answers</h2>
       <ul>
-        <li><span class="tag real" data-seal="real">Real</span><strong data-pt="Fichas do M9">M9 cards</strong><span class="definition" data-pt="O M9 é um trator blindado de terraplenagem.">The M9 is an armored earthmover.</span></li>
-        <li><span class="tag real" data-seal="real">Real</span><strong>30 CFR 56.14105</strong><span data-pt="A norma sobre bloquear o equipamento antes de reparos.">The rule on blocking equipment before repairs.</span></li>
-        <li><span class="tag real" data-seal="real">Real</span><strong data-pt="7 casos da MSHA">7 MSHA cases</strong><span class="definition" data-pt="A MSHA é a agência de segurança em minas dos EUA.">MSHA is the U.S. mine safety agency.</span></li>
+        <li><span class="tag real" data-seal="real">Real</span><strong>M9 cards</strong><span class="definition">The M9 is an armored earthmover.</span></li>
+        <li><span class="tag real" data-seal="real">Real</span><strong>30 CFR 56.14105</strong><span>The rule on blocking equipment before repairs.</span></li>
+        <li><span class="tag real" data-seal="real">Real</span><strong>7 MSHA cases</strong><span class="definition">MSHA is the U.S. mine safety agency.</span></li>
       </ul>
     </aside>
   </div>
   <form class="realform" id="source-form" method="post" action="real-sources.html" autocomplete="off" novalidate>
-    <label class="rq" id="source-field"><span data-pt="Sua pergunta">Your question</span>
+    <label class="rq" id="source-field"><span>Your question</span>
       <textarea id="source-question" rows="3" spellcheck="false" aria-describedby="source-count"></textarea>
-      <span class="count"><span data-pt="Até 300 caracteres, com espaços">Up to 300 characters, spaces included</span><b id="source-count" aria-live="polite">0 / 300</b></span>
+      <span class="count"><span>Up to 300 characters, spaces included</span><b id="source-count" aria-live="polite">0 / 300</b></span>
       <p class="fielderr" id="source-error" hidden></p>
     </label>
     <button class="ask" id="source-submit" type="submit"><span id="source-submit-label">Ask the real sources</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></button>
   </form>
-  <div class="try" id="try-real"><span data-pt="Experimente">Try</span>
-    <button type="button" class="chip" data-pt="Qual a condição do cilindro ajustador da esteira do M9?">What is the condition of the M9 track adjuster cylinder?</button>
-    <button type="button" class="chip" data-pt="O que exige a norma 30 CFR 56.14105?">What does 30 CFR 56.14105 require?</button>
-    <button type="button" class="chip" data-pt="O que aconteceu no acidente com a carregadeira na rampa?">What happened in the loader accident on a slope?</button>
-    <button type="button" class="chip" data-pt="Mostre todos os sete casos da MSHA">Show all seven MSHA cases</button>
-    <button type="button" class="chip" data-pt="Por que a esteira fica saindo?">Why does my track keep coming off?</button>
-    <button type="button" class="chip" data-pt="Por que a esteira não segura a tensão?">Why won’t the track hold tension?</button>
+  <div class="try" id="try-real"><span>Try</span>
+    <button type="button" class="chip">What is the condition of the M9 track adjuster cylinder?</button>
+    <button type="button" class="chip">What does 30 CFR 56.14105 require?</button>
+    <button type="button" class="chip">What happened in the loader accident on a slope?</button>
+    <button type="button" class="chip">Show all seven MSHA cases</button>
+    <button type="button" class="chip">Why does my track keep coming off?</button>
+    <button type="button" class="chip">Why won’t the track hold tension?</button>
   </div>
-  <p class="hint priv" data-pt="A resposta segue o idioma da página. Sua pergunta não entra no endereço nem fica salva no navegador. Limite diário de 40 perguntas por visitante e 400 no total.">Answers follow the page language. Your question stays out of the URL and browser storage. Daily limits are 40 questions per visitor and 400 overall.</p>
+  <p class="hint priv">Your question stays out of the URL and browser storage. Daily limits are 40 questions per visitor and 400 overall.</p>
   <div class="output realout" id="source-result" data-state="idle" role="region" tabindex="-1" aria-label="Result"></div>
   <noscript><p class="alert">This page needs JavaScript.</p></noscript>
 
-  <section class="sheet case" data-only="en" lang="en">
+  <section class="sheet case" lang="en">
     <h2>Real-world reference</h2>
     <p>The machines and manuals on the Demo and 3D machine pages are fictional. The excerpts below are real and for reference only. This page answers M9 questions only from the approved cards. There is no affiliation with, or approval by, the U.S. Army, MSHA or any government agency.</p>
     <h3>A manual that flags a production version</h3>
@@ -88,26 +84,16 @@
     <p>For surface metal and nonmetal mines, 30 CFR 56.14105 states: "Repairs or maintenance of machinery or equipment shall be performed only after the power is off, and the machinery or equipment blocked against hazardous motion." Motion or activation is permitted only "to the extent that adjustments or testing cannot be performed without motion or activation, provided that persons are effectively protected from hazardous motion."</p>
     <p>Source: <a href="https://www.ecfr.gov/current/title-30/section-56.14105">30 CFR § 56.14105</a>; <a href="https://www.govinfo.gov/content/pkg/CFR-2025-title30-vol1/pdf/CFR-2025-title30-vol1-sec56-14105.pdf">CFR p. 328, revised as of 1 July 2025</a>.</p>
   </section>
-  <section class="sheet case" data-only="pt" lang="pt-BR" hidden>
-    <h2>Referência no mundo real</h2>
-    <p>As máquinas e os manuais das páginas Demo e Máquina 3D são fictícios. Os trechos abaixo são reais e servem apenas como referência. Esta página responde sobre o M9 somente com base nas fichas aprovadas. Não há vínculo com o Exército dos EUA, a MSHA ou qualquer órgão de governo, nem aprovação deles.</p>
-    <h3>Um manual que sinaliza a versão de produção</h3>
-    <p>Na página de desmontagem do cilindro ajustador da esteira, o TM 5-2350-262-34 (M9 ACE) anota: "NEW PRODUCTION vehicles are equipped with hydraulic track adjusting cylinders. Repair is accomplished in the same way." A nota aponta uma diferença entre versões de produção e diz que, neste caso, o reparo não muda.</p>
-    <p>Fonte: <a href="https://combatengineervehicle.tpub.com/TM-5-2350-262-34/css/TM-5-2350-262-34_439.htm">TM 5-2350-262-34, p. 4-314</a>, Change 2 (27/03/2000), espelho de terceiro.</p>
-    <h3>Uma norma que exige bloqueio antes do reparo</h3>
-    <p>Para minas de superfície de metal e não metal, o 30 CFR 56.14105 determina: "Repairs or maintenance of machinery or equipment shall be performed only after the power is off, and the machinery or equipment blocked against hazardous motion." Movimento ou acionamento só é permitido "to the extent that adjustments or testing cannot be performed without motion or activation, provided that persons are effectively protected from hazardous motion."</p>
-    <p>Fonte: <a href="https://www.ecfr.gov/current/title-30/section-56.14105">30 CFR § 56.14105</a>; <a href="https://www.govinfo.gov/content/pkg/CFR-2025-title30-vol1/pdf/CFR-2025-title30-vol1-sec56-14105.pdf">CFR p. 328, edição revisada em 01/07/2025</a>.</p>
-  </section>
 
   <aside class="invite" aria-labelledby="invite-text">
-    <p id="invite-text" data-pt="Envie um manual que você possa compartilhar e dez perguntas da sua equipe para vinicius@ambern.dev.">Send one manual you can share and ten questions from your team to vinicius@ambern.dev.</p>
-    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="mailto:vinicius@ambern.dev?subject=Demonstra%C3%A7%C3%A3o%20com%20manual" data-pt="Falar com a Ambern">Talk to Ambern</a>
+    <p id="invite-text">Send one manual you can share and ten questions from your team to vinicius@ambern.dev.</p>
+    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo">Talk to Ambern</a>
   </aside>
 </main>
 <footer class="wrap" id="foot">
-  <span data-pt="Demonstração. PX-210 e Pampa Ironworks são fictícios. Não usar em máquinas reais.">Demo only. PX-210 and Pampa Ironworks are fictional. Do not use on real equipment.</span>
-  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código no GitHub">Code on GitHub</a>
-  <a href="https://ambern.dev" data-pt="Quem construiu: ambern.dev">Who built this: ambern.dev</a>
+  <span>Demo only. PX-210 and Pampa Ironworks are fictional. Do not use on real equipment.</span>
+  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag">Code on GitHub</a>
+  <a href="https://ambern.dev">Who built this: ambern.dev</a>
 </footer>
 <script type="module" src="real-sources.js"></script>
 </body>

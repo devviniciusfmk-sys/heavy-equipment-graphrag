@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from './vendor/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from './vendor/examples/jsm/controls/OrbitControls.js'
-import { h, translate } from '../base.js'
+import { h } from '../base.js'
 
 const AZIMUTH = THREE.MathUtils.degToRad(20)
 const ELEVATION = THREE.MathUtils.degToRad(22)
@@ -177,10 +177,9 @@ export async function open(stage, keys, select) {
   }
 
   // Back to the whole machine after a part was approached.
-  const back = h('button', { type: 'button', class: 'whole', hidden: '', 'data-pt': 'Máquina inteira' },
+  const back = h('button', { type: 'button', class: 'whole', hidden: '' },
     'Whole machine')
   stage.after(back)
-  translate()
 
   // Distance and frame shift that make the outline fill the frame at this turn:
   // 90% of a narrow one, 75% of a wide one, and never into the marker bands.

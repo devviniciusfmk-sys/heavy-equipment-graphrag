@@ -20,39 +20,34 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="pages.css">
-<script src="how.js" type="module"></script>
 </head>
 <body>
-<a class="skip" href="#result" data-pt="Ir ao conteúdo">Skip to content</a>
+<a class="skip" href="#result">Skip to content</a>
 <header>
   <div class="wrap" id="nav">
     <div class="wordmark">GraphRAG</div>
-    <span class="descriptor" data-pt="Máquinas pesadas">Heavy equipment</span>
-    <nav class="index" aria-label="Pages" data-pt-label="Páginas">
-      <a href="./" data-page="./" data-pt="Demo">Demo</a>
-      <a href="real-sources.html" data-page="real-sources.html" data-pt="Fontes reais">Real sources</a>
-      <a href="machine3d/" data-page="machine3d/" data-pt="Máquina 3D">3D machine</a>
-      <a href="evaluation.html" data-page="evaluation.html" data-pt="Avaliação">Evaluation</a>
-      <a href="how.html" data-page="how.html" aria-current="page" data-pt="Como funciona">How it works</a>
-      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    <span class="descriptor">Heavy equipment</span>
+    <nav class="index" aria-label="Pages">
+      <a href="./" data-page="./">Demo</a>
+      <a href="real-sources.html" data-page="real-sources.html">Real sources</a>
+      <a href="machine3d/" data-page="machine3d/">3D machine</a>
+      <a href="evaluation.html" data-page="evaluation.html">Evaluation</a>
+      <a href="how.html" data-page="how.html" aria-current="page">How it works</a>
+      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag">Code</a>
     </nav>
-    <div class="lang">
-      <button type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
-      <button type="button" data-lang="pt" lang="pt-BR" aria-label="PT, Português" aria-pressed="false">PT</button>
-    </div>
   </div>
 </header>
 
 <main class="wrap" id="result" tabindex="-1">
-  <h1 data-pt="Como funciona">How it works</h1>
-  <p data-pt="O número de série determina se vale o manual ou o boletim que o substitui. Veja como o sistema escolhe a fonte e confere a resposta.">The serial number determines whether the manual or a later bulletin applies. Follow the steps that select the source and check the answer.</p>
-  <p class="alert" data-pt="Os dados de máquina são fictícios. Não usar em máquina de verdade.">The machine data is fictional. Do not use it on real equipment.</p>
+  <h1>How it works</h1>
+  <p>The serial number determines whether the manual or a later bulletin applies. Follow the steps that select the source and check the answer.</p>
+  <p class="alert">The machine data is fictional. Do not use it on real equipment.</p>
 
   <div class="architecture">
     <figure>
       <svg viewBox="0 0 320 454" role="img" aria-labelledby="flow-title flow-description">
-        <title id="flow-title" data-pt="Arquitetura do projeto">Project architecture</title>
-        <desc id="flow-description" data-pt="A carga transforma documentos em seções e ligações no PostgreSQL. A busca usa texto e grafo. A verificação libera uma resposta com fonte ou uma recusa com motivo.">Ingestion turns documents into sections and links in PostgreSQL. Search uses text and graph links. Verification returns a cited answer or a reason for refusal.</desc>
+        <title id="flow-title">Project architecture</title>
+        <desc id="flow-description">Ingestion turns documents into sections and links in PostgreSQL. Search uses text and graph links. Verification returns a cited answer or a reason for refusal.</desc>
         <defs>
           <g id="connector" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M0 0v22m-4-4 4 4 4-4"/>
@@ -76,83 +71,83 @@
           <path d="M30 397h28v21H42l-8 6v-6h-4zM36 404h16m-16 6h10"/>
         </g>
         <g class="flow-labels" transform="translate(78 0)">
-          <text y="36" data-pt="Documentos">Documents</text>
-          <text y="56" data-pt="Manuais e boletins">Manuals and bulletins</text>
-          <text y="110" data-pt="Carga">Ingestion</text>
-          <text y="130" data-pt="Seções, valores e relações">Sections, values and links</text>
-          <text y="184" data-pt="PostgreSQL e grafo">PostgreSQL and graph</text>
-          <text y="204" data-pt="Modelo, série e revisão">Model, serial and revision</text>
-          <text y="258" data-pt="Busca">Search</text>
-          <text y="278" data-pt="Texto e caminhos do grafo">Text and graph paths</text>
-          <text y="332" data-pt="Verificação">Verification</text>
-          <text y="352" data-pt="Valores, unidades e avisos">Values, units and warnings</text>
-          <text y="406" data-pt="Resposta">Answer</text>
-          <text y="426" data-pt="Fonte ou motivo da recusa">Citation or refusal reason</text>
+          <text y="36">Documents</text>
+          <text y="56">Manuals and bulletins</text>
+          <text y="110">Ingestion</text>
+          <text y="130">Sections, values and links</text>
+          <text y="184">PostgreSQL and graph</text>
+          <text y="204">Model, serial and revision</text>
+          <text y="258">Search</text>
+          <text y="278">Text and graph paths</text>
+          <text y="332">Verification</text>
+          <text y="352">Values, units and warnings</text>
+          <text y="406">Answer</text>
+          <text y="426">Citation or refusal reason</text>
         </g>
       </svg>
-      <figcaption data-pt="A avaliação usa PostgreSQL. A demo consulta os dados em memória.">The evaluation uses PostgreSQL. The demo searches in memory.</figcaption>
+      <figcaption>The evaluation uses PostgreSQL. The demo searches in memory.</figcaption>
     </figure>
     <ol class="pipeline">
       <li>
-        <h2 data-pt="Pergunta">Question</h2>
-        <p data-pt="A pergunta vem com o modelo e a série da máquina.">The question includes the machine model and serial number.</p>
+        <h2>Question</h2>
+        <p>The question includes the machine model and serial number.</p>
       </li>
       <li>
-        <h2 data-pt="Busca">Search</h2>
-        <p data-pt="A busca combina texto e grafo nas seções vigentes e autorizadas para essa máquina.">Search combines text and graph links in current sections the reader can access for this machine.</p>
+        <h2>Search</h2>
+        <p>Search combines text and graph links in current sections the reader can access for this machine.</p>
       </li>
       <li>
-        <h2 data-pt="Conferir o pedido">Check the request</h2>
-        <p data-pt="Se não reconhecer uma palavra, o motor pede confirmação de que a máquina está desligada, bloqueada e despressurizada.">An unfamiliar word triggers a request to confirm that the machine is shut down, locked out and depressurised.</p>
+        <h2>Check the request</h2>
+        <p>An unfamiliar word triggers a request to confirm that the machine is shut down, locked out and depressurised.</p>
       </li>
       <li>
-        <h2 data-pt="Foco">Focus</h2>
-        <p data-pt="Só ficam os caminhos ligados ao reparo em questão.">Only paths related to the requested repair remain.</p>
+        <h2>Focus</h2>
+        <p>Only paths related to the requested repair remain.</p>
       </li>
       <li>
-        <h2 data-pt="Conferir as fontes">Check the sources</h2>
-        <p data-pt="Se faltar a série necessária ou uma fonte, ou se as fontes divergirem, o motor recusa e explica por quê.">A missing serial when required, missing evidence or conflicting sources lead to a refusal with a reason.</p>
+        <h2>Check the sources</h2>
+        <p>A missing serial when required, missing evidence or conflicting sources lead to a refusal with a reason.</p>
       </li>
       <li>
-        <h2 data-pt="Montagem">Draft</h2>
-        <p data-pt="Um texto fixo recebe os dados das fontes, sem LLM.">A fixed template fills in facts from the sources without an LLM.</p>
+        <h2>Draft</h2>
+        <p>A fixed template fills in facts from the sources without an LLM.</p>
       </li>
       <li>
-        <h2 data-pt="Conferência">Verification</h2>
-        <p data-pt="O motor confere citações, valores, unidades, caminhos e avisos. Se algo falhar, recusa a resposta.">The engine checks quotes, values, units, paths and warnings. A failed check blocks the answer.</p>
+        <h2>Verification</h2>
+        <p>The engine checks quotes, values, units, paths and warnings. A failed check blocks the answer.</p>
       </li>
     </ol>
   </div>
 
   <section class="sheet" id="limits" aria-labelledby="limits-title">
-    <h2 id="limits-title" data-pt="Limites">Limits</h2>
+    <h2 id="limits-title">Limits</h2>
     <ul>
-      <li data-pt="Os manuais das máquinas da Pampa Ironworks são sintéticos. A empresa e as máquinas são fictícias.">The manuals in this demo are synthetic. Pampa Ironworks and its machines are fictional.</li>
-      <li><a href="real-sources.html" data-page="real-sources.html" data-pt="Veja um caso real de fonte pública em Fontes reais.">See a case from a public manual on the Real sources page.</a></li>
-      <li data-pt="Não usar em máquina de verdade.">Do not use it on real equipment.</li>
-      <li data-pt="Não há LLM. As respostas saem de um modelo de texto fixo.">There is no LLM. Answers come from a fixed text template.</li>
-      <li data-pt="A contribuição da busca por vetores ainda não foi medida.">The contribution of vector search has not been measured.</li>
-      <li data-pt="Esta demonstração roda em memória. A avaliação usou PostgreSQL.">This demo runs in memory. The evaluation used PostgreSQL.</li>
-      <li data-pt="Esta demonstração carrega só material public e dealer. As notas internas ficam fora da memória.">This demo loads only public and dealer material. Internal notes stay out of memory.</li>
-      <li data-pt="Na máquina fictícia, só são respondidas as perguntas prontas e as perguntas por peça da tela 3D.">On the fictional machine, only the preset questions and the part questions on the 3D machine page are answered.</li>
-      <li data-pt="As perguntas não são guardadas.">Questions are not stored.</li>
-      <li><span data-pt="Se a pergunta tiver uma palavra que o motor não conhece, ele pede primeiro que você confirme o bloqueio da máquina. Depois disso, ele confia em você e pode deixar passar um aviso de perigo escrito de outra forma.">If a question has a word the engine does not know, it asks you to confirm the lockout first. After that it trusts you and can miss a danger warning phrased another way.</span>
-        <span data-pt="Mesmo após a confirmação, o motor mostrou um valor em 344 de 825 perguntas perigosas novas (42%).">Even after confirmation, the engine showed a value for 344 of 825 new dangerous questions (42%).</span>
-        <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/docs/SAFETY.md" data-pt="Detalhes do teste de segurança (em inglês)">Safety test details</a>
+      <li>The manuals in this demo are synthetic. Pampa Ironworks and its machines are fictional.</li>
+      <li><a href="real-sources.html" data-page="real-sources.html">See a case from a public manual on the Real sources page.</a></li>
+      <li>Do not use it on real equipment.</li>
+      <li>There is no LLM. Answers come from a fixed text template.</li>
+      <li>The contribution of vector search has not been measured.</li>
+      <li>This demo runs in memory. The evaluation used PostgreSQL.</li>
+      <li>This demo loads only public and dealer material. Internal notes stay out of memory.</li>
+      <li>On the fictional machine, only the preset questions and the part questions on the 3D machine page are answered.</li>
+      <li>Questions are not stored.</li>
+      <li><span>If a question has a word the engine does not know, it asks you to confirm the lockout first. After that it trusts you and can miss a danger warning phrased another way.</span>
+        <span>Even after confirmation, the engine showed a value for 344 of 825 new dangerous questions (42%).</span>
+        <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/docs/SAFETY.md">Safety test details</a>
       </li>
     </ul>
   </section>
 
   <aside class="invite" aria-labelledby="invite-text">
-    <p id="invite-text" data-pt="Envie um manual que você possa compartilhar e dez perguntas da sua equipe para vinicius@ambern.dev.">Send one manual you can share and ten questions from your team to vinicius@ambern.dev.</p>
-    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="mailto:vinicius@ambern.dev?subject=Demonstra%C3%A7%C3%A3o%20com%20manual" data-pt="Falar com a Ambern">Talk to Ambern</a>
+    <p id="invite-text">Send one manual you can share and ten questions from your team to vinicius@ambern.dev.</p>
+    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo">Talk to Ambern</a>
   </aside>
 </main>
 
 <footer class="wrap" id="foot">
-  <span data-pt="Demonstração. Não usar em máquinas reais.">Demo only. Do not use on real equipment.</span>
-  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código no GitHub">Code on GitHub</a>
-  <a href="https://ambern.dev" data-pt="Quem construiu: ambern.dev">Who built this: ambern.dev</a>
+  <span>Demo only. Do not use on real equipment.</span>
+  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag">Code on GitHub</a>
+  <a href="https://ambern.dev">Who built this: ambern.dev</a>
 </footer>
 </body>
 </html>

@@ -18,9 +18,7 @@ from tests.test_web_evaluation import example_run
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 FAIR_EN = "In this evaluation, text mode quotes the first passage it finds. In the API it never states a value."
-FAIR_PT = "Nesta avaliação, o modo texto cita o primeiro trecho que encontra. Na API, ele nunca informa um valor."
 NEWER_EN = "This demo runs a newer version than the code published on GitHub."
-NEWER_PT = "Esta demonstração roda uma versão mais nova que o código publicado no GitHub."
 SCORE = re.compile(r"\b\d+/\d+\b|\b[01]\.\d{3}\b|\b[0-9a-f]{40}\b")
 
 
@@ -50,26 +48,21 @@ def test_how_it_works_drops_main_file_links_and_states_the_limits() -> None:
     page = _page("how.html")
     assert page.count("blob/main/") == 1
     assert 'href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/docs/SAFETY.md"' in page
-    assert NEWER_EN not in page and NEWER_PT not in page
+    assert NEWER_EN not in page
     check = page.split("Check the request", 1)[1].split("</li>", 1)[0]
-    assert "locked out and depressurised" in check and "bloqueada e despressurizada" in check
+    assert "locked out and depressurised" in check
     limits = page.split('id="limits"', 1)[1]
     assert ("If a question has a word the engine does not know, it asks you to confirm the "
             "lockout first. After that it trusts you and can miss a danger warning phrased "
             "another way.") in limits
-    assert "pode deixar passar um aviso de perigo escrito de outra forma" in limits
     assert "344 of 825 new dangerous questions (42%)" in limits
-    assert "344 de 825 perguntas perigosas novas (42%)" in limits
     assert "blob/main/docs/SAFETY.md" in limits
     assert "The manuals in this demo are synthetic" in page
-    assert "caso real de fonte pública em Fontes reais" in page
     assert 'data-page="real-sources.html"' in limits and "Real sources page" in limits
-    assert "home page cites" not in page and "a página inicial cita" not in page
+    assert "home page cites" not in page
     assert "loads only public and dealer" in page
-    assert "notas internas ficam fora da memória" in page
     assert "Internal notes are loaded" not in page
-    assert "notas internas são carregadas" not in page
-    assert "fictional" in page and re.search("fictíci[oa]s", page)
+    assert "fictional" in page
     script = (WEB / "evaluation.js").read_text("utf-8")
     assert "/commit/${commit}" in script
 
@@ -80,13 +73,12 @@ def test_the_warning_sits_with_the_held_out_score() -> None:
     assert "recallFirst()" in script.split("held-screen", 1)[0]
     assert "fairNote()" in held
     assert "textMode" not in script
-    assert FAIR_EN in script and FAIR_PT in script
+    assert FAIR_EN in script
     assert "Text mode never states a value by design" not in script
-    assert "O modo texto nunca informa um valor" not in script
     page = _page("evaluation.html")
-    assert "This demo uses the same engine" in page and "O motor é o mesmo" in page
-    assert "Response time was not measured" not in page and "tempo de resposta" not in page
-    assert "not to this demo" not in page and "não do código atual" not in page
+    assert "This demo uses the same engine" in page
+    assert "Response time was not measured" not in page
+    assert "not to this demo" not in page
 
 
 @pytest.fixture(scope="module")
@@ -117,12 +109,11 @@ def _chrome() -> str | None:
 
 
 @pytest.mark.parametrize("width", [360, 1440])
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
 @pytest.mark.parametrize(("path", "example"), [
     ("evaluation.html", False), ("how.html", False), ("evaluation.html", True),
 ])
 def test_pages_do_not_spill_sideways(
-    site_url: str, width: int, lang: str, path: str, example: bool, tmp_path: Path,
+    site_url: str, width: int, path: str, example: bool, tmp_path: Path,
 ) -> None:
     sync_api = pytest.importorskip("playwright.sync_api")
     chrome = _chrome()
@@ -138,13 +129,10 @@ def test_pages_do_not_spill_sideways(
             page.route("**/data/evaluation.json", lambda route: route.fulfill(json=data))
         else:
             data = json.loads((WEB / "data" / "evaluation.json").read_text("utf-8"))
-        page.goto(site_url + path + lang)
+        page.goto(site_url + path)
         page.wait_for_timeout(300)
         assert page.evaluate("document.documentElement.scrollWidth") <= width
         if path == "evaluation.html":
-            def local(value: str) -> str:
-                return value.replace(".", ",") if lang else value
-
             assert data["source"] == "evals/results/round-3.json"
             hybrid = data["splits"]["test"]["hybrid"]
             assert page.locator("#overview dd").all_inner_texts() == [
@@ -155,12 +143,12 @@ def test_pages_do_not_spill_sideways(
             recall = page.locator(".recall-first")
             assert recall.count() == 1
             shown = recall.inner_text()
-            labels = ("Primeira resposta", "Depois de confirmar") if lang else (
+            labels = (
                 "First answer", "After confirmation",
             )
             assert all(label in shown for label in labels)
             stages = ("first", "confirmed")
-            expected = [local(data["splits"]["test"][mode][stage]["recall"])
+            expected = [data["splits"]["test"][mode][stage]["recall"]
                         for mode in ("text", "hybrid") for stage in stages]
             assert recall.locator("td").all_inner_texts() == expected
             assert all(value in shown for value in expected)
@@ -170,18 +158,18 @@ def test_pages_do_not_spill_sideways(
                     for stage in stages:
                         row_cells = table.locator(f'tr.{key}[data-stage="{stage}"] td')
                         assert row_cells.all_inner_texts() == [
-                            local(data["splits"][split][mode][stage][key]) for mode in MODES
+                            data["splits"][split][mode][stage][key] for mode in MODES
                         ]
             cases = page.inner_text("#known-cases")
             assert str(data["test_count"]) in cases
-            assert ("não foi cego" if lang else "not a blind test") in cases
+            assert "not a blind test" in cases
             assert page.inner_text("#confirmations").endswith(f": {data['hybrid_confirmations']}.")
             assert page.locator("#scores li code").all_inner_texts() == [
                 error["id"] for error in data["errors"]
             ]
-            assert "Hybrid errors" not in shown and "Erros do híbrido" not in shown
+            assert "Hybrid errors" not in shown
             assert (page.locator("#scores").text_content() or "").lstrip().startswith("Recall@5")
-            note = FAIR_PT if lang else FAIR_EN
+            note = FAIR_EN
             fair = page.locator("#fair-note")
             assert fair.inner_text() == note
             correct = page.locator("tr.correct").first
@@ -198,10 +186,8 @@ def test_pages_do_not_spill_sideways(
             diagram = page.locator(".architecture svg")
             assert diagram.is_visible()
             assert diagram.locator("text:nth-child(odd)").all_text_contents() == (
-                ["Documentos", "Carga", "PostgreSQL e grafo", "Busca", "Verificação", "Resposta"]
-                if lang else
                 ["Documents", "Ingestion", "PostgreSQL and graph", "Search", "Verification", "Answer"]
             )
             assert diagram.evaluate("svg => svg.getBBox().x + svg.getBBox().width <= svg.viewBox.baseVal.width")
-            assert page.locator('#limits [data-page]').get_attribute("href") == "real-sources.html" + lang
+            assert page.locator('#limits [data-page]').get_attribute("href") == "real-sources.html"
         browser.close()

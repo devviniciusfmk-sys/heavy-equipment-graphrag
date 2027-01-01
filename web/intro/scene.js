@@ -1,8 +1,7 @@
-// A frame is a pure function of scene, progress, language and stage size.
+// A frame is a pure function of scene, progress and stage size.
 // Physical dimensions in metres. The callouts have fixed reading sizes in CSS px.
 import * as T from 'three'
 import { cue } from './timeline.js'
-import { labels, sectionTitle } from './recordings.js'
 import {GLTFLoader} from '../machine3d/vendor/examples/jsm/loaders/GLTFLoader.js'
 const V=T.Vector3,pi=Math.PI
 const ease=x=>x*x*(3-2*x)
@@ -14,8 +13,7 @@ const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.045,100)
 const unit=vec(1,1,1)
 const upper=new T.Group(),objects=new T.Group(),lower=new T.Group()
 const projection=new T.Group()
-let renderer,root,seal,answers,symptom,W,H,scale,small,pt,distance,mini
-const words=(en,br)=>pt?br:en
+let renderer,root,seal,answers,symptom,W,H,scale,small,distance,mini
 const plane=new T.PlaneGeometry(1,1),ball=new T.SphereGeometry(1,20,12)
 const tube=new T.CylinderGeometry(1,1,1,12),up=vec(0,1,0)
 const ring=new T.TorusGeometry(1,.085,10,48)
@@ -234,8 +232,7 @@ function signal(n,t,{x,y,fault}){
   })
   face('fault-tag',tag,x,y-h,74*u*lift,34*u*lift,.47)
 }
-export function draw(n,t,lang){
-  pt=lang==='pt'
+export function draw(n,t){
   if(n<2||n>5||t<=.392&&n===2)root.dataset.path='[]'
   if(root.dataset.landed)root.dataset.landed=''
   if(W!==root.clientWidth||H!==root.clientHeight)size()
@@ -269,8 +266,8 @@ function graph(n,t,p){
   const base=point(p.x+.048*W,p.y,.62)
   const nodes=Array.from({length:4},(_,i)=>point(xx,mix(.194+.199*i,.33+.116*i,fold)*H,.63+.026*i))
   const lamp=n===2?(t-.33)/.145:5
-  const kinds=pt?['FALHA','CAUSA','REPARO','TORQUE']:['FAULT','CAUSE','REPAIR','TORQUE']
-  const names=labels(a,pt?'pt':'en')
+  const kinds=['FAULT','CAUSE','REPAIR','TORQUE']
+  const names=a.names
   root.dataset.path=JSON.stringify(a.ids.slice(0,Math.min(4,Math.max(0,Math.floor(lamp+.42)))))
   for(let i=0;i<4;i++){
     const f=i===0?span(t,.377,.415):span(lamp,i-.04,i+.58)
@@ -289,7 +286,7 @@ function graph(n,t,p){
       halo('pulse'+i,(q.x+1)*W/2,(1-q.y)*H/2,r*(1.25+.8*pulse),.63+.026*i)
     }
     if(fold>=.9)continue
-    const label=texture('label'+pt+i+a.ids[i],328,86,(c,w,h)=>{
+    const label=texture('label'+i+a.ids[i],328,86,(c,w,h)=>{
       text(c,kinds[i],0,21,'bold 17px monospace',honey)
       const title=names[i]
       const lines=title.length>26?[title.slice(0,title.lastIndexOf(' ',23)),title.slice(title.lastIndexOf(' ',23)+1)]:[title]
@@ -303,10 +300,10 @@ function graph(n,t,p){
 function plate(n,t){
   const s=n===5?span(t,cue.swap-.09,cue.swap+.09):0
   const a=answers[n===5 && t>=cue.swap?1:0]
-  const tex=texture('serial'+pt+a.machine.serial,220,44,(c,w,h)=>{
+  const tex=texture('serial'+a.machine.serial,220,44,(c,w,h)=>{
     c.fillStyle='#172024';c.fillRect(0,0,w,h)
     c.fillStyle=honey;c.fillRect(0,0,5,h)
-    text(c,words('SERIAL','SÉRIE'),18,29,'bold 18px monospace',paper)
+    text(c,'SERIAL',18,29,'bold 18px monospace',paper)
     text(c,String(a.machine.serial),202,32,'bold 26px monospace',honey,100,'right')
   })
   const w=Math.min(.31*W,224)
@@ -314,25 +311,25 @@ function plate(n,t){
 }
 function pageTexture(a,isBulletin,showValue){
   const rev=a.source.revision
-  return texture('page'+pt+rev+showValue,320,374,(c,w,h)=>{
+  return texture('page'+rev+showValue,320,374,(c,w,h)=>{
     const accent=isBulletin?'#225d58':ink
     c.fillStyle=paper;c.fillRect(0,0,w,h)
     c.fillStyle=accent;c.fillRect(0,0,w,64)
-    text(c,isBulletin?words('BULLETIN','BOLETIM'):words('SERVICE MANUAL','MANUAL DE SERVIÇO'),19,40,'bold 20px Arial',paper,193)
+    text(c,isBulletin?'BULLETIN':'SERVICE MANUAL',19,40,'bold 20px Arial',paper,193)
     text(c,isBulletin?rev:'REV. '+rev,w-16,40,'bold 21px monospace',honey,78,'right')
     text(c,a.machine.model,20,100,'bold 19px monospace','#4f6165')
-    text(c,sectionTitle(a,pt?'pt':'en'),20,140,'bold 23px Arial',ink,280)
+    text(c,a.source.heading,20,140,'bold 23px Arial',ink,280)
     c.fillStyle='#acb6b1';c.fillRect(20,158,280,1.5)
     const context=isBulletin?
-      words('From serial '+a.step.serial_from,'A partir da série '+a.step.serial_from):
-      words('Before serial '+a.step.serial_to,'Para séries abaixo de '+a.step.serial_to)
+      'From serial '+a.step.serial_from:
+      'Before serial '+a.step.serial_to
     text(c,context,20,197,'bold 21px Arial',ink,281)
-    const lines=isBulletin?[words('The torque is','O torque é de'),a.value+'.']:
-      [words('The seal torque is','O torque do retentor é de'),a.value+'.']
+    const lines=isBulletin?['The torque is',a.value+'.']:
+      ['The seal torque is',a.value+'.']
     if(showValue)text(c,lines[0],20,237,'22px Arial',ink,280)
     if(showValue)text(c,lines[1],20,282,'bold 35px Arial',ink)
     c.fillStyle=accent;c.fillRect(20,313,280,2)
-    text(c,words('Hydraulic lockout first','Bloqueie o circuito hidráulico'),20,348,'bold 18px Arial',accent,280)
+    text(c,'Hydraulic lockout first',20,348,'bold 18px Arial',accent,280)
   })
 }
 function leaf(key,a,bulletin,f,mark,leave,showValue=true){
@@ -439,7 +436,7 @@ function lock(t){
 function training(t,p){
   const fold=span(t,.35,.74),card=span(t,.55,.89)
   const a=answers[0]
-  const names=[words(symptom.names[0],'Giro lento'),...labels(symptom,pt?'pt':'en').slice(1,3)]
+  const names=symptom.names.slice(0,3)
   const w=Math.min(W*.422,H*.54),h=w*1.08
   const x=.757*W,y=.505*H
   const pts=names.map((_,i)=>{
@@ -453,14 +450,14 @@ function training(t,p){
     if(size>0)dot('report'+i,v,(small?5:9)*size)
   })
   if(!card)return
-  const img=texture('training'+pt,320,346,(c,w,h)=>{
+  const img=texture('training',320,346,(c,w,h)=>{
     c.fillStyle=paper;c.fillRect(0,0,w,h)
     c.fillStyle='#245750';c.fillRect(0,0,w,86)
-    text(c,words('TEAM TRAINING CARD','CARTÃO PARA TREINAR A EQUIPE'),18,35,'bold 19px Arial',paper,275)
+    text(c,'TEAM TRAINING CARD',18,35,'bold 19px Arial',paper,275)
     text(c,a.machine.model+'    /    '+a.machine.serial,18,67,'bold 19px monospace',paper)
     names.forEach((s,i)=>text(c,s,55,140+i*62,'bold 22px Arial',ink,231))
     c.fillStyle='#99ada2';c.fillRect(18,289,284,2)
-    text(c,words('Review simulated','Revisão simulada'),20,324,'bold 19px Arial','#245750')
+    text(c,'Review simulated',20,324,'bold 19px Arial','#245750')
   })
   face('training',img,x+w*.27*(1-card),y,w,h,.66,-1.35*(1-card),.04*(1-card),card)
 }

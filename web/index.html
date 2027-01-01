@@ -27,23 +27,19 @@
 <script src="film.js" type="module"></script>
 </head>
 <body>
-<a class="skip" href="#result" data-pt="Ir ao resultado">Skip to result</a>
+<a class="skip" href="#result">Skip to result</a>
 <header>
   <div class="wrap" id="nav">
     <a class="wordmark" href="https://ambern.dev" rel="noreferrer" aria-label="GraphRAG · Ambern">GraphRAG</a>
-    <span class="descriptor" data-pt="Máquinas pesadas">Heavy equipment</span>
-    <nav class="index" aria-label="Pages" data-pt-label="Páginas">
-      <a href="./" data-page="./" aria-current="page" data-pt="Demo">Demo</a>
-      <a href="real-sources.html" data-page="real-sources.html" data-pt="Fontes reais">Real sources</a>
-      <a href="machine3d/" data-page="machine3d/" data-pt="Máquina 3D">3D machine</a>
-      <a href="evaluation.html" data-page="evaluation.html" data-pt="Avaliação">Evaluation</a>
-      <a href="how.html" data-page="how.html" data-pt="Como funciona">How it works</a>
-      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    <span class="descriptor">Heavy equipment</span>
+    <nav class="index" aria-label="Pages">
+      <a href="./" data-page="./" aria-current="page">Demo</a>
+      <a href="real-sources.html" data-page="real-sources.html">Real sources</a>
+      <a href="machine3d/" data-page="machine3d/">3D machine</a>
+      <a href="evaluation.html" data-page="evaluation.html">Evaluation</a>
+      <a href="how.html" data-page="how.html">How it works</a>
+      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag">Code</a>
     </nav>
-    <div class="lang">
-      <button type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
-      <button type="button" data-lang="pt" lang="pt-BR" aria-label="PT, Português" aria-pressed="false">PT</button>
-    </div>
   </div>
 </header>
 
@@ -52,39 +48,39 @@
     <div class="film-lead">
       <div>
         <div class="film-brand section-label">GraphRAG <span aria-hidden="true">/</span> <a href="https://ambern.dev" rel="noreferrer">Ambern</a></div>
-        <h1 id="intro-title" data-pt="O torque certo para esta série, com a página que comprova.">The right torque for this serial number, with the page that proves it.</h1>
-        <p data-pt="Para revendas, locadoras e oficinas cujos manuais variam conforme o modelo e o número de série.">For dealers, rental fleets and workshops whose manuals change by model and serial.</p>
+        <h1 id="intro-title">The right torque for this serial number, with the page that proves it.</h1>
+        <p>For dealers, rental fleets and workshops whose manuals change by model and serial.</p>
       </div>
       <div class="film-actions">
-        <button type="button" id="film-try" aria-controls="query" data-pt="Testar a demo">Try the demo</button>
-        <button type="button" id="film-sound" aria-controls="film-video" data-pt="Ver do início com som">Watch from the start with sound</button>
+        <button type="button" id="film-try" aria-controls="query">Try the demo</button>
+        <button type="button" id="film-sound" aria-controls="film-video">Watch from the start with sound</button>
       </div>
     </div>
     <div class="film-player">
       <div class="film-frame">
-        <video id="film-video" poster="film-poster.jpg" width="1280" height="720" muted playsinline preload="none" aria-label="PX-210 service manual and bulletin" data-pt-label="Manual e boletim da PX-210" aria-describedby="film-text"></video>
+        <video id="film-video" poster="film-poster.jpg" width="1280" height="720" muted playsinline preload="none" aria-label="PX-210 service manual and bulletin" aria-describedby="film-text"></video>
       </div>
       <details id="film-chapters">
-        <summary><span data-pt="Capítulos">Chapters</span><time datetime="PT1M42S">EN · 01:42</time></summary>
+        <summary><span>Chapters</span><time datetime="PT1M42S">EN · 01:42</time></summary>
         <ol>
-          <li><button type="button" data-start="0" aria-current="time"><span data-pt="Dois torques para a mesma peça">Two torques for one part</span></button></li>
-          <li><button type="button" data-start="17"><span data-pt="Revisão do boletim">Reviewing the bulletin</span></button></li>
-          <li><button type="button" data-start="38"><span data-pt="Do manual ao grafo">From manual to graph</span></button></li>
-          <li><button type="button" data-start="53"><span data-pt="Por que um valor foi recusado">Why a value was rejected</span></button></li>
-          <li><button type="button" data-start="61"><span data-pt="Leitura da placa de série">Reading the serial plate</span></button></li>
-          <li><button type="button" data-start="82"><span data-pt="Comparação das duas séries">Comparing the two serials</span></button></li>
+          <li><button type="button" data-start="0" aria-current="time"><span>Two torques for one part</span></button></li>
+          <li><button type="button" data-start="17"><span>Reviewing the bulletin</span></button></li>
+          <li><button type="button" data-start="38"><span>From manual to graph</span></button></li>
+          <li><button type="button" data-start="53"><span>Why a value was rejected</span></button></li>
+          <li><button type="button" data-start="61"><span>Reading the serial plate</span></button></li>
+          <li><button type="button" data-start="82"><span>Comparing the two serials</span></button></li>
         </ol>
       </details>
     </div>
-    <p class="film-note" id="film-text" data-pt="O filme usa máquina e dados fictícios. Narração gerada por IA em inglês. A leitura de PDFs e fotos é um protótipo fora da demo.">The film uses a fictional machine and data. AI-generated narration in English. Reading PDFs and photos is a prototype outside the live demo.</p>
+    <p class="film-note" id="film-text">The film uses a fictional machine and data. AI-generated narration in English. Reading PDFs and photos is a prototype outside the live demo.</p>
   </section>
   <section id="intro" aria-labelledby="intro-scene-title" data-scene="1" data-mode="still" data-ready="false">
     <div class="intro-heading">
       <div>
-        <h2 id="intro-scene-title" class="section-title" data-pt="Da falha E42 ao torque em 3D">From fault E42 to torque in 3D</h2>
+        <h2 id="intro-scene-title" class="section-title">From fault E42 to torque in 3D</h2>
       </div>
-      <p class="intro-notice" data-pt="Máquina e dados fictícios. Não use em máquinas reais.">Fictional machine and data. Do not use on real equipment.</p>
-      <a class="machine3d" data-page="machine3d/" href="machine3d/" data-pt="Abrir a máquina 3D">Open the 3D machine</a>
+      <p class="intro-notice">Fictional machine and data. Do not use on real equipment.</p>
+      <a class="machine3d" data-page="machine3d/" href="machine3d/">Open the 3D machine</a>
     </div>
     <div class="intro-scene">
       <div id="intro-stage">
@@ -94,19 +90,19 @@
       <div id="intro-panel">
         <div class="intro-labels">
           <span id="intro-model">PX-210</span>
-          <span id="intro-overline" data-pt="Giro lento, falha E42">Slow swing, fault E42</span>
+          <span id="intro-overline">Slow swing, fault E42</span>
         </div>
-        <p id="intro-caption" data-pt="O técnico pergunta. O sistema acha a resposta no manual e mostra a fonte.">A technician asks. The system finds the answer in the manual and shows the source.</p>
-        <p id="intro-question" data-pt="Qual o torque do retentor do motor de giro?">What torque does the swing motor seal need?</p>
+        <p id="intro-caption">A technician asks. The system finds the answer in the manual and shows the source.</p>
+        <p id="intro-question">What torque does the swing motor seal need?</p>
         <div id="intro-sheet"></div>
       </div>
     </div>
-    <div class="intro-controls" role="group" aria-label="Presentation controls" data-pt-label="Controles da apresentação" hidden>
+    <div class="intro-controls" role="group" aria-label="Presentation controls" hidden>
       <button type="button" id="intro-play" aria-controls="intro-panel">Play</button>
       <div id="intro-steps" aria-describedby="intro-hint"></div>
       <span id="intro-count" aria-hidden="true"></span>
-      <small id="intro-hint" data-pt="Segure a barra para ver os nomes das etapas.">Hold the bar to see the step names.</small>
-      <a id="intro-ask" href="#query" data-pt="Fazer uma pergunta" hidden>Ask a question</a>
+      <small id="intro-hint">Hold the bar to see the step names.</small>
+      <a id="intro-ask" href="#query" hidden>Ask a question</a>
     </div>
   </section>
 
@@ -114,24 +110,24 @@
 
   <form id="query" autocomplete="off" novalidate>
     <div class="prompt">
-      <label class="machine"><span data-pt="Máquina">Machine</span><select id="machine"></select></label>
-      <label class="question"><span data-pt="Pergunta">Question</span><textarea id="question" rows="2" maxlength="500" spellcheck="false" aria-describedby="hint"></textarea></label>
-      <button class="ask" type="submit" aria-controls="result" data-pt="Perguntar">Ask</button>
+      <label class="machine"><span>Machine</span><select id="machine"></select></label>
+      <label class="question"><span>Question</span><textarea id="question" rows="2" maxlength="500" spellcheck="false" aria-describedby="hint"></textarea></label>
+      <button class="ask" type="submit" aria-controls="result">Ask</button>
     </div>
     <p class="hint">
-      <span id="hint" data-pt="Respostas em inglês. Aqui, só perguntas prontas.">Answers are in English. Preset questions only here.</span>
+      <span id="hint">Answers are in English. Preset questions only here.</span>
     </p>
 
     <div class="worksheet">
       <div class="rail">
         <details id="presets">
-          <summary><span class="label" data-pt="Perguntas prontas">Preset questions</span><span id="preset-count">05</span></summary>
+          <summary><span class="label">Preset questions</span><span id="preset-count">05</span></summary>
           <div class="choices" id="choices"></div>
         </details>
       </div>
       <div class="output">
         <div class="actions">
-          <button type="button" id="compare" aria-controls="result" aria-pressed="false" data-pt="Comparar séries">Compare serials</button>
+          <button type="button" id="compare" aria-controls="result" aria-pressed="false">Compare serials</button>
         </div>
         <div role="status"><p id="stale" class="alert" hidden></p></div>
         <div id="result" role="region" aria-label="Result" tabindex="-1"></div>
@@ -140,72 +136,72 @@
   </form>
 
   <section id="operation" aria-labelledby="operation-title">
-    <h2 id="operation-title" class="section-title" data-pt="Para a sua operação">For your operation</h2>
+    <h2 id="operation-title" class="section-title">For your operation</h2>
     <div class="operation-columns">
       <dl>
-        <dt data-pt="O que sua equipe fornece">What your team supplies</dt>
-        <dd data-pt="Um manual e dez perguntas da equipe. Para cada uma, indique o modelo, o número de série e a página com a resposta esperada. Inclua os boletins que atualizam o manual.">One manual and ten questions from your team. For each, give the model, serial number and page with the expected answer. Include any bulletins that update the manual.</dd>
-        <dt data-pt="O que montamos">What we build</dt>
-        <dd data-pt="Ligamos falhas, peças e procedimentos às páginas de origem. A busca usa a faixa de séries para decidir quando um boletim substitui o manual.">We link faults, parts and procedures to their source pages. The search checks the serial range to decide when a bulletin overrides the manual.</dd>
-        <dt data-pt="Como medir o acerto">How to measure accuracy</dt>
-        <dd data-pt="Conte quantas das dez respostas trazem a especificação correta para aquela série e citam a página certa. Registre à parte as recusas e os dados de outra máquina.">Count how many of the ten answers give the right value or part for that serial and cite the correct page. Track refusals and answers for other machines separately.</dd>
+        <dt>What your team supplies</dt>
+        <dd>One manual and ten questions from your team. For each, give the model, serial number and page with the expected answer. Include any bulletins that update the manual.</dd>
+        <dt>What we build</dt>
+        <dd>We link faults, parts and procedures to their source pages. The search checks the serial range to decide when a bulletin overrides the manual.</dd>
+        <dt>How to measure accuracy</dt>
+        <dd>Count how many of the ten answers give the right value or part for that serial and cite the correct page. Track refusals and answers for other machines separately.</dd>
       </dl>
       <div class="operation-examples">
-        <h3 class="section-label" data-pt="Teste uma pergunta com dados fictícios">Try a question with fictional data</h3>
+        <h3 class="section-label">Try a question with fictional data</h3>
         <button type="button" data-example="slow-swing" aria-controls="result" disabled>
-          <span class="example-team" data-pt="Revenda">Dealership</span>
+          <span class="example-team">Dealership</span>
         </button>
         <button type="button" data-example="return-filter" aria-controls="result" disabled>
-          <span class="example-team" data-pt="Locadora">Rental fleet</span>
+          <span class="example-team">Rental fleet</span>
         </button>
         <button type="button" data-example="swing-seal" aria-controls="result" disabled>
-          <span class="example-team" data-pt="Oficina">Workshop</span>
+          <span class="example-team">Workshop</span>
         </button>
       </div>
     </div>
   </section>
 
   <section id="data-access" aria-labelledby="access-title">
-    <h2 id="access-title" class="section-title" data-pt="Dados e acesso">Data and access</h2>
+    <h2 id="access-title" class="section-title">Data and access</h2>
     <ul>
       <li>
-        <span data-pt="Projeto">Project</span>
-        <p data-pt="Antes de ordenar os resultados, a busca confere o nível de acesso de cada documento.">Search checks the access level of each document before ranking its sections.</p>
+        <span>Project</span>
+        <p>Search checks the access level of each document before ranking its sections.</p>
         <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/src/equip/retrieval/postgres.py">postgres.py</a>
       </li>
       <li>
-        <span data-pt="Demo">Demo</span>
-        <p data-pt="Em Fontes reais, o contador diário registra as tentativas por visitante sem guardar a pergunta.">On the Real sources page, the daily counter tracks attempts per visitor without saving the question.</p>
+        <span>Demo</span>
+        <p>On the Real sources page, the daily counter tracks attempts per visitor without saving the question.</p>
         <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/src/equip/workshop_api/gate.py">gate.py</a>
       </li>
       <li>
-        <span data-pt="Demo">Demo</span>
-        <p data-pt="Para as máquinas fictícias, a demo preenche um texto fixo com dados das fontes, sem usar um modelo de linguagem (LLM).">For the fictional machines, a fixed template uses facts from the sources to answer without a language model (LLM).</p>
+        <span>Demo</span>
+        <p>For the fictional machines, a fixed template uses facts from the sources to answer without a language model (LLM).</p>
         <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/src/equip/answer/template.py">template.py</a>
       </li>
       <li>
-        <span data-pt="Demo">Demo</span>
-        <p data-pt="Em Fontes reais, a demo explica cada recusa, inclusive quando duas fontes podem corresponder à pergunta.">The Real sources page explains each refusal, including when two sources could match.</p>
+        <span>Demo</span>
+        <p>The Real sources page explains each refusal, including when two sources could match.</p>
         <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/src/equip/workshop_api/real.py">real.py</a>
       </li>
       <li>
-        <span data-pt="Demo">Demo</span>
-        <p data-pt="Em Fontes reais, o limite diário é de 40 tentativas por visitante e 400 no total.">The Real sources page allows up to 40 attempts per visitor per day, with 400 shared across all visitors.</p>
+        <span>Demo</span>
+        <p>The Real sources page allows up to 40 attempts per visitor per day, with 400 shared across all visitors.</p>
         <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/src/equip/workshop_api/limits.py">limits.py</a>
       </li>
     </ul>
   </section>
 
   <aside class="invite" aria-labelledby="invite-text">
-    <p id="invite-text" data-pt="Envie um manual que você possa compartilhar e dez perguntas da sua equipe para vinicius@ambern.dev.">Send one manual you can share and ten questions from your team to vinicius@ambern.dev.</p>
-    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="mailto:vinicius@ambern.dev?subject=Demonstra%C3%A7%C3%A3o%20com%20manual" data-pt="Falar com a Ambern">Talk to Ambern</a>
+    <p id="invite-text">Send one manual you can share and ten questions from your team to vinicius@ambern.dev.</p>
+    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo">Talk to Ambern</a>
   </aside>
 </main>
 
 <footer class="wrap" id="foot">
-  <span data-pt="Demonstração. Não há LLM. PX-210 e Pampa Ironworks são fictícios. Não usar em máquinas reais.">Demo only. There is no LLM. PX-210 and Pampa Ironworks are fictional. Do not use on real equipment.</span>
-  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código no GitHub">Code on GitHub</a>
-  <a href="https://ambern.dev" data-pt="Quem construiu: ambern.dev">Who built this: ambern.dev</a>
+  <span>Demo only. There is no LLM. PX-210 and Pampa Ironworks are fictional. Do not use on real equipment.</span>
+  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag">Code on GitHub</a>
+  <a href="https://ambern.dev">Who built this: ambern.dev</a>
 </footer>
 <div id="status" role="status"></div>
 </body>

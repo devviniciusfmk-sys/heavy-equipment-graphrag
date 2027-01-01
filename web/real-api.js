@@ -142,7 +142,7 @@ export function createClient(render) {
     active = undefined
     const {route = 'real', question, language} = input
     const reason = validateQuestion(question, route)
-    if (reason || !['en', 'pt'].includes(language))
+    if (reason || language !== 'en')
       return show('real', {state: 'error', reason: reason || 'invalid_type'})
     const encoded = JSON.stringify({question, language})
     if (new TextEncoder().encode(encoded).length > 2048)

@@ -26,7 +26,7 @@ def test_safety_scene_keeps_amber_on_the_lock_only(sync_api: Any, mode: str) -> 
     try:
         if mode == "no-webgl":
             page.context.add_init_script(NO_WEBGL)
-        visit(page, "/", "pt")
+        visit(page, "/")
         ready(page)
         assert page.locator("#intro").get_attribute("data-mode") == (
             "webgl" if mode == "webgl" else "still"
@@ -47,7 +47,7 @@ def test_safety_scene_keeps_amber_on_the_lock_only(sync_api: Any, mode: str) -> 
             const canvas = document.createElement('canvas')
             const ctx = canvas.getContext('2d', {willReadFrequently: true})
             return (live ? [0, .24, .45, .51, .85, 1] : [1]).map(t => {
-                if (live) draw(6, t, 'pt')
+                if (live) draw(6, t)
                 const w = canvas.width = source.naturalWidth || source.width
                 const h = canvas.height = source.naturalHeight || source.height
                 ctx.drawImage(source, 0, 0)

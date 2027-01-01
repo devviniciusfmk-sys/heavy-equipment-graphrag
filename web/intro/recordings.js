@@ -54,17 +54,3 @@ export function prepare(recorded, { six, seven }) {
     data.sources[0] === first.source.id && seven.sources[0].id === first.source.id)
   return { answers: [first, next], symptom, refusal, report }
 }
-
-export function labels(answer, lang) {
-  if (lang !== 'pt') return answer.names
-  const { step, names } = answer
-  const torque = step.serial_to
-    ? 'Torque para séries abaixo de ' + step.serial_to
-    : 'Torque a partir da série ' + step.serial_from
-  return [names[0], 'Retentor de giro gasto', 'Trocar o retentor de giro', torque]
-}
-
-export function sectionTitle(answer, lang) {
-  if (lang !== 'pt') return answer.source.heading
-  return answer.step.serial_to ? 'Retentor do motor de giro' : 'Torque do retentor de giro'
-}

@@ -1,7 +1,6 @@
 """Browser tests for the workshop API, including the frozen v2.1 examples.
 
-The page is ``web/real-sources.html``. It uses the language rule in ``base.js``
-(query, explicit choice, browser) and the existing ``[data-lang]`` buttons.
+The page is ``web/real-sources.html`` and always requests English answers.
 This version asks only ``/v1/real``. It has no pages route and no fictional route.
 
 - ``#source-form``, ``#source-question``, ``#source-submit``. No model or serial.
@@ -13,13 +12,13 @@ This version asks only ``/v1/real``. It has no pages route and no fictional rout
   screen was given. A raw ``path`` never reaches the DOM.
 - ``[data-seal="real"]`` marks the real source. The product does not read
   ``X-Demo-Example``. A preview mark is injected by the test, with the words
-  "Example data" or "Dados de exemplo". The shipped tree has no
-  ``data-sample="true"``, ``.sample``, the EN/PT example strip, or
+  "Example data". The shipped tree has no
+  ``data-sample="true"``, ``.sample``, the example strip, or
   ``example-sources.js``.
 - POST ``/v1/real`` sends ``question`` and ``language`` only.
 - ``all_cards`` is refused (``no_safe_reference``, no list). More than three items
   on an answered list, including ``all_cases``, stay behind a native
-  ``button[data-show-all]`` ("Show all" / "Ver tudo", with the count). One to
+  ``button[data-show-all]`` ("Show all", with the count). One to
   three items have no button.
 - ``[data-step="graph"]`` labels one branch per edge, grouped by card. Empty or
   missing edges draw no graph and do not name one.
@@ -54,11 +53,9 @@ EXAMPLES = ROOT / "tests/fixtures/real-sources-v21.json"
 EXAMPLES_SHA256 = "1a9e54cebd2f71fbdd5625b06b4e85e17567f7873131a7c84882f61bc7203e15"
 EXAMPLE_QUESTIONS = (
     "M9 track adjuster cylinder condition",
-    "O que exige 30 CFR 56.14105?",
     "MSHA loader roll",
     "All seven MSHA cases",
     "why does my track keep coming off?",
-    "a esteira não segura a tensão",
 )
 SAMPLE_MARKERS = (
     'data-sample="true"',
@@ -66,8 +63,6 @@ SAMPLE_MARKERS = (
     "data-sample=true",
     "data-sample-mark",
     "Example data · not live",
-    "Dados de exemplo · não é ao vivo",
-    "DADO DE EXEMPLO · NÃO É AO VIVO",
 )
 SAMPLE_CLASS = re.compile(r"class\s*=\s*[\"'][^\"']*\bsample\b|(?<![\w-])\.sample(?![\w-])")
 STEP_VALUES = {"question", "machine", "sections", "graph", "safety", "source"}
@@ -84,11 +79,9 @@ FICTION_SENTINELS = (
 )
 FORBIDDEN = (
     "google cloud",
-    "exército",
     "u.s. army",
     "us army",
     "production use",
-    "uso em produção",
 )
 
 
@@ -209,7 +202,6 @@ def open_home(browser: Any, url: str) -> Any:
 def open_source(
     browser: Any,
     url: str,
-    lang: str = "en",
     width: int = 1440,
     traffic: list[Any] | None = None,
 ) -> Any:
@@ -219,8 +211,7 @@ def open_source(
     try:
         if traffic is not None:
             page.on("request", lambda request: traffic.append(request))
-        query = "?lang=pt" if lang == "pt" else ""
-        page.goto(url + "real-sources.html" + query)
+        page.goto(url + "real-sources.html")
         page.wait_for_selector("#source-form")
         page.wait_for_selector("#source-result")
         page.wait_for_selector("#try-real button.chip")
@@ -375,7 +366,7 @@ def test_contract_examples_are_the_frozen_v21() -> None:
     answered = [
         row["request"]["question"]
         for row in real
-        if row["response"].get("status") == "answered"
+        if row["response"].get("status") == "answered" and row["response"]["language"] == "en"
     ]
     assert answered == list(EXAMPLE_QUESTIONS)
 
@@ -416,17 +407,16 @@ def torque_card() -> dict[str, Any]:
     return {key: item[key] for key in ("kind", "page", "pdf_page", "link")}
 
 
-@pytest.mark.parametrize("lang", ["en", "pt"])
 def test_torque_refusal_shows_the_page_and_hides_the_text(
-    browser: Any, url: str, lang: str
+    browser: Any, url: str
 ) -> None:
-    page = open_source(browser, url, lang)
+    page = open_source(browser, url)
     card = torque_card()
     text = "HIDDEN-TORQUE-TEXT do not state a torque value 918273 N·m"
-    payload = real_body("refused", "torque_without_value", text, [card], language=lang)
+    payload = real_body("refused", "torque_without_value", text, [card])
     seen = ask(page, "real", "M9 track adjuster cylinder torque", payload)
     assert set(seen["body"]) == {"question", "language"}
-    assert seen["body"]["language"] == lang
+    assert seen["body"]["language"] == "en"
     assert urlparse(seen["url"]).query == ""
     result = page.locator("#source-result")
     assert result.get_attribute("data-state") == "refused"
@@ -520,6 +510,24 @@ def test_deadline_and_invalid_response_are_errors(browser: Any, url: str) -> Non
 
 
 def contract_case(name: str) -> dict[str, Any]:
+    # Keep v2.1 immutable. For cases it only recorded in another language,
+    # use the English answer from the same local source as the demo.
+    english = {
+        "standard": "What does 30 CFR 56.14105 require?",
+        "incident": "MSHA loader roll",
+        "all_cards": "All M9 cards",
+        "torque_unclear": "M9 torque",
+        "tension": "Why won’t the track hold tension?",
+    }
+    if name in english:
+        from equip.workshop_api.catalog import load_snapshot
+        from equip.workshop_api.projection import with_real_path
+        from equip.workshop_api.real import answer_real
+
+        snapshot = load_snapshot()
+        question = english[name]
+        answer = with_real_path(answer_real(question, "en", snapshot), snapshot.model)
+        return {"request": {"question": question, "language": "en"}, "response": answer}
     rows = json.loads(EXAMPLES.read_text(encoding="utf-8"))
     assert isinstance(rows, list)
     found = next(row for row in rows if isinstance(row, dict) and row.get("case") == name)
@@ -557,7 +565,7 @@ def test_informed_path_groups_are_drawn(browser: Any, url: str) -> None:
     path = payload["path"]
     assert isinstance(path, dict)
     path["raw"] = RAW_PATH
-    page = open_source(browser, url, "en")
+    page = open_source(browser, url)
     seen = ask(page, "real", question, payload)
     assert seen["body"]["language"] == "en"
     assert set(step_names(page)) == {"machine", "sections", "graph", "source", "safety"}
@@ -579,7 +587,7 @@ def test_uninformed_real_steps_stay_out(browser: Any, url: str) -> None:
     question = case["request"]["question"]
     assert isinstance(question, str)
     payload = response_copy(case)
-    page = open_source(browser, url, "pt")
+    page = open_source(browser, url)
     seen = ask(page, "real", question, payload)
     assert set(seen["body"]) == {"question", "language"}
     assert seen["url"].rstrip("/").endswith("/v1/real")
@@ -592,14 +600,14 @@ def test_uninformed_real_steps_stay_out(browser: Any, url: str) -> None:
     page.close()
 
 
-def test_standard_pt_answer_keeps_https_and_omits_http(browser: Any, url: str) -> None:
+def test_standard_answer_keeps_https_and_omits_http(browser: Any, url: str) -> None:
     case = contract_case("standard")
     question = case["request"]["question"]
     assert isinstance(question, str)
     payload = response_copy(case)
-    page = open_source(browser, url, "pt")
+    page = open_source(browser, url)
     seen = ask(page, "real", question, payload)
-    assert seen["body"]["language"] == "pt"
+    assert seen["body"]["language"] == "en"
     shown = result_text(page)
     answer = payload["text"]
     assert isinstance(answer, str) and answer
@@ -630,9 +638,9 @@ def test_all_cards_is_refused(browser: Any, url: str) -> None:
     question = case["request"]["question"]
     assert isinstance(question, str)
     payload = response_copy(case)
-    page = open_source(browser, url, "pt")
+    page = open_source(browser, url)
     seen = ask(page, "real", question, payload)
-    assert seen["body"]["language"] == "pt"
+    assert seen["body"]["language"] == "en"
     assert seen["url"].rstrip("/").endswith("/v1/real")
     result = page.locator("#source-result")
     assert result.get_attribute("data-state") == "empty"
@@ -653,7 +661,7 @@ def test_all_cases_stay_behind_show_all(browser: Any, url: str) -> None:
     question = case["request"]["question"]
     assert isinstance(question, str)
     payload = response_copy(case)
-    page = open_source(browser, url, "en")
+    page = open_source(browser, url)
     seen = ask(page, "real", question, payload)
     assert seen["body"]["language"] == "en"
     result = page.locator("#source-result")
@@ -674,11 +682,9 @@ def test_all_cases_stay_behind_show_all(browser: Any, url: str) -> None:
     page.close()
 
 
-def item_label(item: dict[str, Any], lang: str = "en") -> str:
+def item_label(item: dict[str, Any]) -> str:
     if item.get("date"):
         day = date.fromisoformat(item["date"])
-        if lang == "pt":
-            return day.strftime("%d/%m/%Y")
         months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
                   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
         month = months[day.month - 1]
@@ -740,26 +746,24 @@ def reveal_full_list(page: Any, phrase: str, count: int) -> None:
 
 
 @pytest.mark.parametrize("width", [1440, 360])
-@pytest.mark.parametrize("lang,phrase", [("en", "Show all"), ("pt", "Ver tudo")])
 def test_long_list_opens_and_closes_from_the_keyboard(
-    browser: Any, url: str, lang: str, phrase: str, width: int
+    browser: Any, url: str, width: int
 ) -> None:
     name, count = "all_cases", 7
     case = contract_case(name)
     question = case["request"]["question"]
     assert isinstance(question, str)
     payload = response_copy(case)
-    payload["language"] = lang
-    page = open_source(browser, url, lang, width=width)
+    page = open_source(browser, url, width=width)
     ask(page, "real", question, payload)
     items = payload["items"]
     assert isinstance(items, list)
-    labels = [item_label(item, lang) for item in items]
+    labels = [item_label(item) for item in items]
     assert len(labels) == count
     assert_visible_labels(page, labels[:3])
     assert labels[3] not in "\n".join(visible_item_text(page))
     assert page.locator("#source-result .trail article.item").count() == 0
-    reveal_full_list(page, phrase, count)
+    reveal_full_list(page, "Show all", count)
     assert_visible_labels(page, labels)
     assert page.locator("#source-result article.item").count() == count
     page.keyboard.press("Enter")
@@ -803,13 +807,12 @@ def assert_no_graph_mention(page: Any) -> None:
     assert "grafo" not in folded
 
 
-@pytest.mark.parametrize("lang", ["en", "pt"])
 @pytest.mark.parametrize("width", [360, 1440])
 def test_star_uses_real_edges_once_and_no_codes(
-    browser: Any, url: str, lang: str, width: int
+    browser: Any, url: str, width: int
 ) -> None:
-    page = open_source(browser, url, lang, width)
-    payload = response_copy(contract_case("card" if lang == "en" else "tensao"))
+    page = open_source(browser, url, width)
+    payload = response_copy(contract_case("card"))
     path = payload["path"]
     path["edges"].append(dict(path["edges"][2], relation="NEW_RELATION", target="OTHER_CODE"))
     ask(page, "real", "M9", payload)
@@ -822,8 +825,7 @@ def test_star_uses_real_edges_once_and_no_codes(
     for value in ("G1-T01", "G1-T03", "OTHER_CODE", "NEW_RELATION", "repair_lockout",
                   "SECTION", "DESCRIBES", "COMPONENT", "CHECK", "ON_PAGE"):
         assert value not in shown
-    labels = ("symptom", "component", "check", "page") if lang == "en" else (
-        "sintoma", "componente", "verificação", "página")
+    labels = ("symptom", "component", "check", "page")
     for label in labels:
         assert label in box.locator(".star").inner_text().casefold()
     assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
@@ -838,7 +840,7 @@ def test_star_uses_real_edges_once_and_no_codes(
 
 def test_two_cards_have_separate_centres_and_no_extra_links(browser: Any, url: str) -> None:
     data = response_copy(contract_case("card"))
-    other = response_copy(contract_case("tensao"))
+    other = response_copy(contract_case("tension"))
     data["items"] += other["items"]
     for field in ("sections", "edges", "sources"):
         data["path"][field] += other["path"][field]
@@ -908,18 +910,14 @@ def test_html_in_the_response_is_text_and_only_https_links(browser: Any, url: st
     page.close()
 
 
-@pytest.mark.parametrize(
-    ("name", "lang"),
-    [("unsafe_real", "en"), ("risco_real", "pt")],
-)
 def test_unsafe_real_keeps_the_cited_source_and_hides_a_procedure(
-    browser: Any, url: str, name: str, lang: str
+    browser: Any, url: str
 ) -> None:
-    case = contract_case(name)
+    case = contract_case("unsafe_real")
     question = case["request"]["question"]
     assert isinstance(question, str)
     payload = response_copy(case)
-    page = open_source(browser, url, lang)
+    page = open_source(browser, url)
     seen = ask(page, "real", question, payload)
     assert set(seen["body"]) == {"question", "language"}
     assert "lockout_confirmed" not in seen["body"]
@@ -931,7 +929,7 @@ def test_unsafe_real_keeps_the_cited_source_and_hides_a_procedure(
     assert "no_safe_reference" not in shown
     assert page.locator("#source-result h2").inner_text().strip()
     report = payload["items"][1]
-    label = item_label(report, lang)
+    label = item_label(report)
     warning = payload["text"].replace(report["date"], label)
     assert warning in shown
     assert result.locator("article.item").count() == 2
@@ -992,7 +990,7 @@ def test_a_later_response_does_not_show_the_earlier_one(browser: Any, url: str) 
     page.close()
 
 
-def test_changing_origin_or_language_clears_the_answer(browser: Any, url: str) -> None:
+def test_real_page_has_no_route_or_language_switch(browser: Any, url: str) -> None:
     page = open_source(browser, url)
     ask(
         page,
@@ -1002,15 +1000,7 @@ def test_changing_origin_or_language_clears_the_answer(browser: Any, url: str) -
     )
     assert CARD_TITLE in result_text(page)
     assert page.locator('button[data-route]').count() == 0
-    ask(
-        page,
-        "real",
-        "M9 track adjuster cylinder condition",
-        real_body("answered", None, "Approved M9 cards.", [card_item()]),
-    )
-    page.locator('[data-lang="pt"]').click()
-    expect(page.locator("#source-result")).to_have_attribute("data-state", "idle")
-    assert CARD_TITLE not in result_text(page)
+    assert page.locator("[data-lang]").count() == 0
     page.close()
 
 
@@ -1033,9 +1023,7 @@ def test_pages_and_fictional_stay_out_of_the_page(browser: Any, url: str) -> Non
     page = open_source(browser, url, traffic=traffic)
     shown = page.inner_text("body")
     assert "Find manual pages" not in shown
-    assert "Achar páginas do manual" not in shown
     assert "Free question on the fictional machine" not in shown
-    assert "Pergunta livre na máquina fictícia" not in shown
     seen = ask(
         page,
         "real",
@@ -1049,14 +1037,13 @@ def test_pages_and_fictional_stay_out_of_the_page(browser: Any, url: str) -> Non
     page.close()
 
 
-@pytest.mark.parametrize("lang", ["en", "pt"])
-def test_question_leaves_only_in_the_post_body(browser: Any, url: str, lang: str) -> None:
+def test_question_leaves_only_in_the_post_body(browser: Any, url: str) -> None:
     traffic: list[Any] = []
-    page = open_source(browser, url, lang, traffic=traffic)
+    page = open_source(browser, url, traffic=traffic)
     question = "RS-LEAK-4f8c2a M9 cards"
     console: list[str] = []
     page.on("console", lambda message: console.append(message.text))
-    payload = real_body("answered", None, "Approved M9 cards.", [card_item()], language=lang)
+    payload = real_body("answered", None, "Approved M9 cards.", [card_item()])
     seen = ask(page, "real", question, payload)
     assert seen["body"]["question"] == question
     assert question not in page.url
@@ -1084,20 +1071,18 @@ def test_question_leaves_only_in_the_post_body(browser: Any, url: str, lang: str
 
 
 @pytest.mark.parametrize(
-    ("lang", "count", "spaced", "emoji", "sent"),
+    ("count", "spaced", "emoji", "sent"),
     [
-        ("en", 300, False, False, True),
-        ("en", 301, False, False, False),
-        ("pt", 300, False, False, True),
-        ("pt", 301, False, False, False),
-        ("en", 300, True, False, True),
-        ("en", 300, False, True, True),
+        (300, False, False, True),
+        (301, False, False, False),
+        (300, True, False, True),
+        (300, False, True, True),
     ],
 )
 def test_question_limit_is_300_code_points(
-    browser: Any, url: str, lang: str, count: int, spaced: bool, emoji: bool, sent: bool
+    browser: Any, url: str, count: int, spaced: bool, emoji: bool, sent: bool
 ) -> None:
-    page = open_source(browser, url, lang)
+    page = open_source(browser, url)
     question = question_of(count, spaced=spaced, emoji=emoji)
     assert len(question) == count
     seen: dict[str, Any] = {}
@@ -1108,7 +1093,7 @@ def test_question_limit_is_300_code_points(
         fulfill(
             route,
             200,
-            real_body("answered", None, "Approved M9 cards.", [card_item()], language=lang),
+            real_body("answered", None, "Approved M9 cards.", [card_item()]),
         )
 
     page.route("**/v1/real", handle)
@@ -1123,7 +1108,7 @@ def test_question_limit_is_300_code_points(
         while "body" not in seen and time.time() < deadline:
             page.wait_for_timeout(50)
         assert seen["body"]["question"] == question
-        assert seen["body"]["language"] == lang
+        assert seen["body"]["language"] == "en"
     else:
         assert page.locator("#source-submit").get_attribute("aria-disabled") == "true"
         page.locator("#source-form").evaluate("form => form.requestSubmit()")
@@ -1177,12 +1162,11 @@ def test_blank_control_and_short_questions(
     page.close()
 
 
-@pytest.mark.parametrize("lang", ["en", "pt"])
 @pytest.mark.parametrize("width", [1440, 360])
 def test_real_sources_fits_without_horizontal_scroll(
-    browser: Any, url: str, lang: str, width: int
+    browser: Any, url: str, width: int
 ) -> None:
-    page = open_source(browser, url, lang, width=width)
+    page = open_source(browser, url, width=width)
     page.locator("#source-question").fill(question_of(300))
     assert page.evaluate("document.documentElement.scrollWidth") <= width
     page.close()
@@ -1199,18 +1183,17 @@ def tab_ids_from(page: Any, selector: str, limit: int = 15) -> list[str]:
     return reached
 
 
-@pytest.mark.parametrize("lang", ["en", "pt"])
 @pytest.mark.parametrize("width", [1440, 360])
 def test_real_question_is_reachable_from_the_keyboard(
-    browser: Any, url: str, lang: str, width: int
+    browser: Any, url: str, width: int
 ) -> None:
-    page = open_source(browser, url, lang, width=width)
+    page = open_source(browser, url, width=width)
     page.route(
         "**/v1/real",
         lambda route: fulfill(
             route,
             200,
-            real_body("answered", None, "Approved M9 cards.", [card_item()], language=lang),
+            real_body("answered", None, "Approved M9 cards.", [card_item()]),
         ),
     )
     choose(page, "real")
@@ -1259,10 +1242,9 @@ def tab_to(page: Any, target: str) -> dict[str, Any]:
     raise AssertionError(target)
 
 
-@pytest.mark.parametrize("lang", ["en", "pt"])
 @pytest.mark.parametrize("width", [1440, 360])
-def test_real_question_focus_is_visible(browser: Any, url: str, lang: str, width: int) -> None:
-    page = open_source(browser, url, lang, width=width)
+def test_real_question_focus_is_visible(browser: Any, url: str, width: int) -> None:
+    page = open_source(browser, url, width=width)
     choose(page, "real")
     page.locator("a.skip").focus()
     for control in ("source-question", "source-submit"):
@@ -1273,12 +1255,11 @@ def test_real_question_focus_is_visible(browser: Any, url: str, lang: str, width
     page.close()
 
 
-@pytest.mark.parametrize("lang", ["en", "pt"])
 @pytest.mark.parametrize("width", [1440, 360])
 def test_question_frame_is_for_the_keyboard_only(
-    browser: Any, url: str, lang: str, width: int
+    browser: Any, url: str, width: int
 ) -> None:
-    page = open_source(browser, url, lang, width=width)
+    page = open_source(browser, url, width=width)
     choose(page, "real")
     question = page.locator("#source-question")
     question.click()
@@ -1312,12 +1293,11 @@ def test_question_frame_is_for_the_keyboard_only(
     page.close()
 
 
-@pytest.mark.parametrize("lang", ["en", "pt"])
 def test_question_focus_for_non_pointer_activation_and_forced_colors(
-    browser: Any, url: str, lang: str
+    browser: Any, url: str
 ) -> None:
-    page = open_source(browser, url, lang)
-    name = "Your question" if lang == "en" else "Sua pergunta"
+    page = open_source(browser, url)
+    name = "Your question"
     question = page.get_by_role("textbox", name=re.compile(name, re.IGNORECASE))
     assert question.get_attribute("aria-describedby") == "source-count"
     question.click()
@@ -1357,10 +1337,9 @@ def control_box(page: Any, selector: str) -> dict[str, Any]:
     return box
 
 
-@pytest.mark.parametrize("lang", ["en", "pt"])
 @pytest.mark.parametrize("width", [1440, 360])
-def test_primary_hit_area_is_at_least_44px(browser: Any, url: str, lang: str, width: int) -> None:
-    page = open_source(browser, url, lang, width=width)
+def test_primary_hit_area_is_at_least_44px(browser: Any, url: str, width: int) -> None:
+    page = open_source(browser, url, width=width)
     choose(page, "real")
     assert page.locator("#machine-fields").count() == 0
     assert page.locator("#source-model").count() == 0
@@ -1437,48 +1416,30 @@ def test_reduced_motion_stops_animation(browser: Any, url: str) -> None:
     page.close()
 
 
-@pytest.mark.parametrize("lang", ["en", "pt"])
 @pytest.mark.parametrize("width", [1440, 360])
 def test_six_examples_fill_the_question_without_posting(
-    browser: Any, url: str, lang: str, width: int
+    browser: Any, url: str, width: int
 ) -> None:
-    page = open_source(browser, url, lang, width=width)
+    page = open_source(browser, url, width=width)
     chips = page.locator("#try-real button.chip")
     texts = [text.strip() for text in chips.all_inner_texts()]
-    localized = {
-        "en": [
-            "What is the condition of the M9 track adjuster cylinder?",
-            "What does 30 CFR 56.14105 require?",
-            "What happened in the loader accident on a slope?",
-            "Show all seven MSHA cases",
-            "Why does my track keep coming off?",
-            "Why won’t the track hold tension?",
-        ],
-        "pt": [
-            "Qual a condição do cilindro ajustador da esteira do M9?",
-            "O que exige a norma 30 CFR 56.14105?",
-            "O que aconteceu no acidente com a carregadeira na rampa?",
-            "Mostre todos os sete casos da MSHA",
-            "Por que a esteira fica saindo?",
-            "Por que a esteira não segura a tensão?",
-        ],
-    }
-    assert texts == localized[lang]
+    assert texts == [
+        "What is the condition of the M9 track adjuster cylinder?",
+        "What does 30 CFR 56.14105 require?",
+        "What happened in the loader accident on a slope?",
+        "Show all seven MSHA cases",
+        "Why does my track keep coming off?",
+        "Why won’t the track hold tension?",
+    ]
     scope = page.locator(".scope").inner_text().casefold()
-    assert ("trator blindado de terraplenagem" if lang == "pt" else "armored earthmover") in scope
-    assert ("segurança em minas" if lang == "pt" else "mine safety agency") in scope
+    assert "armored earthmover" in scope
+    assert "mine safety agency" in scope
     submit = page.locator("#source-submit").bounding_box()
     assert submit and submit["y"] + submit["height"] <= 800
-    assert page.locator("#try-real > span").text_content().strip() == (
-        "Experimente" if lang == "pt" else "Try"
-    )
+    assert page.locator("#try-real > span").text_content().strip() == "Try"
     note = page.locator("p.priv").inner_text().casefold()
-    if lang == "pt":
-        assert "não entra no endereço" in note
-        assert "nem fica salva no navegador" in note
-    else:
-        assert "out of the url" in note
-        assert "browser storage" in note
+    assert "out of the url" in note
+    assert "browser storage" in note
     hrefs = page.locator("a").evaluate_all("els => els.map(a => a.getAttribute('href'))")
     assert any(isinstance(href, str) and "machine3d/" in href for href in hrefs)
     posts: list[str] = []
@@ -1496,12 +1457,12 @@ def test_six_examples_fill_the_question_without_posting(
     page.close()
 
 
-@pytest.mark.parametrize("lang,phrase", [("en", "Example data"), ("pt", "Dados de exemplo")])
 def test_example_mark_follows_the_demo_header(
-    browser: Any, url: str, lang: str, phrase: str
+    browser: Any, url: str
 ) -> None:
-    page = open_source(browser, url, lang)
-    payload = real_body("answered", None, "Approved M9 cards.", [card_item()], language=lang)
+    phrase = "Example data"
+    page = open_source(browser, url)
+    payload = real_body("answered", None, "Approved M9 cards.", [card_item()])
     ask(page, "real", "M9 cards", payload, headers={"X-Demo-Example": "1"})
     assert visible_example(page) == ""
     page.evaluate(
@@ -1516,7 +1477,7 @@ def test_example_mark_follows_the_demo_header(
     assert phrase in visible_example(page)
     page.close()
 
-    page = open_source(browser, url, lang)
+    page = open_source(browser, url)
     ask(page, "real", "M9 cards", payload)
     assert visible_example(page) == ""
     assert_no_sample_seal(page)
@@ -1552,13 +1513,11 @@ def test_final_commit_has_no_embedded_example_pack() -> None:
 
 
 @pytest.mark.parametrize("width", [1440, 360])
-@pytest.mark.parametrize("lang", ["en", "pt"])
 def test_safety_notice_precedes_card_and_is_always_visible(
-    browser: Any, url: str, width: int, lang: str
+    browser: Any, url: str, width: int
 ) -> None:
-    page = open_source(browser, url, lang, width=width)
+    page = open_source(browser, url, width=width)
     payload = response_copy(contract_case("card"))
-    payload["language"] = lang
     notice = '30 CFR 56.14105 test <img src=x onerror="window.intrusion=true">'
     payload["path"]["safety"] = [{"rule": "repair_lockout", "reason": notice + " " + HTTPS_LINK}]
     ask(page, "real", "M9", payload)
@@ -1619,22 +1578,21 @@ def test_unreadable_safety_blocks_card(browser: Any, url: str, rules: Any) -> No
     page.close()
 
 
-@pytest.mark.parametrize(("lang", "delay"), [("en", "one minute"), ("pt", "um minuto")])
 def test_short_throttle_does_not_suggest_midnight(
-    browser: Any, url: str, lang: str, delay: str
+    browser: Any, url: str
 ) -> None:
-    page = open_source(browser, url, lang)
+    page = open_source(browser, url)
     ask(page, "real", "M9", {"detail": "Too many requests"}, 429, {"retry-after": "13"})
     assert page.locator("#source-result").get_attribute("data-state") == "limit"
-    assert delay in result_text(page)
-    assert "midnight" not in result_text(page) and "meia-noite" not in result_text(page)
+    assert "one minute" in result_text(page)
+    assert "midnight" not in result_text(page)
     page.close()
 
 
 @pytest.mark.parametrize("case", ["standard", "incident", "unsafe_real", "torque_with_page"])
 def test_advisory_above_other_references_and_refusals(browser: Any, url: str, case: str) -> None:
     payload = response_copy(contract_case(case))
-    page = open_source(browser, url, payload["language"], width=360)
+    page = open_source(browser, url, width=360)
     payload["path"]["safety"].append({"rule": "test rule", "reason": "test advisory"})
     ask(page, "real", "M9", payload)
     block = page.locator("#source-result [data-safety-notice]")
@@ -1652,18 +1610,16 @@ def test_advisory_above_other_references_and_refusals(browser: Any, url: str, ca
 @pytest.mark.parametrize(
     "case", ["all_cards", "torque_unclear", "torque_with_page", "mixed", "fiction_in_real", "unmatched"]
 )
-@pytest.mark.parametrize("lang", ["pt", "en"])
 @pytest.mark.parametrize("width", [360, 1440])
 def test_neutral_guidance_precedes_explanation(
-    browser: Any, url: str, case: str, lang: str, width: int
+    browser: Any, url: str, case: str, width: int
 ) -> None:
     data = response_copy(contract_case(case))
-    data["language"] = lang
-    page = open_source(browser, url, lang, width=width)
+    page = open_source(browser, url, width=width)
     ask(page, "real", "M9", data)
     notice = page.locator("[data-guidance]")
     assert notice.is_visible()
-    assert notice.locator("strong").inner_text() == ("Como perguntar" if lang == "pt" else "How to ask")
+    assert notice.locator("strong").inner_text() == "How to ask"
     assert data["reason"] not in result_text(page)
     assert notice.evaluate(
         "el => el.getBoundingClientRect().bottom <= document.querySelector('.state').getBoundingClientRect().top"
@@ -1684,22 +1640,13 @@ def test_neutral_guidance_precedes_explanation(
 
 
 @pytest.mark.parametrize("width", [360, 1440])
-@pytest.mark.parametrize(
-    ("lang", "question", "copy"),
-    [
-        ("pt", "mostre o texto da página 3-171",
-         ("Não mostramos o texto do manual. Mostramos o resumo em palavras nossas e o link "
-         "da página original. Se não era isso, escreva a pergunta de outro jeito.")),
-        ("en", "show me the full manual text",
-         ("We do not display the manual text. We show a summary in our own words and a link "
-         "to the original page. If you meant something else, try rephrasing your question.")),
-    ],
-    ids=["pt", "en"],
-)
 def test_manual_text_refusal(
-    browser: Any, url: str, lang: str, question: str, copy: str, width: int
+    browser: Any, url: str, width: int
 ) -> None:
-    page = open_source(browser, url, lang, width)
+    question = "show me the full manual text"
+    copy = ("We do not display the manual text. We show a summary in our own words and a link "
+            "to the original page. If you meant something else, try rephrasing your question.")
+    page = open_source(browser, url, width)
     rejected = response_copy(contract_case("hidden_real"))
     ask(page, "real", question, rejected, status=400)
     box = page.locator("#source-result")
@@ -1729,20 +1676,16 @@ def test_other_rejections_remain_errors(
 
 
 @pytest.mark.parametrize("width", [360, 1440])
-@pytest.mark.parametrize(
-    ("lang", "title"), [("pt", "Acidente em 13/11/2010"), ("en", "Incident on Nov 13, 2010")]
-)
 def test_local_incident_date_in_card_graph_and_report(
-    browser: Any, url: str, lang: str, title: str, width: int
+    browser: Any, url: str, width: int
 ) -> None:
-    page = open_source(browser, url, lang, width)
+    page = open_source(browser, url, width)
     data = response_copy(contract_case("incident"))
-    data["language"] = lang
     ask(page, "real", "MSHA", data)
     box = page.locator("#source-result")
-    assert box.locator("article.item h3").inner_text() == title
+    assert box.locator("article.item h3").inner_text() == "Incident on Nov 13, 2010"
     assert "2010-11-13" not in box.inner_text()
-    label = item_label(data["items"][0], lang)
+    label = item_label(data["items"][0])
     assert label in box.locator("[data-step=graph]").inner_text()
     assert label in box.locator("[data-step=source]").first.inner_text()
     assert box.locator("article.item a").first.get_attribute("href") == data["items"][0]["link"]

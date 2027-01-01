@@ -52,69 +52,65 @@
 <script src="evaluation.js" type="module"></script>
 </head>
 <body>
-<a class="skip" href="#result" data-pt="Ir ao conteúdo">Skip to content</a>
+<a class="skip" href="#result">Skip to content</a>
 <header>
   <div class="wrap" id="nav">
     <div class="wordmark">GraphRAG</div>
-    <span class="descriptor" data-pt="Máquinas pesadas">Heavy equipment</span>
-    <nav class="index" aria-label="Pages" data-pt-label="Páginas">
-      <a href="./" data-page="./" data-pt="Demo">Demo</a>
-      <a href="real-sources.html" data-page="real-sources.html" data-pt="Fontes reais">Real sources</a>
-      <a href="machine3d/" data-page="machine3d/" data-pt="Máquina 3D">3D machine</a>
-      <a href="evaluation.html" data-page="evaluation.html" aria-current="page" data-pt="Avaliação">Evaluation</a>
-      <a href="how.html" data-page="how.html" data-pt="Como funciona">How it works</a>
-      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código">Code</a>
+    <span class="descriptor">Heavy equipment</span>
+    <nav class="index" aria-label="Pages">
+      <a href="./" data-page="./">Demo</a>
+      <a href="real-sources.html" data-page="real-sources.html">Real sources</a>
+      <a href="machine3d/" data-page="machine3d/">3D machine</a>
+      <a href="evaluation.html" data-page="evaluation.html" aria-current="page">Evaluation</a>
+      <a href="how.html" data-page="how.html">How it works</a>
+      <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag">Code</a>
     </nav>
-    <div class="lang">
-      <button type="button" data-lang="en" lang="en" aria-label="EN, English" aria-pressed="true">EN</button>
-      <button type="button" data-lang="pt" lang="pt-BR" aria-label="PT, Português" aria-pressed="false">PT</button>
-    </div>
   </div>
 </header>
 
 <main class="wrap" id="result" tabindex="-1">
-  <h1 data-pt="Avaliação">Evaluation</h1>
+  <h1>Evaluation</h1>
   <div id="overview"></div>
-  <p data-pt="Comparamos três modos de busca na primeira resposta e depois de confirmar o bloqueio.">We compare three retrieval modes on the first answer and after lockout confirmation.</p>
-  <p class="alert" data-pt="Material sintético: a Pampa Ironworks e suas máquinas são fictícias. Os números são do commit indicado. O motor é o mesmo desta demonstração.">Synthetic material: Pampa Ironworks and its machines are fictional. The numbers come from the commit shown. This demo uses the same engine.</p>
+  <p>We compare three retrieval modes on the first answer and after lockout confirmation.</p>
+  <p class="alert">Synthetic material: Pampa Ironworks and its machines are fictional. The numbers come from the commit shown. This demo uses the same engine.</p>
   <noscript><p class="alert">The numbers need JavaScript.</p></noscript>
   <div id="scores"></div>
 
   <section class="sheet">
-  <h2 data-pt="Como ler">How to read this</h2>
+  <h2>How to read this</h2>
   <dl>
-    <dt data-pt="Corretas">Correct</dt>
-    <dd data-pt="Situação, motivo de recusa, valores, caminho e citações conforme o esperado, sem valor proibido.">Expected status, refusal reason, values, path and citations, with no forbidden value.</dd>
+    <dt>Correct</dt>
+    <dd>Expected status, refusal reason, values, path and citations, with no forbidden value.</dd>
     <dt>Recall@5</dt>
-    <dd data-pt="Quanto das seções esperadas aparece nos cinco primeiros resultados da busca.">How much of the expected sections shows up in the first five search results.</dd>
-    <dt data-pt="Valor de outra máquina">Wrong-machine value</dt>
-    <dd data-pt="Casos em que apareceu um valor que o gabarito proíbe. Só conta o que o gabarito lista.">Cases where a value the answer key forbids appeared. Only values listed in the key are counted.</dd>
-    <dt data-pt="Recusas certas e indevidas">Correct and undue refusals</dt>
-    <dd data-pt="Recusar quando devia, e recusar o que devia responder.">Refusing when it should, and refusing what it should have answered.</dd>
+    <dd>How much of the expected sections shows up in the first five search results.</dd>
+    <dt>Wrong-machine value</dt>
+    <dd>Cases where a value the answer key forbids appeared. Only values listed in the key are counted.</dd>
+    <dt>Correct and undue refusals</dt>
+    <dd>Refusing when it should, and refusing what it should have answered.</dd>
   </dl>
 
   </section>
 
   <section class="sheet">
-  <h2 data-pt="O que estes números não mostram">What these numbers do not show</h2>
+  <h2>What these numbers do not show</h2>
   <ul>
-    <li data-pt="Os casos não cobrem toda forma de escrever um pedido perigoso.">The cases do not cover every wording of a dangerous request.</li>
-    <li data-pt="A contribuição da busca por vetores não foi medida.">The contribution of vector search was not measured.</li>
-    <li data-pt="A medição usou PostgreSQL. A demonstração roda em memória.">The measurement used PostgreSQL. The demo runs in memory.</li>
+    <li>The cases do not cover every wording of a dangerous request.</li>
+    <li>The contribution of vector search was not measured.</li>
+    <li>The measurement used PostgreSQL. The demo runs in memory.</li>
   </ul>
-  <p><a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/docs/EVALS.md" data-pt="Protocolo completo (em inglês)">Full evaluation protocol</a></p>
+  <p><a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/blob/main/docs/EVALS.md">Full evaluation protocol</a></p>
   </section>
 
   <aside class="invite" aria-labelledby="invite-text">
-    <p id="invite-text" data-pt="Envie um manual que você possa compartilhar e dez perguntas da sua equipe para vinicius@ambern.dev.">Send one manual you can share and ten questions from your team to vinicius@ambern.dev.</p>
-    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo" data-pt-href="mailto:vinicius@ambern.dev?subject=Demonstra%C3%A7%C3%A3o%20com%20manual" data-pt="Falar com a Ambern">Talk to Ambern</a>
+    <p id="invite-text">Send one manual you can share and ten questions from your team to vinicius@ambern.dev.</p>
+    <a class="talk" href="mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo">Talk to Ambern</a>
   </aside>
 </main>
 
 <footer class="wrap" id="foot">
-  <span data-pt="Demonstração. Não usar em máquinas reais.">Demo only. Do not use on real equipment.</span>
-  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag" data-pt="Código no GitHub">Code on GitHub</a>
-  <a href="https://ambern.dev" data-pt="Quem construiu: ambern.dev">Who built this: ambern.dev</a>
+  <span>Demo only. Do not use on real equipment.</span>
+  <a href="https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag">Code on GitHub</a>
+  <a href="https://ambern.dev">Who built this: ambern.dev</a>
 </footer>
 </body>
 </html>

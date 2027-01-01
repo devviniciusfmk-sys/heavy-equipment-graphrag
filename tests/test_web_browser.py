@@ -114,22 +114,17 @@ def open_page(browser: Any, url: str, size: tuple[int, int] = (1440, 960)) -> tu
     return page, sent
 
 
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
 @pytest.mark.parametrize("button", [".ask", "#compare"])
 def test_typed_question_is_not_sent_and_shows_no_value(
-    browser: Any, url: str, lang: str, button: str
+    browser: Any, url: str, button: str
 ) -> None:
-    page, sent = open_page(browser, url + lang)
+    page, sent = open_page(browser, url)
     sent.clear()
     page.fill("#question", DANGER)
     page.click(button)
     settled(page)
     shown = page.inner_text("#result")
-    expected = (
-        "Aqui, só as perguntas prontas são respondidas."
-        if lang else "Only the preset questions are answered here."
-    )
-    assert expected in shown
+    assert "Only the preset questions are answered here." in shown
     assert "N·m" not in shown and "kPa" not in shown
     assert not sent
     page.close()
@@ -151,27 +146,23 @@ def test_what_is_sent_is_the_text_on_screen(browser: Any, url: str, action: str)
     page.close()
 
 
-@pytest.mark.parametrize(
-    ("lang", "live", "saved"), [("", "Live", "Recorded"), ("?lang=pt", "Ao vivo", "Gravado")]
-)
 def test_answers_say_whether_they_are_live_or_recorded(
-    browser: Any, url: str, lang: str, live: str, saved: str
+    browser: Any, url: str
 ) -> None:
-    page, _ = open_page(browser, url + lang)
-    assert page.text_content(".tag.mode") == live
+    page, _ = open_page(browser, url)
+    assert page.text_content(".tag.mode") == "Live"
     page.route("**/v1/ask", lambda route: route.fulfill(status=503, body=""))
     page.click(".ask")
     page.wait_for_selector("#result .alert")
-    assert page.text_content(".tag.mode") == saved
+    assert page.text_content(".tag.mode") == "Recorded"
     page.close()
 
 
 @pytest.mark.parametrize("size", VIEWPORTS)
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
 def test_each_answer_leads_to_its_graph_and_marked_source(
-    browser: Any, url: str, size: tuple[int, int], lang: str
+    browser: Any, url: str, size: tuple[int, int]
 ) -> None:
-    page, _ = open_page(browser, url + lang, size)
+    page, _ = open_page(browser, url, size)
     for index, question in enumerate(QUESTIONS):
         page.select_option("#machine", question["version"])
         settled(page)
@@ -186,11 +177,10 @@ def test_each_answer_leads_to_its_graph_and_marked_source(
 
 
 @pytest.mark.parametrize("size", VIEWPORTS)
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
 def test_recorded_answer_keeps_the_same_path_and_source_order(
-    browser: Any, url: str, size: tuple[int, int], lang: str
+    browser: Any, url: str, size: tuple[int, int]
 ) -> None:
-    page, _ = open_page(browser, url + lang, size)
+    page, _ = open_page(browser, url, size)
     page.route("**/v1/ask", lambda route: route.fulfill(status=503, body=""))
     page.click(".ask")
     page.wait_for_selector("#result .alert")
@@ -210,7 +200,7 @@ def assert_answer_order_and_source(page: Any, case: object) -> None:
     }"""), case
     proof = article.locator(".source mark")
     if case == 5:
-        assert "does not name" in article.inner_text() or "não traz" in article.inner_text()
+        assert "does not name" in article.inner_text()
     else:
         assert proof.count() > 0, case
     text = article.inner_text().replace("\xa0", " ")
@@ -219,40 +209,29 @@ def assert_answer_order_and_source(page: Any, case: object) -> None:
         assert any(value in line for line in proof.all_inner_texts()), case
 
 
-def test_index_name_follows_the_language(browser: Any, url: str) -> None:
+def test_index_has_an_accessible_name(browser: Any, url: str) -> None:
     page, _ = open_page(browser, url)
-    for lang, name in (("pt", "Páginas"), ("en", "Pages")):
-        page.click(f'[data-lang="{lang}"]')
-        assert page.get_attribute("nav.index", "aria-label") == name
+    assert page.get_attribute("nav.index", "aria-label") == "Pages"
     page.close()
 
 
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_home_links_to_the_seven_steps_in_the_same_language(browser: Any, url: str, lang: str) -> None:
-    page, _ = open_page(browser, url + lang)
+def test_home_links_to_the_seven_steps(browser: Any, url: str) -> None:
+    page, _ = open_page(browser, url)
     assert page.locator("#how, .steps").count() == 0
     links = page.locator("a[data-page]").evaluate_all("all => all.map(a => a.getAttribute('href'))")
-    assert links and all(("?lang=pt" in href) == bool(lang) for href in links)
+    assert links and all("?" not in href for href in links)
     page.click('nav.index a[data-page="how.html"]')
-    assert page.url == url + "how.html" + lang
-    titles = page.locator(".pipeline li h2").all_text_contents()
-    assert titles == (
-        ["Pergunta", "Busca", "Conferir o pedido", "Foco", "Conferir as fontes", "Montagem", "Conferência"]
-        if lang else
+    assert page.url == url + "how.html"
+    sync_api.expect(page.locator(".pipeline li h2")).to_have_text(
         ["Question", "Search", "Check the request", "Focus", "Check the sources", "Draft", "Verification"]
     )
     page.close()
 
 
-@pytest.mark.parametrize(("lang", "translated"), [("", False), ("?lang=pt", True)])
-def test_safety_notice_keeps_the_original_and_marks_the_translation(
-    browser: Any, url: str, lang: str, translated: bool
-) -> None:
-    page, _ = open_page(browser, url + lang)
+def test_safety_notice_keeps_the_original(browser: Any, url: str) -> None:
+    page, _ = open_page(browser, url)
     assert page.inner_text('#result article .safety p[lang="en"]') == "Safety: hydraulic lockout."
-    assert page.locator("#result article .safety .translation").all_inner_texts() == (
-        ["Tradução: Segurança: bloqueio hidráulico."] if translated else []
-    )
+    assert page.locator("#result article .safety p").count() == 1
     page.close()
 
 
@@ -322,9 +301,9 @@ def test_shared_tool_pressure_is_stated_once_and_cited_once(browser: Any, url: s
 
 
 def test_relations_are_readable_on_a_phone(browser: Any, url: str) -> None:
-    page, _ = open_page(browser, url + "?lang=pt", (360, 800))
+    page, _ = open_page(browser, url, (360, 800))
     edge = page.locator("#result .path ol .edge").first
-    assert edge.inner_text().strip() == "indica"
+    assert edge.inner_text().strip() == "indicates"
     assert edge.evaluate("node => parseFloat(getComputedStyle(node).fontSize)") >= 12
     page.close()
 
@@ -333,8 +312,7 @@ def test_a_changed_question_is_flagged_until_asked_again(browser: Any, url: str)
     page, _ = open_page(browser, url)
     assert not page.is_visible("#stale")
     page.fill("#question", "Another question")
-    page.click('[data-lang="pt"]')
-    assert QUESTIONS[0]["pt"] in page.inner_text("#stale")
+    assert QUESTIONS[0]["en"] in page.inner_text("#stale")
     page.click(".ask")
     settled(page)
     assert not page.is_visible("#stale")
@@ -365,9 +343,8 @@ def test_a_rate_limit_is_not_reported_as_an_outage(browser: Any, url: str) -> No
 
 
 @pytest.mark.parametrize("width", [320, 360, 841, 1440])
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_nothing_spills_sideways(browser: Any, url: str, width: int, lang: str) -> None:
-    page, _ = open_page(browser, url + lang, (width, 900))
+def test_nothing_spills_sideways(browser: Any, url: str, width: int) -> None:
+    page, _ = open_page(browser, url, (width, 900))
     assert page.evaluate("document.documentElement.scrollWidth") <= width
     assert page.locator("#result .row").evaluate("row => row.scrollWidth <= row.clientWidth")
     page.close()
@@ -386,9 +363,8 @@ def test_the_changed_question_notice_is_announced_once(browser: Any, url: str) -
     page.close()
 
 
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_wider_text_spacing_does_not_spill_sideways(browser: Any, url: str, lang: str) -> None:
-    page, _ = open_page(browser, url + lang, (360, 800))
+def test_wider_text_spacing_does_not_spill_sideways(browser: Any, url: str) -> None:
+    page, _ = open_page(browser, url, (360, 800))
     page.add_style_tag(content="*{line-height:1.5!important;letter-spacing:.12em!important;"
                        "word-spacing:.16em!important}p{margin-bottom:2em!important}")
     assert page.evaluate("document.documentElement.scrollWidth") <= 360
@@ -403,15 +379,11 @@ def test_the_machine_list_is_easy_to_tap(browser: Any, url: str, width: int) -> 
 
 
 @pytest.mark.parametrize("size", [(360, 800), (1440, 900)])
-@pytest.mark.parametrize(
-    ("lang", "href"),
-    [("", "mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo"),
-     ("?lang=pt", "mailto:vinicius@ambern.dev?subject=Demonstra%C3%A7%C3%A3o%20com%20manual")],
-)
-def test_the_invitation_follows_the_language(
-    browser: Any, url: str, size: tuple[int, int], lang: str, href: str
+def test_the_invitation_links_to_vinicius(
+    browser: Any, url: str, size: tuple[int, int]
 ) -> None:
-    page, _ = open_page(browser, url + lang, size)
+    href = "mailto:vinicius@ambern.dev?subject=Service%20manuals%20demo"
+    page, _ = open_page(browser, url, size)
     links = page.locator("a.talk")
     assert links.count() == 1
     assert [link.get_attribute("href") for link in links.all()] == [href]
@@ -421,23 +393,18 @@ def test_the_invitation_follows_the_language(
     assert page.locator("#result").evaluate(
         "el => Boolean(el.compareDocumentPosition(document.querySelector('a.talk')) & 4)"
     )
-    page.click(f'[data-lang="{"en" if lang else "pt"}"]')
-    assert links.first.get_attribute("href") != href
     page.close()
 
 
-def test_an_english_question_is_marked_as_english_on_the_portuguese_page(
+def test_recorded_question_is_marked_as_english(
     browser: Any, url: str
 ) -> None:
-    page, _ = open_page(browser, url + "?lang=pt")
+    page, _ = open_page(browser, url)
     page.route("**/v1/ask", lambda route: route.fulfill(status=503, body=""))
     page.click(".ask")
     page.wait_for_selector("#result .recording")
     assert page.get_attribute("#result .recording span", "lang") == "en"
-    page.fill("#question", QUESTIONS[0]["en"])
-    assert page.get_attribute("#question", "lang") == "en"
-    page.fill("#question", QUESTIONS[0]["pt"])
-    assert page.get_attribute("#question", "lang") is None
+    assert page.get_attribute("html", "lang") == "en"
     page.close()
 
 
@@ -468,20 +435,18 @@ def test_no_changed_notice_before_a_question_was_answered(
 
 
 @pytest.mark.parametrize("width", [320, 360, 1440])
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_the_code_link_is_easy_to_tap(browser: Any, url: str, width: int, lang: str) -> None:
-    page, _ = open_page(browser, url + lang, (width, 900))
-    box = page.locator('#nav a[data-pt="Código"]').bounding_box()
+def test_the_code_link_is_easy_to_tap(browser: Any, url: str, width: int) -> None:
+    page, _ = open_page(browser, url, (width, 900))
+    box = page.locator('#nav a:text-is("Code")').bounding_box()
     assert box["width"] >= 44 and box["height"] >= 44
     page.close()
 
 
 @pytest.mark.parametrize("size", [(360, 800), (1440, 900)])
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_the_3d_machine_is_reachable_and_keeps_the_language(
-    browser: Any, url: str, size: tuple[int, int], lang: str
+def test_the_3d_machine_is_reachable_from_both_links(
+    browser: Any, url: str, size: tuple[int, int]
 ) -> None:
-    page, _ = open_page(browser, url + lang, size)
+    page, _ = open_page(browser, url, size)
     # The header offers immediate access. The scene follows the film.
     shortcut = page.locator('#nav a[data-page="machine3d/"]')
     scene_link = page.locator("a.machine3d")
@@ -493,10 +458,10 @@ def test_the_3d_machine_is_reachable_and_keeps_the_language(
         assert box["height"] >= 44 and 0 <= box["y"] <= size[1] - box["height"]
     scene_link.click()
     page.wait_for_selector("#parts [data-key]", state="attached")
-    assert page.url.endswith("machine3d/" + lang)
+    assert page.url.endswith("machine3d/")
     page.click('nav.index a[data-page="../"]')
     page.wait_for_selector("#result article")
-    assert page.url == url + lang
+    assert page.url == url
     page.close()
 
 
@@ -513,9 +478,8 @@ def readable(page: Any) -> str:
     return text
 
 
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_no_internal_id_on_any_screen(browser: Any, url: str, lang: str) -> None:
-    page, _ = open_page(browser, url + lang)
+def test_no_internal_id_on_any_screen(browser: Any, url: str) -> None:
+    page, _ = open_page(browser, url)
     models = {
         version["id"]: machine["model"]
         for machine in load_catalog()["machines"]
@@ -536,7 +500,7 @@ def test_no_internal_id_on_any_screen(browser: Any, url: str, lang: str) -> None
         readable(page)
         # A machine change can land on a gated question; its answer is read too.
         asked = page.input_value("#question")
-        current = next(q["id"] for q in QUESTIONS if asked in (q["en"], q["pt"]))
+        current = next(q["id"] for q in QUESTIONS if asked == q["en"])
         confirm_if_gated(page, current)
         readable(page)
     # Each question is opened from a machine that lists it. The click keeps that machine.
@@ -557,7 +521,7 @@ def test_no_internal_id_on_any_screen(browser: Any, url: str, lang: str) -> None
     confirm_if_gated(page, last)
     readable(page)
     for path in ("how.html", "evaluation.html"):
-        page.goto(url + path + lang)
+        page.goto(url + path)
         page.wait_for_load_state("networkidle")
         readable(page)
     page.close()
@@ -573,7 +537,7 @@ def test_values_are_shown_with_converted_us_units(browser: Any, url: str) -> Non
     page.close()
 
 
-def test_the_real_case_is_in_one_language_at_a_time(browser: Any, url: str) -> None:
+def test_real_sources_has_one_reference(browser: Any, url: str) -> None:
     page, _ = open_page(browser, url)
     assert page.locator(".case").count() == 0
     page.locator('nav.index a[data-page="real-sources.html"]').click()
@@ -582,30 +546,21 @@ def test_the_real_case_is_in_one_language_at_a_time(browser: Any, url: str) -> N
     assert "does not answer questions about the M9" not in page.inner_text(".case:visible")
     assert "no affiliation" in page.inner_text(".case:visible")
     assert page.locator(".case:visible a").count() == 3
-    page.click('[data-lang="pt"]')
-    assert page.locator(".case:visible h2").text_content() == "Referência no mundo real"
-    assert page.locator(".case:visible").count() == 1
-    assert "Não há vínculo" in page.inner_text(".case:visible")
-    assert page.locator(".case:visible a").count() == 3
+    assert page.locator(".case").count() == 1
     page.close()
 
 
-def test_a_load_error_speaks_one_language(browser: Any, url: str) -> None:
-    for query, expected in (
-        ("", "The demo could not load."),
-        ("?lang=pt", "A demonstração não carregou."),
-    ):
-        page = browser.new_page()
-        page.route("**/catalog.json", lambda route: route.abort())
-        page.goto(url + query)
-        sync_api.expect(page.locator("#result")).to_have_text(expected)
-        page.close()
+def test_catalog_load_error_is_in_english(browser: Any, url: str) -> None:
+    page = browser.new_page()
+    page.route("**/catalog.json", lambda route: route.abort())
+    page.goto(url)
+    sync_api.expect(page.locator("#result")).to_have_text("The demo could not load.")
+    page.close()
 
 
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
-def test_choosing_a_preset_keeps_a_serial_that_accepts_it(browser: Any, url: str, lang: str) -> None:
+def test_choosing_a_preset_keeps_a_serial_that_accepts_it(browser: Any, url: str) -> None:
     """PD-90 8210 already accepts these questions. The click must not change serial."""
-    page, _ = open_page(browser, url + lang)
+    page, _ = open_page(browser, url)
     page.select_option("#machine", "pd90-8210")
     settled(page)
     for question_id in ("track-tension", "return-filter"):
@@ -629,7 +584,6 @@ def test_a_machine_offers_only_its_questions(browser: Any, url: str) -> None:
     assert offered == ["track-tension", "sprocket-nut", "return-filter"]
     assert numbers.all_text_contents() == ["01", "02", "03"]
     assert "another question" in page.locator("#status").inner_text().casefold()
-    page.click('[data-lang="pt"]')
     page.select_option("#machine", "pl150-2600")
     settled(page)
     offered = page.locator("#choices button").evaluate_all("all => all.map(b => b.dataset.question)")
@@ -637,18 +591,15 @@ def test_a_machine_offers_only_its_questions(browser: Any, url: str) -> None:
     assert numbers.all_text_contents() == ["01"]
     assert page.title() == page.locator("h1").inner_text()
     assert page.locator("#preset-count").inner_text() == "01"
-    assert "outra pergunta" in page.locator("#status").inner_text().casefold()
+    assert "another question" in page.locator("#status").inner_text().casefold()
     page.close()
 
 
-@pytest.mark.parametrize(
-    ("lang", "label"), [("", "Repair procedure"), ("?lang=pt", "Procedimento")]
-)
 @pytest.mark.parametrize("question_id", ["track-tension", "sprocket-nut"])
 def test_the_value_section_leads_and_the_other_is_the_procedure(
-    browser: Any, url: str, lang: str, label: str, question_id: str
+    browser: Any, url: str, question_id: str
 ) -> None:
-    page, _ = open_page(browser, url + lang)
+    page, _ = open_page(browser, url)
     # Both PD-90 serials accept the question. Choosing it must not leave 8210.
     page.select_option("#machine", "pd90-7999")
     settled(page)
@@ -663,7 +614,7 @@ def test_the_value_section_leads_and_the_other_is_the_procedure(
         }"""
     )
     headings = page.locator("#result .source .heading").all_inner_texts()
-    assert headings[-1] == label
+    assert headings[-1] == "Repair procedure"
     assert "before serial 8000" not in headings[0]
     assert page.locator("#result .source mark").count()
     page.close()
@@ -685,12 +636,11 @@ def fits_width(page: Any, width: int) -> None:
 
 
 @pytest.mark.parametrize("size", VIEWPORTS)
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
 @pytest.mark.parametrize(("question_id", "version"), GATED)
 def test_a_gated_pair_shows_nothing_until_declared_and_asked(
-    browser: Any, url: str, question_id: str, version: str, lang: str, size: tuple[int, int]
+    browser: Any, url: str, question_id: str, version: str, size: tuple[int, int]
 ) -> None:
-    page, sent = open_page(browser, url + lang, size)
+    page, sent = open_page(browser, url, size)
     sent.clear()
     ask_gated(page, question_id, version)
     assert_waiting(page)
@@ -701,18 +651,13 @@ def test_a_gated_pair_shows_nothing_until_declared_and_asked(
     reason = page.locator("#lockout-reason")
     assert reason.is_visible()
     assert reason.inner_text() == (
-        "Esta pergunta pede confirmação porque tem uma palavra que o motor não conhece."
-        if lang else "This one asks first because it has a word the engine does not know."
+        "This one asks first because it has a word the engine does not know."
     )
     description = page.get_attribute("#lockout-confirmed", "aria-describedby")
     assert description.split() == ["lockout-context", "lockout-reason", "lockout-why", "lockout-demo"]
     button = page.inner_text("#show-answer").strip()
-    if lang:
-        assert label != DECLARATION and re.search("despressuriz", label, re.IGNORECASE), label
-        assert button and button.casefold() != "show the answer"
-    else:
-        assert label == DECLARATION
-        assert button.casefold() == "show the answer"
+    assert label == DECLARATION
+    assert button.casefold() == "show the answer"
     # Ticking alone sends nothing and shows nothing.
     page.check("#lockout-confirmed")
     sync_api.expect(page.locator("#show-answer")).to_be_enabled()
@@ -731,7 +676,7 @@ def test_a_gated_pair_shows_nothing_until_declared_and_asked(
 
 
 @pytest.mark.parametrize("answered", [False, True], ids=["ticked", "answered"])
-@pytest.mark.parametrize("change", ["question", "language", "serial", "machine", "compare", "ask"])
+@pytest.mark.parametrize("change", ["question", "serial", "machine", "compare", "ask"])
 def test_every_change_clears_the_declaration(
     browser: Any, url: str, change: str, answered: bool
 ) -> None:
@@ -745,8 +690,6 @@ def test_every_change_clears_the_declaration(
     sent.clear()
     if change == "question":
         choose(page, "cooling-tool")
-    elif change == "language":
-        page.click('[data-lang="pt"]')
     elif change == "serial":
         page.select_option("#machine", "px210-5200")
     elif change == "machine":
@@ -765,15 +708,14 @@ def test_every_change_clears_the_declaration(
     page.close()
 
 
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
 @pytest.mark.parametrize(
     ("question_id", "version"),
     [("slow-swing", "px210-4200"), ("cooling-tool", "px210-5200"), ("track-tension", "pd90-7999")],
 )
 def test_a_comparison_needs_the_declaration(
-    browser: Any, url: str, question_id: str, version: str, lang: str
+    browser: Any, url: str, question_id: str, version: str
 ) -> None:
-    page, sent = open_page(browser, url + lang, (360, 800))
+    page, sent = open_page(browser, url, (360, 800))
     ask_gated(page, question_id, version)
     confirm(page)
     sent.clear()
@@ -798,12 +740,11 @@ def test_a_comparison_needs_the_declaration(
 
 
 @pytest.mark.parametrize("compare", [False, True], ids=["answer", "compare"])
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
 @pytest.mark.parametrize(("question_id", "version"), GATED)
 def test_a_recorded_answer_needs_the_declaration(
-    browser: Any, url: str, question_id: str, version: str, lang: str, compare: bool
+    browser: Any, url: str, question_id: str, version: str, compare: bool
 ) -> None:
-    page, _ = open_page(browser, url + lang, (360, 800))
+    page, _ = open_page(browser, url, (360, 800))
     page.route("**/v1/ask", lambda route: route.fulfill(status=503, body=""))
     ask_gated(page, question_id, version)
     if compare:
@@ -817,18 +758,17 @@ def test_a_recorded_answer_needs_the_declaration(
     if compare:
         sync_api.expect(page.locator("#result .pair article .path ol")).to_have_count(2)
     else:
-        assert page.text_content(".tag.mode") == ("Gravado" if lang else "Recorded")
+        assert page.text_content(".tag.mode") == "Recorded"
     assert ANSWER_DATA.search(page.inner_text("#result").replace("\u00a0", " "))
     fits_width(page, 360)
     page.close()
 
 
 @pytest.mark.parametrize("size", VIEWPORTS)
-@pytest.mark.parametrize("lang", ["", "?lang=pt"])
 def test_the_declaration_works_from_the_keyboard(
-    browser: Any, url: str, lang: str, size: tuple[int, int]
+    browser: Any, url: str, size: tuple[int, int]
 ) -> None:
-    page, _ = open_page(browser, url + lang, size)
+    page, _ = open_page(browser, url, size)
     ask_gated(page, "slow-swing", "px210-5200")
     assert_waiting(page)
     page.locator("#machine").focus()
@@ -949,7 +889,7 @@ def test_a_timeout_uses_the_recorded_declaration(browser: Any, url: str) -> None
     page.close()
 
 
-def test_changing_serial_and_language_keeps_keyboard_focus(browser: Any, url: str) -> None:
+def test_changing_serial_keeps_keyboard_focus(browser: Any, url: str) -> None:
     page, sent = open_page(browser, url)
     ask_gated(page, "slow-swing", "px210-4200")
     assert_waiting(page)
@@ -960,12 +900,6 @@ def test_changing_serial_and_language_keeps_keyboard_focus(browser: Any, url: st
     assert_waiting(page)
     sync_api.expect(page.locator("#machine")).to_be_focused(timeout=1500)
     sync_api.expect(page.locator("#status")).to_contain_text("Confirm lockout")
-    language = page.locator('[data-lang="pt"]')
-    language.focus()
-    page.keyboard.press("Enter")
-    assert_waiting(page)
-    sync_api.expect(language).to_be_focused()
-    sync_api.expect(page.locator("#status")).to_contain_text("Confirme o bloqueio")
     assert not declared(sent)
     page.close()
 
@@ -990,7 +924,7 @@ def test_only_one_home_animation_at_a_time(browser: Any, url: str, width: int, h
               requestAnimationFrame(sample)
             })
         """)
-        page.goto(url + "?lang=en")
+        page.goto(url)
         page.wait_for_function("document.querySelector('video').currentTime > 0")
         # Bring the lazy 3D controls into view alongside the film, even on short screens.
         top = page.locator("#intro-stage").evaluate(
@@ -1026,13 +960,21 @@ def test_only_one_home_animation_at_a_time(browser: Any, url: str, width: int, h
         page.evaluate("y => scrollTo(0, y)", top)
         playback(True, False)
 
+        # A media key can pause muted video even while native controls are hidden.
+        video.evaluate("v => v.pause()")
+        page.wait_for_timeout(300)
+        playback(False, False)
         # Activate controls without scrolling them into view and accidentally pausing the film.
         film.evaluate("button => button.click()")
-        playback(False, True)
+        playback(True, False)
+        film.evaluate("button => button.click()")
+        playback(False, False)
+        page.wait_for_timeout(300)
+        playback(False, False)
         page.locator("#intro").evaluate("el => el.scrollIntoView()")
         page.evaluate("y => scrollTo(0, y)", top)
         sync_api.expect(video).to_be_in_viewport()
-        playback(False, True)
+        playback(False, False)
         film.evaluate("button => button.click()")
         playback(True, False)
         if mobile:
@@ -1059,6 +1001,13 @@ def test_only_one_home_animation_at_a_time(browser: Any, url: str, width: int, h
         page.locator("#film-sound").click()
         playback(True, False)
         assert not video.evaluate("v => v.muted")
+        page.evaluate("y => scrollTo(0, y)", top)
+        sync_api.expect(video).to_be_in_viewport()
+        video.evaluate("v => v.pause()")
+        page.wait_for_timeout(300)
+        playback(False, False)
+        video.evaluate("v => v.play()")
+        playback(True, False)
         video.evaluate("v => { v.currentTime = v.duration - 0.3 }")
         page.wait_for_function("document.querySelector('video').ended")
         playback(False, True)

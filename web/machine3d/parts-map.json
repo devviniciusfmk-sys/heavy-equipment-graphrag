@@ -3,15 +3,15 @@
   "question": "What is the {name} torque?",
   "serials": [4200, 4999, 5000, 5200],
   "parts": [
-    {"key": "swing-motor-seal", "name": "swing motor seal", "pt": "Retentor do motor de giro", "nodes": ["spec:swing-torque-before-5000", "spec:swing-torque-from-5000"]},
-    {"key": "slew-bearing", "name": "slew bearing", "pt": "Rolamento de giro", "nodes": ["spec:px210-slew"]},
-    {"key": "sprocket-nut", "name": "sprocket nut", "pt": "Porca da roda motriz", "nodes": ["spec:px210-sprocket"]},
-    {"key": "cylinder-gland", "name": "cylinder gland", "pt": "Tampa do cilindro", "nodes": ["spec:px210-cylinder"]},
-    {"key": "case-bolt", "name": "case bolt", "pt": "Parafusos da carcaça", "nodes": ["spec:px210-case-bolts"]},
-    {"key": "hose-fitting", "name": "hose fitting", "pt": "Conexão da mangueira", "nodes": ["spec:px210-hose"]},
-    {"key": "brake-disc", "name": "brake disc", "pt": "Disco de freio", "nodes": ["spec:px210-brake"]},
-    {"key": "linkage-lock", "name": "linkage lock", "pt": "Trava da articulação", "nodes": ["spec:px210-linkage"]},
-    {"key": "spool-cap", "name": "spool cap", "pt": "Tampa do carretel", "nodes": ["spec:px210-spool"]},
-    {"key": "injector", "name": "injector", "pt": "Bico injetor", "nodes": ["spec:px210-injector"]}
+    {"key": "swing-motor-seal", "name": "swing motor seal", "nodes": ["spec:swing-torque-before-5000", "spec:swing-torque-from-5000"]},
+    {"key": "slew-bearing", "name": "slew bearing", "nodes": ["spec:px210-slew"]},
+    {"key": "sprocket-nut", "name": "sprocket nut", "nodes": ["spec:px210-sprocket"]},
+    {"key": "cylinder-gland", "name": "cylinder gland", "nodes": ["spec:px210-cylinder"]},
+    {"key": "case-bolt", "name": "case bolt", "nodes": ["spec:px210-case-bolts"]},
+    {"key": "hose-fitting", "name": "hose fitting", "nodes": ["spec:px210-hose"]},
+    {"key": "brake-disc", "name": "brake disc", "nodes": ["spec:px210-brake"]},
+    {"key": "linkage-lock", "name": "linkage lock", "nodes": ["spec:px210-linkage"]},
+    {"key": "spool-cap", "name": "spool cap", "nodes": ["spec:px210-spool"]},
+    {"key": "injector", "name": "injector", "nodes": ["spec:px210-injector"]}
   ]
 }
