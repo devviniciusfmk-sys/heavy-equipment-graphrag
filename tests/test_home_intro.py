@@ -426,3 +426,44 @@ def test_safety_limit_and_blind_test_notices_stay() -> None:
     assert "40 perguntas por visitante e 400 no total" in sources
     assert "This was not a blind test." in evaluation
     assert "O teste não foi cego." in evaluation
+
+
+def test_link_preview_on_all_five_pages() -> None:
+    from urllib.parse import urljoin
+
+    from PIL import Image
+
+    base = "https://ambern.dev/graphrag/"
+    for name in PAGES:
+        url = base + name.removesuffix("index.html")
+        head = next(node for node in walk(parse(WEB / name)) if node["tag"] == "head")
+        tags = [node["attrs"] for node in head["children"] if node["tag"] == "meta"]
+        links = [node["attrs"] for node in head["children"] if node["tag"] == "link"]
+        assert [link["href"] for link in links if link.get("rel") == "canonical"] == [url]
+        assert [urljoin(url, link["href"]) for link in links if link.get("rel") == "icon"] == [
+            base + "favicon.svg"
+        ]
+        assert [m["content"] for m in tags if m.get("name") == "twitter:card"] == [
+            "summary_large_image"
+        ]
+        for field, expected in {
+            "title": None,
+            "description": None,
+            "type": "website",
+            "url": url,
+            "image": base + "link-preview.jpg",
+            "image:width": "1200",
+            "image:height": "630",
+            "image:alt": None,
+        }.items():
+            values = [m["content"] for m in tags if m.get("property") == "og:" + field]
+            assert len(values) == 1 and values[0].strip(), (name, field)
+            if expected is not None:
+                assert values == [expected], (name, field)
+
+    assert "<svg" in (WEB / "favicon.svg").read_text("utf-8")
+    image = WEB / "link-preview.jpg"
+    assert image.stat().st_size < 300_000
+    with Image.open(image) as preview:
+        assert preview.format == "JPEG" and preview.size == (1200, 630)
+        preview.load()

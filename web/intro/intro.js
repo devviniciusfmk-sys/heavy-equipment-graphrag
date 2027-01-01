@@ -29,8 +29,9 @@ function still(scene, lang) {
   return new URL('./stills/' + scene + suffix + '.webp', import.meta.url).href
 }
 
-async function mount(root) {
+async function mount(root, film) {
   const stage = root.querySelector('#intro-stage')
+  const stageToggle = root.querySelector('#intro-stage-toggle')
   const poster = stage.querySelector('img')
   const play = root.querySelector('#intro-play')
   const bar = root.querySelector('#intro-steps')
@@ -42,11 +43,16 @@ async function mount(root) {
   const data = prepare(recorded, extra)
   const renderPanel = createPanel(root, data)
   let scene = 1, progress = 1, lastPanel
-  let draw, frame, started, playing = false, interacted = false
+  let draw, frame, started, playing = false, wantsPlayback = true
   let visible = false
   const panel = root.querySelector('#intro-panel')
 
   function label() {
+    stageToggle.hidden = !draw
+    stageToggle.setAttribute('aria-pressed', String(playing))
+    stageToggle.ariaLabel = playing
+      ? t('Pause the 3D scene', 'Pausar a cena 3D')
+      : t('Play the 3D scene', 'Tocar a cena 3D')
     if (draw) {
       play.textContent = playing ? t('Pause', 'Pausar') : t('Play', 'Iniciar')
       play.setAttribute('aria-pressed', String(playing))
@@ -83,15 +89,24 @@ async function mount(root) {
     }
   }
 
-  function pause() {
-    playing = false
-    cancelAnimationFrame(frame)
+  // The film can suspend playback without clearing a manual pause.
+  function syncPlayback() {
+    const run = wantsPlayback && !film.playing && !!draw
+    if (playing === run) return
+    playing = run
+    if (playing) resume()
+    else cancelAnimationFrame(frame)
     label()
   }
 
+  function pause() {
+    wantsPlayback = false
+    syncPlayback()
+  }
+
   function useStills() {
-    pause()
     draw = null
+    syncPlayback()
     stage.querySelector('canvas')?.remove()
     root.dataset.mode = 'still'
     poster.hidden = false
@@ -102,6 +117,8 @@ async function mount(root) {
 
   function tick(now) {
     if (!playing || !visible || document.hidden) return
+    // play() changes paused synchronously, before the browser delivers its play event.
+    if (film.playing) return syncPlayback()
     if (motion.matches) return useStills()
     const elapsed = Math.max(0, (now - started) / 1000)
     if (elapsed >= total) {
@@ -121,23 +138,29 @@ async function mount(root) {
     if (visible && !document.hidden) frame = requestAnimationFrame(tick)
   }
 
-  function jump(number) {
-    interacted = true
-    pause()
-    show(number, 1)
+  function start(number) {
+    film.stop()
+    if (number) show(number, draw ? 0 : 1)
+    wantsPlayback = true
+    if (playing) resume()
+    else syncPlayback()
   }
 
-  play.addEventListener('click', () => {
-    interacted = true
-    if (!draw) return jump(scene % 7 + 1)
-    if (playing) return pause()
-    playing = true
-    label()
-    resume()
+  function toggle() {
+    if (!draw) return start(scene % 7 + 1)
+    if (playing) pause()
+    else start()
+  }
+
+  play.addEventListener('click', toggle)
+  stageToggle.addEventListener('click', toggle)
+  stage.addEventListener('click', event => {
+    if (event.target === stage && draw && !playing) start()
   })
+  film.onChange = syncPlayback
   bar.addEventListener('click', event => {
     const button = event.target.closest('[data-jump]')
-    if (button) jump(Number(button.dataset.jump))
+    if (button) start(Number(button.dataset.jump))
   })
   root.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -147,7 +170,7 @@ async function mount(root) {
     if (event.key === 'ArrowLeft') target = Math.max(1, scene - 1)
     if (!target) return
     event.preventDefault()
-    jump(target)
+    start(target)
     bar.children[target - 1].focus({ preventScroll: true })
   })
   root.querySelector('#intro-ask').addEventListener('click', event => {
@@ -183,6 +206,7 @@ async function mount(root) {
   // Keep the loaded poster and all controls usable while fetching the optional renderer.
   if (motion.matches || navigator.connection?.saveData || navigator.deviceMemory <= 2) return useStills()
   const canvas = document.createElement('canvas')
+  canvas.setAttribute('aria-hidden', 'true')
   let context
   try {
     context = canvas.getContext('webgl2', { alpha: true, antialias: true })
@@ -206,20 +230,20 @@ async function mount(root) {
     stage.append(canvas)
     root.dataset.mode = 'webgl'
     poster.hidden = true
-    playing = !interacted
-    show(scene, playing ? 0 : progress)
+    show(scene, 0)
     label()
-    if (playing) resume()
+    syncPlayback()
     root.dataset.ready = 'true'
   } catch {
     useStills()
   }
 }
 
-const intro = document.getElementById('intro')
-if (intro) mount(intro).catch(() => {
-  intro.dataset.ready = 'error'
-  intro.querySelector('.intro-controls').hidden = true
-  intro.querySelector('#intro-sheet').textContent = t(
-    'The recorded presentation is unavailable.', 'A apresentação gravada está indisponível.')
-})
+export function startIntro(intro, film) {
+  mount(intro, film).catch(() => {
+    intro.dataset.ready = 'error'
+    intro.querySelector('.intro-controls').hidden = true
+    intro.querySelector('#intro-sheet').textContent = t(
+      'The recorded presentation is unavailable.', 'A apresentação gravada está indisponível.')
+  })
+}
