@@ -10,8 +10,9 @@
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="intro/intro.css">
 <script type="importmap">{"imports":{"three":"./machine3d/vendor/build/three.module.js"}}</script>
-<script type="module" src="intro/intro.js"></script>
 <script src="app.js" type="module"></script>
+<link rel="stylesheet" href="film.css">
+<script src="film.js" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#result" data-pt="Ir ao resultado">Skip to result</a>
@@ -35,6 +36,17 @@
 </header>
 
 <main class="wrap">
+  <section id="film" aria-labelledby="film-title">
+    <div class="film-frame">
+      <video id="film-video" poster="film-poster.jpg" width="1280" height="720" muted playsinline preload="none" aria-describedby="film-text"></video>
+    </div>
+    <div class="film-copy">
+      <h2 id="film-title" data-pt="Uma máquina, dois documentos, dois torques. Qual vale?">One machine, two documents, two torque values. Which one is right?</h2>
+      <p id="film-text" data-pt="O filme de 1:42, em inglês, mostra como o sistema lê um manual, guarda os dados no PostgreSQL, recusa um valor que não bate com o texto do boletim e usa o número de série para achar a resposta certa, com a fonte.">This 1:42 film shows how the system reads a manual, loads the data into PostgreSQL, rejects a value that does not match the bulletin text, and uses the serial number to find the right answer, with its source.</p>
+      <button type="button" id="film-sound" data-pt="Ver do início com som">Watch from the start with sound</button>
+      <p class="film-note" data-pt="O filme usa máquina e dados fictícios. A demo também responde com fontes públicas reais: um manual do Exército dos EUA, uma regra federal de segurança e sete casos de acidente. Narração gerada por IA. A leitura de PDF e foto é um protótipo e não faz parte da demo.">The film uses a fictional machine and data. The live demo also answers questions from real public sources: a U.S. Army manual, a federal safety rule and seven accident cases. AI-generated narration. Reading PDFs and photos is a prototype, not part of the live demo.</p>
+    </div>
+  </section>
   <section id="intro" aria-labelledby="intro-title" data-scene="1" data-mode="still" data-ready="false">
     <div class="intro-heading">
       <div>
