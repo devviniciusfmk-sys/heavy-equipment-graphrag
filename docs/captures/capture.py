@@ -121,6 +121,8 @@ CLOCK = """
 
 
 def wait_presentation(page: Page) -> None:
+    # The presentation loads only when it comes into view, below the film.
+    page.evaluate("document.querySelector('#intro').scrollIntoView()")
     page.wait_for_selector('#intro[data-ready="true"]', timeout=150_000)
     mode = page.evaluate("document.querySelector('#intro').dataset.mode")
     if mode != "webgl":

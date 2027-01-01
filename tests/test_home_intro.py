@@ -340,7 +340,16 @@ def test_home_markup_keeps_the_intro_contract() -> None:
     roots = parse(INDEX)
     intro = by_id(roots, "intro")
     main = next(node for node in walk(roots) if node["tag"] == "main" and has_class(node, "wrap"))
-    assert main["children"] and main["children"][0] is intro
+    film = by_id(roots, "film")
+    assert main["children"][:2] == [film, intro]
+    video = by_id(roots, "film-video")
+    assert inside(film, video) and "src" not in video["attrs"]
+    assert video["attrs"].get("preload") == "none"
+    assert (WEB / video["attrs"]["poster"]).is_file()
+    notice = gathered(film)
+    assert "fictional machine and data" in notice and "máquina e dados fictícios" in notice
+    assert "AI-generated narration" in notice and "Narração gerada por IA" in notice
+    assert "is a prototype" in notice and "é um protótipo" in notice
     query, presets = by_id(roots, "query"), by_id(roots, "presets")
     output = next(node for node in walk(roots) if has_class(node, "output"))
     assert inside(query, by_id(roots, "question")) and inside(query, presets)
@@ -371,7 +380,13 @@ def test_home_markup_keeps_the_intro_contract() -> None:
     maps = [node for node in scripts if node["attrs"].get("type") == "importmap"]
     assert maps and modules and scripts.index(maps[0]) < scripts.index(modules[0])
     assert "./machine3d/vendor/build/three.module.js" in maps[0]["text"]
-    assert any(str(node["attrs"].get("src", "")).endswith("intro/intro.js") for node in modules)
+    # The film script brings in the 3D presentation when the reader gets near it.
+    assert any(node["attrs"].get("src") == "film.js" for node in modules)
+    loader = (WEB / "film.js").read_text(encoding="utf-8")
+    assert 'import("./intro/intro.js")' in loader
+    assert not any("intro.js" in str(node["attrs"].get("src", "")) for node in modules)
+    for name in set(re.findall(r'"(film-[^"]+\.mp4)"', loader)):
+        assert (WEB / name).is_file(), name
     styles = [node for node in walk(roots) if node["tag"] == "link"]
     assert any(node["attrs"].get("href") == "intro/intro.css" for node in styles)
     assert "blob:" not in INDEX.read_text(encoding="utf-8")
