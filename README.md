@@ -20,7 +20,7 @@ Built by Vinicius Fernandes. Do your manuals change by model and serial number? 
 
 *The 3D presentation from the home page, recorded from a local copy of the site. The machine, the manuals and the values are fictional.*
 
-Service manuals change with the serial number. A bulletin replaces a torque value, and the old page stays in the binder. A keyword search finds both and cannot tell which one applies. I built this project to answer for the machine in front of you and to cite the page.
+Service manuals change with the serial number. A bulletin replaces a torque value, and the old page stays in the binder. A keyword search finds both and cannot tell which one applies. I built this project to answer for the machine in front of you and to cite the source.
 
 > The manufacturer, the machines and the manuals are fictional. **Do not use these values on a real machine.**
 
@@ -43,22 +43,22 @@ There is no language model in the answer path. A fixed template writes the text,
 | 4200 | 210 N·m | [Service manual, revision B](data/manuals/px210/service-b.md) |
 | 5200 | 245 N·m | [Service bulletin](data/manuals/px210/bulletin.md) |
 
-The home page presentation shows this pair in scenes 4 and 5. The [pages](#the-pages) section shows it.
+The home page presentation shows this pair in scenes 4 and 5.
 
 ## The pages
 
-- **Home.** A 3D presentation of one fault, two serial numbers and two torque values, followed by the fictional PX-210 and its preset questions.
+- **Home.** The film with its chapters, a 3D presentation of one fault, two serial numbers and two torque values, and the preset questions. Below them: what a team supplies, how to measure the result, and what the code does about data and access.
 - **Real sources.** One free-text question, answered only from reviewed M9 cards, 30 CFR 56.14105 and seven MSHA cases. Every answer links to the original, and daily limits apply.
 - **3D machine, Evaluation and How it works.** The machine with its ten parts, the scores from the section below and the pipeline.
 
 | | Computer | Phone |
 |---|---|---|
-| **Home** | ![Home page on a computer. The presentation shows serial 5200, service bulletin SB-12 and 245 N·m for the swing motor seal, with the hydraulic lockout notice.](docs/captures/home-desktop-en.png) | ![Home page on a phone, with the same presentation scene above its text and the step bar.](docs/captures/home-mobile-en.png) |
+| **Home** | ![Home page on a computer. The headline reads: the right torque for this serial number, with the source that proves it. Below it, the film shows a manual page with 210 N·m, next to its list of chapters.](docs/captures/home-desktop-en.png) | ![Home page on a phone, with the same headline, two buttons and the film.](docs/captures/home-mobile-en.png) |
 | **Real sources** | ![Real sources page on a computer. It shows the question box, the three sources the page answers from and suggested questions.](docs/captures/real-sources-desktop-en.png) | ![Real sources page on a phone, with the question box above the suggested questions.](docs/captures/real-sources-mobile-en.png) |
 
 [![PX-210 excavator in 3D with ten numbered parts. The swing motor seal is selected and the panel shows 210 N·m, the safety warning and the manual excerpt.](docs/captures/machine-3d.png)](https://ambern.dev/graphrag/machine3d/)
 
-*Captures from a local copy of the site. The real sources page is shown before any question is sent.* [Capture details](docs/captures/README.md)
+*Captures from a local copy of the site, except the 3D machine, taken on the live page. The real sources page is shown before any question is sent.* [Capture details](docs/captures/README.md)
 
 ## How it works
 

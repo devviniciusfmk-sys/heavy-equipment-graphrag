@@ -4,11 +4,11 @@
 
 [![ci](https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/actions/workflows/ci.yml/badge.svg)](https://github.com/devviniciusfmk-sys/heavy-equipment-graphrag/actions/workflows/ci.yml) Python 3.13 · FastAPI · PostgreSQL + pgvector · [MIT](LICENSE)
 
-**[Demo no ar](https://ambern.dev/graphrag/?lang=pt)** · **[Máquina em 3D](https://ambern.dev/graphrag/machine3d/?lang=pt)** · [Arquitetura](docs/ARCHITECTURE.md) · [Avaliação](docs/EVALS.md) · [English](README.md)
+**[Demo no ar](https://ambern.dev/graphrag/)** · **[Máquina em 3D](https://ambern.dev/graphrag/machine3d/)** · [Arquitetura](docs/ARCHITECTURE.md) · [Avaliação](docs/EVALS.md) · [English](README.md)
 
 Feito por Vinicius Fernandes. Seu manual muda por modelo e série? vinicius@ambern.dev
 
-[![A apresentação 3D da página inicial, em sete etapas. Um código de falha leva à seção do manual para a série 4200 e ao seu torque. A mesma pergunta para a série 5200 chega a um boletim de serviço que troca o valor por 245 N·m. Um pedido para pular uma etapa de segurança é recusado, e um reparo revisado vira um cartão para treinar a equipe.](docs/captures/home-3d-pt.gif)](https://ambern.dev/graphrag/?lang=pt)
+[![A apresentação 3D da página inicial, em sete etapas. Um código de falha leva à seção do manual para a série 4200 e ao seu torque. A mesma pergunta para a série 5200 chega a um boletim de serviço que troca o valor por 245 N·m. Um pedido para pular uma etapa de segurança é recusado, e um reparo revisado vira um cartão para treinar a equipe.](docs/captures/home-3d-en.gif)](https://ambern.dev/graphrag/)
 
 *A apresentação 3D da página inicial, gravada de uma cópia local do site. A máquina, os manuais e os valores são fictícios.*
 
@@ -47,12 +47,12 @@ A apresentação da página inicial mostra esse par nas cenas 4 e 5. A seção [
 
 | | Computador | Celular |
 |---|---|---|
-| **Início** | ![Página inicial no computador. A apresentação mostra a série 5200, o boletim de serviço SB-12 e 245 N·m para a vedação do motor de giro, com o aviso de bloqueio hidráulico.](docs/captures/home-desktop-pt.png) | ![Página inicial no celular, com a mesma cena da apresentação acima do texto e a barra de etapas.](docs/captures/home-mobile-pt.png) |
-| **Fontes reais** | ![Página Fontes reais no computador. Mostra a caixa de pergunta, as três fontes de onde a página responde e perguntas sugeridas.](docs/captures/real-sources-desktop-pt.png) | ![Página Fontes reais no celular, com a caixa de pergunta acima das perguntas sugeridas.](docs/captures/real-sources-mobile-pt.png) |
+| **Início** | ![Página inicial no computador, em inglês. O título diz que o torque certo para a série vem com a fonte que o comprova. Abaixo, o filme mostra uma página do manual com 210 N·m, ao lado da lista de capítulos.](docs/captures/home-desktop-en.png) | ![Página inicial no celular, com o mesmo título, dois botões e o filme.](docs/captures/home-mobile-en.png) |
+| **Fontes reais** | ![Página Fontes reais no computador. Mostra a caixa de pergunta, as três fontes de onde a página responde e perguntas sugeridas.](docs/captures/real-sources-desktop-en.png) | ![Página Fontes reais no celular, com a caixa de pergunta acima das perguntas sugeridas.](docs/captures/real-sources-mobile-en.png) |
 
-[![Escavadeira PX-210 em 3D com dez peças numeradas. A vedação do motor de giro está selecionada e o painel mostra 210 N·m, o aviso de segurança e o trecho do manual.](docs/captures/machine-3d.png)](https://ambern.dev/graphrag/machine3d/?lang=pt)
+[![Escavadeira PX-210 em 3D com dez peças numeradas. A vedação do motor de giro está selecionada e o painel mostra 210 N·m, o aviso de segurança e o trecho do manual.](docs/captures/machine-3d.png)](https://ambern.dev/graphrag/machine3d/)
 
-*Capturas de uma cópia local do site. A página Fontes reais aparece antes de qualquer pergunta ser enviada.* [Detalhes das capturas](docs/captures/README.md)
+*O site é só em inglês. Capturas de uma cópia local do site, menos a da máquina 3D, feita no endereço público. A página Fontes reais aparece antes de qualquer pergunta ser enviada.* [Detalhes das capturas](docs/captures/README.md)
 
 ## Como funciona
 
