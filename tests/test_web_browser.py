@@ -928,7 +928,7 @@ def test_only_one_home_animation_at_a_time(browser: Any, url: str, width: int, h
         page.wait_for_function("document.querySelector('video').currentTime > 0")
         # Bring the lazy 3D controls into view alongside the film, even on short screens.
         top = page.locator("#intro-stage").evaluate(
-            "el => Math.max(0, el.getBoundingClientRect().top + scrollY + 100 - innerHeight)"
+            "el => Math.max(0, el.getBoundingClientRect().bottom + scrollY - innerHeight)"
         )
         page.evaluate("y => scrollTo(0, y)", top)
         page.wait_for_selector("#intro[data-ready=true][data-mode=webgl]")

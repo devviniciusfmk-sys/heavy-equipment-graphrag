@@ -24,7 +24,6 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import Page, sync_playwright
 
-LANGS = ("en", "pt")
 SHOTS = ((1440, 900, 1, "desktop"), (390, 844, 2, "mobile"))
 GIF_VIEWPORT = (1280, 720)
 LIMIT = 5_000_000
@@ -130,47 +129,28 @@ def wait_presentation(page: Page) -> None:
     page.evaluate(HOLD)
 
 
-def show(page: Page, scene: int) -> None:
-    """Pause on the end of a scene, using the step bar, then wait for two painted frames."""
-    page.click(f'#intro-steps [data-jump="{scene}"]')
-    page.evaluate("window.scrollTo(0, 0)")
-    page.evaluate(HOLD)
-
-
 def shots(browser, base: str, home: str, out: Path, blocked: list[str], real: bool) -> list[dict]:
     rows = []
-    for lang in LANGS:
-        for width, height, scale, kind in SHOTS:
-            page = open_page(browser, blocked, f"{base}{home}?lang={lang}", width, height, scale)
-            wait_presentation(page)
-            show(page, 5)
-            name = f"home-{kind}-{lang}.png"
-            page.screenshot(path=out / name)
-            rows.append({"file": name, "page": home, "lang": lang, "width": width})
-            page.context.close()
-            if not real:
-                continue
 
-            page = open_page(
-                browser, blocked, f"{base}real-sources.html?lang={lang}", width, height, scale
-            )
-            page.wait_for_selector("#source-form")
-            page.evaluate(HOLD)
-            name = f"real-sources-{kind}-{lang}.png"
-            page.screenshot(path=out / name)
-            overflow = page.evaluate(
-                "document.documentElement.scrollWidth - document.documentElement.clientWidth"
-            )
-            rows.append(
-                {
-                    "file": name,
-                    "page": "real-sources.html",
-                    "lang": lang,
-                    "width": width,
-                    "horizontal_overflow": overflow,
-                }
-            )
-            page.context.close()
+    def save(page: Page, name: str, source: str, width: int) -> None:
+        page.evaluate(HOLD)
+        page.screenshot(path=out / name)
+        overflow = page.evaluate(
+            "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+        )
+        rows.append({"file": name, "page": source, "width": width, "horizontal_overflow": overflow})
+        page.context.close()
+
+    for width, height, scale, kind in SHOTS:
+        page = open_page(browser, blocked, f"{base}{home}", width, height, scale)
+        # Six seconds in, the film shows the manual page with the first torque.
+        page.wait_for_function("document.querySelector('#film-video').currentTime >= 6")
+        save(page, f"home-{kind}-en.png", home, width)
+        if not real:
+            continue
+        page = open_page(browser, blocked, f"{base}real-sources.html", width, height, scale)
+        page.wait_for_selector("#source-form")
+        save(page, f"real-sources-{kind}-en.png", "real-sources.html", width)
     return rows
 
 
@@ -178,14 +158,13 @@ def record(
     browser,
     base: str,
     home: str,
-    lang: str,
     out: Path,
     blocked: list[str],
     fps: int,
     width: int,
     colors: int,
 ) -> dict:
-    page = open_page(browser, blocked, f"{base}{home}?lang={lang}", *GIF_VIEWPORT, 1, script=CLOCK)
+    page = open_page(browser, blocked, f"{base}{home}", *GIF_VIEWPORT, 1, script=CLOCK)
     wait_presentation(page)
     # Let the frame already requested in real time finish, then hand the clock to the script.
     page.evaluate("window.__manual = true")
@@ -223,7 +202,7 @@ def record(
             ],
             check=True,
         )
-        name = f"home-3d-{lang}.gif"
+        name = "home-3d-en.gif"
         subprocess.run(
             [
                 "ffmpeg",
@@ -263,7 +242,6 @@ def main() -> None:
     parser.add_argument("--width", type=int, default=800, help="GIF width in pixels")
     parser.add_argument("--colors", type=int, default=128)
     parser.add_argument("--only", choices=("shots", "gif"), help="skip the other output")
-    parser.add_argument("--lang", choices=LANGS, help="record the GIF for one language only")
     parser.add_argument("--no-real", action="store_true", help="skip the real sources page")
     args = parser.parse_args()
 
@@ -285,20 +263,18 @@ def main() -> None:
                     browser, base, args.home, args.out, blocked, not args.no_real
                 )
             if args.only != "shots":
-                for lang in (args.lang,) if args.lang else LANGS:
-                    report["gifs"].append(
-                        record(
-                            browser,
-                            base,
-                            args.home,
-                            lang,
-                            args.out,
-                            blocked,
-                            args.fps,
-                            args.width,
-                            args.colors,
-                        )
+                report["gifs"].append(
+                    record(
+                        browser,
+                        base,
+                        args.home,
+                        args.out,
+                        blocked,
+                        args.fps,
+                        args.width,
+                        args.colors,
                     )
+                )
             browser.close()
     finally:
         server.shutdown()
