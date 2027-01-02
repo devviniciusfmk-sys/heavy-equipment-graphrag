@@ -264,6 +264,10 @@ def test_webgl_autoplay_shows_pause(sync_api: Any) -> None:
         assert intro.get_attribute("data-mode") == "webgl"
         assert play.is_visible() and play.get_attribute("aria-pressed") == "true"
         assert play.inner_text() == "Pause"
+        # The serial number is drawn at the top of the stage, so the button stays at the bottom.
+        stage = page.locator("#intro-stage").bounding_box()
+        toggle = page.locator("#intro-stage-toggle").bounding_box()
+        assert toggle["y"] > stage["y"] + stage["height"] / 2
         play.click()
         assert play.get_attribute("aria-pressed") == "false"
         assert play.inner_text() == "Play"

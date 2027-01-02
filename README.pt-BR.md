@@ -12,7 +12,7 @@ Feito por Vinicius Fernandes. Seu manual muda por modelo e série? vinicius@ambe
 
 *A apresentação 3D da página inicial, gravada de uma cópia local do site. A máquina, os manuais e os valores são fictícios.*
 
-Manual de serviço muda conforme o número de série. Um boletim troca o valor do torque, e a página antiga continua na pasta. A busca por palavra acha as duas e não sabe qual vale. Fiz este projeto para responder pela máquina que está na sua frente e citar a página.
+Manual de serviço muda conforme o número de série. Um boletim troca o valor do torque, e a página antiga continua na pasta. A busca por palavra acha as duas e não sabe qual vale. Fiz este projeto para responder pela máquina que está na sua frente e citar a fonte.
 
 > O fabricante, as máquinas e os manuais são fictícios. **Não use esses valores em uma máquina real.**
 
@@ -37,11 +37,11 @@ Em português: para a falha E42, qual é o torque da vedação do motor de giro?
 | 4200 | 210 N·m | [Manual de serviço, revisão B](data/manuals/px210/service-b.md) |
 | 5200 | 245 N·m | [Boletim de serviço](data/manuals/px210/bulletin.md) |
 
-A apresentação da página inicial mostra esse par nas cenas 4 e 5. A seção [as páginas](#as-páginas) traz as imagens.
+A apresentação da página inicial mostra esse par nas cenas 4 e 5.
 
 ## As páginas
 
-- **Início.** Uma apresentação 3D com uma falha, dois números de série e dois valores de torque, e depois a PX-210 fictícia com as perguntas prontas.
+- **Início.** O filme com capítulos, uma apresentação 3D com uma falha, dois números de série e dois valores de torque, e depois a PX-210 fictícia com as perguntas prontas. Abaixo: o que a equipe fornece, como medir o resultado e o que o código faz com dados e acesso.
 - **Fontes reais.** Uma pergunta livre, respondida só com as fichas revisadas do M9, a norma 30 CFR 56.14105 e sete casos da MSHA. Toda resposta leva ao original, e há limite por dia.
 - **Máquina em 3D, Avaliação e Como funciona.** A máquina com as dez peças, as notas da seção seguinte e o caminho da resposta.
 

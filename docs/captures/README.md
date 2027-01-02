@@ -6,7 +6,7 @@
 
 ## Home page and real sources
 
-These files come from a local copy of the site, not from ambern.dev. They were captured on 1 January 2027 from the `web` folder at commit `5058491`, served from disk on a loopback port. The script blocked every request to another host, so the capture sent no visit to the live site.
+These files come from a local copy of the site, not from ambern.dev. They were captured on 1 January 2027 from the `web` folder at commit `5d77e91`, served from disk on a loopback port. The script blocked every request to another host, so the capture sent no visit to the live site.
 
 | File | What it shows |
 |---|---|
