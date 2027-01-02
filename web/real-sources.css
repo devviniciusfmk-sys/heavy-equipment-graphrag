@@ -190,8 +190,6 @@ body.realpage .tag{margin-left:0;white-space:nowrap}
 #source-submit{min-height:44px}
 
 #source-result{scroll-margin-top:12px;overflow-wrap:anywhere}
-.realpage .lang button{min-height:44px;min-width:44px;display:inline-flex;align-items:center}
-.realpage .lang button{justify-content:center}
 .realpage .chip{padding:6px 12px;max-width:100%}
 
 .realpage .skip:not(:focus){clip-path:inset(50%)}

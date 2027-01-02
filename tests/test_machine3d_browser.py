@@ -269,31 +269,29 @@ def test_without_a_server_only_a_recording_is_shown(sync_api: Any, saved: dict[s
         browser = playwright.chromium.launch(**LAUNCH)
         page = browser.new_page()
         page.route(f"{ORIGIN}/**", static_host(saved))
-        page.goto(f"{ORIGIN}/machine3d/?lang=pt")
+        page.goto(f"{ORIGIN}/machine3d/")
         page.wait_for_selector(f'#panel[data-state="{"value" if saved else "offline"}"]')
         text = page.inner_text("#panel")
         if saved:
-            assert "API fora do ar. Exemplo gravado" in text and "commit test000" in text
+            assert "API unavailable. Recorded example" in text and "commit test000" in text
             assert "Safety: hydraulic lockout." in text
-            assert "Tradução: Segurança: bloqueio hidráulico." in text
-            assert "retentor do motor de giro" in page.inner_text("#panel-title").lower()
+            assert "swing motor seal" in page.inner_text("#panel-title").lower()
             assert "4200" in page.inner_text("#panel-title")
             page.click('[data-serial="5200"]')
             page.wait_for_selector('#panel[data-state="value"]')
             assert "5200" in page.inner_text("#panel-title")
         else:
-            assert text == "API fora do ar."
+            assert text == "API unavailable."
         browser.close()
 
 
 @pytest.mark.parametrize("status", [405, 429])
-@pytest.mark.parametrize("lang", ["en", "pt"])
-def test_recorded_value_stays_on_the_first_phone_screen(sync_api: Any, lang: str, status: int) -> None:
+def test_recorded_value_stays_on_the_first_phone_screen(sync_api: Any, status: int) -> None:
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(**LAUNCH)
         page = browser.new_page(viewport={"width": 360, "height": 800})
         page.route(f"{ORIGIN}/**", static_host(recording(), status))
-        page.goto(f"{ORIGIN}/machine3d/?lang={lang}")
+        page.goto(f"{ORIGIN}/machine3d/")
         page.wait_for_selector("#stage[data-ready]")
         page.click("#picker > summary")
         page.click('#parts [data-key="swing-motor-seal"]')

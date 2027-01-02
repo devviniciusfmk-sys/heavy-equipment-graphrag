@@ -1,4 +1,4 @@
-import { getJSON, page, t } from '../base.js'
+import { getJSON } from '../base.js'
 import { prepare } from './recordings.js'
 import { createPanel } from './panel.js'
 import { durations, starts, total, phase } from './timeline.js'
@@ -24,8 +24,8 @@ function bindHint(root, bar) {
   bar.addEventListener('lostpointercapture', () => bar.classList.remove('show-names'))
 }
 
-function still(scene, lang) {
-  const suffix = scene === 1 || scene === 6 ? '' : '-' + lang
+function still(scene) {
+  const suffix = scene === 1 || scene === 6 ? '' : '-en'
   return new URL('./stills/' + scene + suffix + '.webp', import.meta.url).href
 }
 
@@ -51,13 +51,13 @@ async function mount(root, film) {
     stageToggle.hidden = !draw
     stageToggle.setAttribute('aria-pressed', String(playing))
     stageToggle.ariaLabel = playing
-      ? t('Pause the 3D scene', 'Pausar a cena 3D')
-      : t('Play the 3D scene', 'Tocar a cena 3D')
+      ? 'Pause the 3D scene'
+      : 'Play the 3D scene'
     if (draw) {
-      play.textContent = playing ? t('Pause', 'Pausar') : t('Play', 'Iniciar')
+      play.textContent = playing ? 'Pause' : 'Play'
       play.setAttribute('aria-pressed', String(playing))
     } else {
-      play.textContent = scene === 7 ? t('Restart', 'Reiniciar') : t('Next', 'Próxima')
+      play.textContent = scene === 7 ? 'Restart' : 'Next'
       play.removeAttribute('aria-pressed')
     }
     panel.setAttribute('aria-live', playing ? 'off' : 'polite')
@@ -67,7 +67,7 @@ async function mount(root, film) {
     scene = number
     progress = fraction
     const step = phase(scene, progress)
-    const key = [page.lang, scene, step].join('/')
+    const key = [scene, step].join('/')
     if (lastPanel !== key) {
       lastPanel = key
       root.dataset.scene = String(scene)
@@ -75,9 +75,9 @@ async function mount(root, film) {
       label()
     }
     if (draw) {
-      if (visible && !document.hidden) draw(scene, progress, page.lang)
+      if (visible && !document.hidden) draw(scene, progress)
     } else {
-      const url = still(scene, page.lang)
+      const url = still(scene)
       if (poster.src !== url) {
         // Never carry an old torque illustration into another serial or the refusal.
         poster.hidden = true
@@ -91,7 +91,7 @@ async function mount(root, film) {
 
   // The film can suspend playback without clearing a manual pause.
   function syncPlayback() {
-    const run = wantsPlayback && !film.playing && !!draw
+    const run = wantsPlayback && !film.blocksScene && !!draw
     if (playing === run) return
     playing = run
     if (playing) resume()
@@ -118,7 +118,7 @@ async function mount(root, film) {
   function tick(now) {
     if (!playing || !visible || document.hidden) return
     // play() changes paused synchronously, before the browser delivers its play event.
-    if (film.playing) return syncPlayback()
+    if (film.blocksScene) return syncPlayback()
     if (motion.matches) return useStills()
     const elapsed = Math.max(0, (now - started) / 1000)
     if (elapsed >= total) {
@@ -139,7 +139,7 @@ async function mount(root, film) {
   }
 
   function start(number) {
-    film.stop()
+    film.stop('scene')
     if (number) show(number, draw ? 0 : 1)
     wantsPlayback = true
     if (playing) resume()
@@ -179,13 +179,9 @@ async function mount(root, film) {
     // Keep the native #query destination, then focus its text area without a second scroll.
     requestAnimationFrame(() => document.querySelector('#query #question')?.focus({ preventScroll: true }))
   })
-  new MutationObserver(() => {
-    show(scene, progress)
-    label()
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
   bindHint(root, bar)
   root.querySelector('.intro-controls').hidden = false
-  // Reserve the result area, without flashing the answer before playback starts.
+  // Wait for the first cue before displaying the answer.
   show(1, 0)
 
   function visibility() {
@@ -243,7 +239,6 @@ export function startIntro(intro, film) {
   mount(intro, film).catch(() => {
     intro.dataset.ready = 'error'
     intro.querySelector('.intro-controls').hidden = true
-    intro.querySelector('#intro-sheet').textContent = t(
-      'The recorded presentation is unavailable.', 'A apresentação gravada está indisponível.')
+    intro.querySelector('#intro-sheet').textContent = 'The recorded presentation is unavailable.'
   })
 }

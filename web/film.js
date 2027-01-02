@@ -11,22 +11,29 @@ const toggle = document.createElement("button");
 toggle.type = "button";
 toggle.id = "film-toggle";
 video.after(toggle);
-let stopped = calm;
+// A scroll pause may hand playback to 3D. A manual pause must hold both players.
+let pauseReason = calm ? "manual" : null;
 const label = () => {
-  const pt = document.documentElement.lang.startsWith("pt");
   toggle.dataset.state = video.paused ? "paused" : "playing";
-  toggle.ariaLabel = video.paused ? (pt ? "Tocar o filme sem som" : "Play the film without sound") : (pt ? "Pausar o filme" : "Pause the film");
+  toggle.ariaLabel = video.paused ? "Play the film without sound" : "Pause the film";
 };
-video.addEventListener("play", label);
-video.addEventListener("pause", label);
-new MutationObserver(label).observe(document.documentElement, { attributeFilter: ["lang"] });
+video.addEventListener("play", () => {
+  if (!video.paused) pauseReason = null;
+  label();
+});
+video.addEventListener("pause", () => {
+  // Native controls and media keys can pause the video without using our button.
+  if (video.paused && !video.ended && !video.error && !pauseReason) pauseReason = "manual";
+  label();
+});
 label();
 
 const film = {
-  get playing() { return !video.paused; },
-  // Only a pause caused by scrolling may be undone by scrolling back.
-  stop() {
-    stopped = true;
+  get blocksScene() {
+    return !video.paused || (pauseReason === "manual" && !video.ended);
+  },
+  stop(reason = "manual") {
+    pauseReason = reason;
     video.pause();
   }
 };
@@ -36,7 +43,7 @@ for (const event of ["play", "pause", "ended"]) {
 
 function playFilm() {
   load();
-  stopped = false;
+  pauseReason = null;
   video.play().catch(() => film.onChange?.());
   // Stop the scene in this frame, before the asynchronous play event.
   film.onChange?.();
@@ -46,8 +53,11 @@ toggle.addEventListener("click", () => video.paused ? playFilm() : film.stop());
 
 if (!calm) {
   new IntersectionObserver(entries => {
-    if (!entries.at(-1).isIntersecting) video.pause();
-    else if (!stopped && !video.controls && !video.ended) playFilm();
+    if (!entries.at(-1).isIntersecting) {
+      if (!video.paused) film.stop("scroll");
+    } else if ((!pauseReason || pauseReason === "scroll") && !video.controls && !video.ended) {
+      playFilm();
+    }
   }).observe(video);
 }
 
@@ -60,6 +70,38 @@ sound.addEventListener("click", () => {
   sound.hidden = true;
   toggle.hidden = true;
   video.focus();
+});
+
+document.querySelector("#film-try").addEventListener("click", () => {
+  film.stop();
+  document.querySelector("#question").focus({ preventScroll: true });
+  document.querySelector("#query").scrollIntoView({ block: "start" });
+});
+
+// Chapter selection preserves the reader's audio choice.
+const chapters = document.querySelector("#film-chapters");
+const expanded = matchMedia("(min-width: 901px)");
+const adaptChapters = () => { chapters.open = expanded.matches; };
+adaptChapters();
+expanded.addEventListener("change", adaptChapters);
+
+const cues = [...chapters.querySelectorAll("[data-start]")];
+for (const cue of cues) {
+  const start = Number(cue.dataset.start);
+  cue.dataset.clock = new Date(start * 1000).toISOString().slice(14, 19);
+  cue.setAttribute("aria-controls", video.id);
+  cue.addEventListener("click", () => {
+    load();
+    video.currentTime = start;
+    playFilm();
+    if (!expanded.matches) video.scrollIntoView({ block: "nearest" });
+  });
+}
+video.addEventListener("timeupdate", () => {
+  const current = cues.findLast(cue => Number(cue.dataset.start) <= video.currentTime);
+  if (!current || current.hasAttribute("aria-current")) return;
+  chapters.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  current.setAttribute("aria-current", "time");
 });
 
 // The 3D presentation waits until the reader gets near it. A still image holds its place.

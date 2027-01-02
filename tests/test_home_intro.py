@@ -166,7 +166,7 @@ def inside(ancestor: dict[str, Any], node: dict[str, Any]) -> bool:
 
 
 def gathered(node: dict[str, Any]) -> str:
-    parts = [str(node.get("text", "")), str(node["attrs"].get("data-pt", ""))]
+    parts = [str(node.get("text", ""))]
     parts.extend(gathered(child) for child in node["children"])
     return " ".join(parts)
 
@@ -325,9 +325,9 @@ def test_intro_reads_the_shared_model_and_those_numbers() -> None:
     assert "../machine3d/px210-real.glb" in joined and "machine3d/vendor/" in joined
     assert "../data/recorded.json" in joined and "../data/scenes.json" in joined
     assert "prefers-reduced-motion: reduce" in joined and "getContext('webgl2'" in joined
-    assert "Pausar" in joined and "Pause" in joined and "Próxima" in joined
+    assert "Pause" in joined and "Next" in joined
     assert "ArrowRight" in joined and "ArrowLeft" in joined and "#query #question" in joined
-    assert "Team training card" in joined and "Cartão para treinar a equipe" in joined
+    assert "Team training card" in joined
     assert SAFETY in joined
     for path in files:
         text = path.read_text(encoding="utf-8")
@@ -347,9 +347,9 @@ def test_home_markup_keeps_the_intro_contract() -> None:
     assert video["attrs"].get("preload") == "none"
     assert (WEB / video["attrs"]["poster"]).is_file()
     notice = gathered(film)
-    assert "fictional machine and data" in notice and "máquina e dados fictícios" in notice
-    assert "AI-generated narration" in notice and "Narração gerada por IA" in notice
-    assert "is a prototype" in notice and "é um protótipo" in notice
+    assert "fictional machine and data" in notice
+    assert "AI-generated narration" in notice
+    assert "is a prototype" in notice
     query, presets = by_id(roots, "query"), by_id(roots, "presets")
     output = next(node for node in walk(roots) if has_class(node, "output"))
     assert inside(query, by_id(roots, "question")) and inside(query, presets)
@@ -357,9 +357,7 @@ def test_home_markup_keeps_the_intro_contract() -> None:
     flat = list(walk(roots))
     assert flat.index(intro) < flat.index(query)
     ask = by_id(roots, "intro-ask")
-    assert (
-        ask["attrs"].get("href") == "#query" and ask["attrs"].get("data-pt") == "Fazer uma pergunta"
-    )
+    assert ask["attrs"].get("href") == "#query" and "Ask a question" in gathered(ask)
     stage = by_id(roots, "intro-stage")
     image = next(node for node in walk(stage["children"]) if node["tag"] == "img")
     assert "stills/" in image["attrs"]["src"] and image["attrs"]["src"].endswith(".webp")
@@ -367,11 +365,29 @@ def test_home_markup_keeps_the_intro_contract() -> None:
     machine = next(node for node in walk(intro["children"]) if has_class(node, "machine3d"))
     assert "machine3d" in machine["attrs"].get("href", "")
     copy = gathered(intro)
-    assert "Fictional machine and data" in copy and "Máquina e dados fictícios" in copy
+    assert "Fictional machine and data" in copy
     for identifier in ("intro-play", "intro-steps", "intro-sheet", "intro-overline"):
         assert inside(intro, by_id(roots, identifier))
     headings = [node for node in walk(roots) if node["tag"] == "h1"]
     assert len(headings) == 1 and headings[0] is by_id(roots, "intro-title")
+    title = headings[0]
+    assert inside(film, title) and flat.index(title) < flat.index(video)
+    assert title["text"].strip() == (
+        "The right torque for this serial number, with the source that proves it."
+    )
+    scene_title = by_id(roots, "intro-scene-title")
+    assert inside(intro, scene_title) and scene_title["tag"] == "h2"
+    for control in ("film-try", "film-sound"):
+        assert inside(film, by_id(roots, control))
+    operation = by_id(roots, "operation")
+    assert main["children"][main["children"].index(query) + 1] is operation
+    assert "For your operation" in gathered(operation)
+    examples = [
+        node["attrs"]["data-example"]
+        for node in walk(operation["children"])
+        if node["tag"] == "button" and "data-example" in node["attrs"]
+    ]
+    assert examples == ["slow-swing", "return-filter", "swing-seal"]
     talks = [node for node in walk(roots) if node["tag"] == "a" and has_class(node, "talk")]
     assert len(talks) == 1 and not inside(intro, talks[0])
     assert "mailto:vinicius@ambern.dev" in talks[0]["attrs"].get("href", "")
@@ -407,7 +423,6 @@ def test_every_page_has_the_same_menu_and_one_contact() -> None:
         assert labels == list(MENU), relative
         for label, anchor in zip(MENU, anchors, strict=True):
             href = anchor["attrs"].get("href", "")
-            assert anchor["attrs"].get("data-pt", "").strip(), relative
             assert menu_target(label, href, relative), f"{relative} {label} {href}"
         talks = [node for node in walk(roots) if node["tag"] == "a" and has_class(node, "talk")]
         assert len(talks) == 1, relative
@@ -421,11 +436,9 @@ def test_safety_limit_and_blind_test_notices_stay() -> None:
     how = (WEB / "how.html").read_text(encoding="utf-8")
     sources = (WEB / "real-sources.html").read_text(encoding="utf-8")
     evaluation = (WEB / "evaluation.js").read_text(encoding="utf-8")
-    assert 'id="limits-title"' in how and "Limites" in how
+    assert 'id="limits-title"' in how and "Limits" in how
     assert "40 questions per visitor and 400 overall" in sources
-    assert "40 perguntas por visitante e 400 no total" in sources
     assert "This was not a blind test." in evaluation
-    assert "O teste não foi cego." in evaluation
 
 
 def test_link_preview_on_all_five_pages() -> None:

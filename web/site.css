@@ -4,13 +4,13 @@ body,h1,h2,h3,p,ol,blockquote{margin:0}
 body{color:var(--ink);background:var(--paper);--mono:"Liberation Mono",Consolas,monospace}
 button,select,textarea{color:inherit;background:none;font:inherit;border:0;padding:0;border-radius:0}
 button,summary,select{cursor:pointer}
-button,a,summary,.row,h2,h3,.lang,.wordmark,.demo,.node,.alert{display:flex;align-items:center;gap:.6rem}
+button,a,summary,.row,h2,h3,.wordmark,.demo,.node,.alert{display:flex;align-items:center;gap:.6rem}
 a,button,summary{font-weight:600;font-size:.875rem;line-height:1.3}
 a{color:inherit;text-underline-offset:4px}
 button:hover,a:hover,summary:hover{text-decoration:underline;text-underline-offset:4px}
 button{justify-content:center;min-height:44px}
 :focus-visible,#result:focus-visible{outline:3px solid #0868de;outline-offset:2px;box-shadow:0 0 0 3px white}
-.skip{position:fixed;left:16px;top:-120px;color:white;background:#141f24;padding:14px;z-index:9}
+.skip{position:fixed;left:16px;top:-120px;color:white;background:#141f24;padding:14px;z-index:1001}
 .skip:focus{top:12px}
 .icon{width:19px;height:19px;flex:none}
 .wrap{margin:auto;width:min(var(--width),100% - 96px)}
@@ -23,9 +23,6 @@ a .icon{width:16px;height:16px}
   font:600 .76rem/1.32 var(--mono);text-transform:uppercase;letter-spacing:.075em
 }
 .descriptor{border-left:1px solid #859091;padding:3px 0 3px 24px;color:#e0e6e5}
-.lang{gap:1px;border:1px solid #9ca8ab;padding:2px}
-.lang button{min-height:32px;min-width:40px;font:600 .81rem var(--mono)}
-.lang [aria-pressed=true]{color:var(--ink);background:var(--accent)}
 .intro p{font-size:1rem}
 h1{line-height:1.07}
 .machine,.question{display:block;min-width:0;position:relative}
@@ -99,7 +96,6 @@ li{display:flex;align-items:center}
  .wrap{width:calc(100% - 28px)}
  .wordmark{font-size:1rem;gap:5px}
  .wordmark svg{width:24px;height:24px}
- .lang button{min-width:32px;min-height:32px;font-size:.75rem}
  .machine span,.question span,summary,h2,h3,.choices span,.loc{font-size:.7rem}
  .tag,.demo{font-size:.66rem}
  .pair{grid-template-columns:1fr}
@@ -132,12 +128,16 @@ select{min-width:0}
 }
 #status{position:absolute;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap;overflow:hidden}
 button:focus-visible,summary:focus-visible{position:relative;z-index:2}
-.lang button[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
 body{
- --width:1180px;--ink:#1d2426;--paper:#f6f5ef;--pale:#e7ebe6;--line:#c4c8c2;
+ --width:1180px;--ink:#172024;--paper:#f8f8f4;--pale:#e9edea;--line:#c6cdca;
+ --section-space:clamp(32px,5vw,64px);
  --accent:#ffc13d;--muted:#505c5b;--marker:#ffe195
 }
-header{border-bottom:4px solid var(--accent)}
+header{border-bottom:2px solid var(--accent)}
+.wordmark::before{content:"";width:28px;height:28px;background:url("favicon.svg") center/contain no-repeat}
+.section-title{display:block;font:700 clamp(1.5rem,2.65vw,2.25rem)/1.1 Inter,Arial,sans-serif;letter-spacing:-.04em;text-transform:none;text-wrap:balance}
+.section-label{display:flex;align-items:center;gap:10px;font:600 .75rem/1.4 var(--mono);text-transform:uppercase;letter-spacing:.075em}
+.section-label::before{content:"";width:26px;height:4px;background:var(--accent);flex:none}
 #intro a.machine3d{min-height:44px}
 #query .prompt{display:grid;grid-template-columns:290px 1fr 144px;align-items:stretch;background:white;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
 .machine,.question{padding:16px 22px 14px}
@@ -402,7 +402,6 @@ tbody th{font-weight:600}
  .hint{margin-top:6px;font-size:.74rem;line-height:1.35}
  .worksheet{margin-top:6px;gap:8px}
 }
-.safety .translation{font-weight:500;font-size:.85rem}
 @media(max-width:600px){.tag,h2,h3,#result summary{font-size:.75rem}}
 
 /* Keep the answer labels together on narrow screens. */
@@ -448,7 +447,6 @@ tbody th{font-weight:600}
 }
 
 .safety .signal{float:left;padding:0 6px;margin-right:8px;background:var(--accent);color:var(--ink);letter-spacing:.06em}
-.safety .translation{clear:left}
 .converted{font-size:max(.55em,.75rem);font-weight:600;letter-spacing:0}
 .heading{font-weight:700;margin-bottom:0}
 .case{margin-top:24px}
@@ -458,17 +456,17 @@ tbody th{font-weight:600}
 #result .path ol li{max-width:100%;min-width:0}
 #result .path ol li .node{min-width:0}
 #result .path ol .edge{white-space:nowrap}
-@media(max-width:600px){#result .safety{font-size:.82rem}.safety .signal{padding:0 4px;margin-right:6px;letter-spacing:.02em}.safety .translation{font-size:.78rem}}
+@media(max-width:600px){#result .safety{font-size:.82rem}.safety .signal{padding:0 4px;margin-right:6px;letter-spacing:.02em}}
 .case p a{display:inline;min-height:0;padding:0}
 
 /* The same six destinations on every page, including the 3D view. */
 #nav{min-height:64px;height:auto;gap:18px;justify-content:space-between}
 #nav .index{display:flex;align-items:center;gap:4px;margin:0 0 0 auto;padding:0;border:0}
 #nav .index a{min-height:44px;min-width:44px;margin:0;padding:0 11px;justify-content:center;text-align:center;text-decoration:none}
-#nav .index a:hover{background:#364144;text-decoration:underline}
+#nav .index a:hover{background:#303c40;text-decoration:underline}
+#nav .index a:not([aria-current]){color:#e2e8e8}
 #nav .index a[aria-current=page]{color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
-#nav .lang button{min-height:44px;min-width:44px}
-@media(max-width:1160px){#nav .descriptor{display:none}}
+@media(max-width:1220px){#nav .descriptor{display:none}}
 @media(max-width:999px){
  #nav{gap:8px}
  #nav .index a{padding:0 6px;font-size:.8rem}
@@ -481,7 +479,40 @@ tbody th{font-weight:600}
  #nav{flex-wrap:nowrap;min-height:0}
  #nav .index{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:0}
  #nav .index a{font-size:.8rem;padding:0 2px;line-height:1.2;overflow-wrap:anywhere}
- #nav .lang{flex-direction:column;padding:0;border:0;gap:0}
+ #nav .index a:nth-child(n+4){border-top:1px solid #3b4549}
 }
 @media(max-width:359px){#nav .index a{font-size:.75rem}}
 @media(forced-colors:active){#nav .index a[aria-current=page]{outline:2px solid Highlight}}
+
+/* The three examples use the same question catalog as the demo form. */
+#operation{margin-block:var(--section-space);padding-top:clamp(22px,3vw,36px);border-top:2px solid var(--ink)}
+.operation-columns{display:grid;grid-template-columns:minmax(0, .94fr) minmax(0, 1.06fr);gap:var(--section-space);margin-top:28px}
+.operation-columns dl,.operation-columns dd{margin:0}
+.operation-columns dt{font-size:1.1rem;line-height:1.3;letter-spacing:-.02em;font-weight:700}
+.operation-columns dd{margin-top:5px;color:var(--muted);max-width:57ch;line-height:1.5}
+.operation-columns dd+dt{margin-top:22px}
+.operation-examples h3{margin-bottom:14px;flex-wrap:nowrap}
+.operation-examples:not(:has(button:enabled)){display:none}
+.operation-examples button{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;
+  width:100%;padding:18px 8px;text-align:left;border-top:1px solid var(--line);overflow-wrap:anywhere;
+}
+.operation-examples button:last-child{border-bottom:1px solid var(--line)}
+.example-team,.example-serial{font:600 .78rem/1.4 var(--mono);color:var(--muted)}
+.example-team{color:var(--ink);text-transform:uppercase;letter-spacing:.055em}
+.example-question{grid-column:1/3;font-size:clamp(1rem,1.5vw,1.25rem);letter-spacing:-.022em;text-wrap:pretty}
+.operation-examples button::after{
+  content:"";grid-column:3;grid-row:1/3;
+  width:32px;height:32px;background:var(--ink);
+  clip-path:polygon(20% 18%,80% 18%,80% 78%,73% 78%,73% 30%,22% 81%,17% 76%,68% 25%,20% 25%);
+}
+.operation-examples button:disabled{display:none}
+.operation-examples button:hover,.operation-examples button:focus-visible{background:var(--pale);text-decoration:none}
+.operation-examples button:hover .example-question,.operation-examples button:focus-visible .example-question{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:900px){
+  .operation-columns{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:20px}
+  .operation-columns dd+dt{margin-top:16px}
+  .operation-columns dd{max-width:68ch}
+  .operation-examples button{padding:16px 0;column-gap:8px}
+  .example-serial,.example-team{font-size:.75rem}
+}

@@ -153,8 +153,7 @@ def test_write_routes_are_not_exposed(client: TestClient, path: str) -> None:
 def test_no_footer_says_the_published_code_is_older(client: TestClient, path: str) -> None:
     footer = client.get(path).text.split("<footer", 1)[1].split("</footer>", 1)[0]
     assert "This demo runs a newer version than the code published on GitHub." not in footer
-    assert "Esta demonstração roda uma versão mais nova" not in footer
-    assert "newer version" not in footer and "versão mais nova" not in footer
+    assert "newer version" not in footer
 
 
 def test_home_links_to_the_author_and_the_code_at_both_ends(client: TestClient) -> None:
